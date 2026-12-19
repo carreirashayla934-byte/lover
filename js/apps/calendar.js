@@ -1,7 +1,7 @@
 // 日历 App —— 对方「日历」：月视图，聚合纪念日/提醒/手记/通话/摘要。
-import { el, icon } from '../ui.js?v=20261220050500';
-import * as store from '../store.js?v=20261220050500';
-import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast } from './sys-common.js?v=20261220050500';
+import { el, icon } from '../ui.js?v=20261220052000';
+import * as store from '../store.js?v=20261220052000';
+import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast } from './sys-common.js?v=20261220052000';
 
 export const id = 'calendar';
 export const name = '日历';
@@ -18,7 +18,7 @@ export async function render(root, ctx) {
     if (!p) { toast('先在人设卡激活一个角色'); return; }
     gen.disabled = true; toast('正在安排 TA 这周的日程…');
     try {
-      const C = await import('../system/calendar-system.js?v=20261220050500');
+      const C = await import('../system/calendar-system.js?v=20261220052000');
       const r = await C.generateWeeklyCalendarSchedule(C.getWeekStartIso(), { characterName: p.name || '角色' });
       toast(r.ai ? `排好了 ${r.items.length} 项` : '没连上 API，只放了一条示例');
     } catch (_) { toast('生成失败'); }

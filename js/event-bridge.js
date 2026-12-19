@@ -1,24 +1,25 @@
 // 事件贯通层：体系里各引擎派发的 yyk-* 事件（角色发朋友圈 / 评论 / 写日记 / 排日程 / 好友申请）
 // 原来没人监听。这里统一接住：弹玻璃横幅（复用 msg-popup 样式）+ 桌面图标角标，点横幅直达对应 App。
-import * as store from './store.js?v=20261220050500';
-import { icon, escapeHtml as esc } from './ui.js?v=20261220050500';
+import * as store from './store.js?v=20261220052000';
+import { icon, escapeHtml as esc } from './ui.js?v=20261220052000';
 
 const BADGE_KEY = 'appBadges';
 const DURATION = 4200;
 let openAppFn = null;
 let inited = false;
 
-const APP_LABEL = { moments: '朋友圈', journal: '手记', calendar: '日历', chat: '信息' };
+const APP_LABEL = { echo: '回声', journal: '手记', calendar: '日历', chat: '信息' };
 
 function badges() { return store.kvGet(BADGE_KEY, {}) || {}; }
 function setBadges(b) { store.kvSet(BADGE_KEY, b); paintBadges(); }
-function bump(appId) { const b = badges(); b[appId] = (b[appId] || 0) + 1; setBadges(b); }
+const TARGET = (appId) => appId === 'echo' ? 'chat' : appId;
+function bump(appId) { appId = TARGET(appId); const b = badges(); b[appId] = (b[appId] || 0) + 1; setBadges(b); }
 function clear(appId) { const b = badges(); if (b[appId]) { delete b[appId]; setBadges(b); } }
 
 function paintBadges() {
   const b = badges();
-  document.querySelectorAll('.app-icon[data-app-id]').forEach(btn => {
-    const id = btn.dataset.appId; if (!id) return;
+  document.querySelectorAll('.app-icon[data-badge-id]').forEach(btn => {
+    const id = btn.dataset.badgeId; if (!id) return;
     let dot = btn.querySelector('.app-icon__dot');
     const n = b[id] || 0;
     if (!n) { dot?.remove(); return; }
@@ -28,6 +29,7 @@ function paintBadges() {
 }
 
 function isOnTop(appId) {
+  if (appId === 'echo') return isOnTop('chat') && store.kvGet('pcTab', 'chats') === 'echo';
   const wins = [...document.querySelectorAll('.window[data-app]')];
   if (!wins.length) return false;
   const top = wins.sort((a, b) => (Number(b.style.zIndex) || 0) - (Number(a.style.zIndex) || 0))[0];
@@ -73,7 +75,10 @@ async function notify({ appId, title, text, roleId = '' }) {
     </div>`;
   let closed = false;
   const close = () => { if (closed) return; closed = true; clearTimeout(timer); card.classList.add('mp-out'); setTimeout(() => card.remove(), 320); };
-  card.addEventListener('click', () => { close(); try { openAppFn?.(appId); } catch (_) {} });
+  card.addEventListener('click', () => { close(); try {
+    if (appId === 'echo') { store.kvSet('pcTab', 'echo'); openAppFn?.('chat'); setTimeout(() => window.dispatchEvent(new Event('pc-open-echo')), 60); }
+    else openAppFn?.(appId);
+  } catch (_) {} });
   let sy = 0;
   card.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
   card.addEventListener('touchend', e => { if (sy - e.changedTouches[0].clientY > 28) close(); }, { passive: true });
@@ -87,9 +92,9 @@ async function activeName() {
 }
 
 const HANDLERS = {
-  'yyk-moment-post': (d) => (d.roleId || (d.author && d.author !== '我')) && notify({ appId: 'moments', title: `${d.author || 'TA'} 发了一条朋友圈`, text: d.text || d.content || '', roleId: d.roleId }),
-  'yyk-moment-comment': (d) => notify({ appId: 'moments', title: d.likeOnly ? `${d.author || 'TA'} 赞了你的朋友圈` : `${d.author || 'TA'} 评论了你`, text: d.text || '♥', roleId: d.roleId }),
-  'yyk-moment-reply': (d) => notify({ appId: 'moments', title: `${d.author || 'TA'} 回复了你`, text: d.text || '', roleId: d.roleId }),
+  'yyk-moment-post': (d) => (d.roleId || (d.author && d.author !== '我')) && notify({ appId: 'echo', title: `${d.author || 'TA'} 发了一条回声`, text: d.text || d.content || '', roleId: d.roleId }),
+  'yyk-moment-comment': (d) => notify({ appId: 'echo', title: d.likeOnly ? `${d.author || 'TA'} 赞了你的回声` : `${d.author || 'TA'} 评论了你`, text: d.text || '♥', roleId: d.roleId }),
+  'yyk-moment-reply': (d) => notify({ appId: 'echo', title: `${d.author || 'TA'} 回复了你`, text: d.text || '', roleId: d.roleId }),
   'yyk-diary-entry': async (d) => notify({ appId: 'journal', title: `${await activeName()} 写了一篇日记`, text: d.content || '', roleId: d.characterId }),
   'yyk-calendar-changed': async (d) => { if (d.count) notify({ appId: 'calendar', title: `${await activeName()} 排好了这周的日程`, text: `共 ${d.count} 项，去日历看看` }); },
 };

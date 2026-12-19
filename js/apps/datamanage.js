@@ -1,8 +1,8 @@
 // 数据管理：iOS 风格深色数据管理页（作为「设置」里的子页，不是独立 App）。
 // 三屏参考图从上到下：数据概览 / 本地保护 / 媒体管理 / 存储空间 / 备份与恢复 / 云端备份 / 按模块清理。
 // 已有模块接真实数据；未实现的模块（云备份、资源集市、创作与玩法）只做占位，点按给提示。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220050500';
-import * as store from '../store.js?v=20261220050500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220052000';
+import * as store from '../store.js?v=20261220052000';
 
 // 10 个模块 → 对应数据仓库。
 // stores: 参与占用统计与导出的仓库；clear: 清理时清空的仓库。
@@ -13,7 +13,7 @@ const MODULES = [
   { id: 'role',  name: '角色卡与素材',   color: '#444444', stores: ['personas','worldbooks'], desc: '人设卡与世界书',  ready: true },
   { id: 'desk',  name: '桌面与主题',     color: '#B5B5B5', stores: [],                     desc: '壁纸、图标、Dock',  ready: false },
   { id: 'mem',   name: '记忆',           color: '#6E6E73', stores: ['memories','memlogs','memvec'], desc: '记忆配置与归档',   ready: true },
-  { id: 'social',name: '社交内容',       color: '#9A9AA0', stores: ['moments'],            desc: '朋友圈动态',       ready: true },
+  { id: 'social',name: '社交内容',       color: '#9A9AA0', stores: ['moments'],            desc: '回声动态（Chats › Echo）',       ready: true },
   { id: 'content',name:'内容应用',       color: '#A8A8B0', stores: ['notes','reminders'],  desc: '备忘与提醒',       ready: true },
   { id: 'market',name: '资源集市',       color: '#C8C8CC', stores: ['blackMarketTheaters','blackMarketScenes'], desc: '黑市剧场与场景', ready: true },
   { id: 'create',name: '创作与玩法',     color: '#C8C8CC', stores: ['drawingBoards','gameHallGames','gameHallComments','chatPlugins','pluginLogs','bubbleColorHistory','retryVersions','forwardedChats','calendarItems','widgetInstances'], desc: '共画 / 游戏 / 插件 / 特效数据', ready: true },
@@ -41,7 +41,7 @@ export async function render(host, ctx, back) {
   const autoClean = store.kvGet('dmAutoClean', true);
   const backupScope = store.kvGet('dmBackupScope', 'all');
   const noMedia = store.kvGet('dmNoMedia', false);
-  const C = await import('../cloud-backup.js?v=20261220050500');
+  const C = await import('../cloud-backup.js?v=20261220052000');
 
   const switchHtml = (on) => `<span class="dm-switch ${on ? 'is-on' : ''}"><i></i></span>`;
 

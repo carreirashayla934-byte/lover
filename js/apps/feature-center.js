@@ -1,8 +1,8 @@
 // 功能中心 —— 把散落在「功能一览 / 聊天工具 / 内心档案 / 各配置弹层」的入口
 // 统一合并进「设置」App。数据一份、入口一处；点行直达原功能，不复制实现、不改任何 App 内部。
 // 清单与 apps/featurehub.js 共用 FEATURE_LIST，避免两份文案漂移。
-import { el, icon, escapeHtml } from '../ui.js?v=20261220050500';
-import { FEATURE_LIST } from './featurehub.js?v=20261220050500';
+import { el, icon, escapeHtml } from '../ui.js?v=20261220052000';
+import { FEATURE_LIST } from './featurehub.js?v=20261220052000';
 
 export const id = 'featurecenter';
 export const name = '全部功能';
@@ -16,7 +16,7 @@ export const CENTER_GROUPS = [
     { ico:'memory', label:'世界书',     sub:'条目与开场白',                     act:{ t:'app', v:'world' } },
     { ico:'user',   label:'名片',       sub:'我的名片与资料',                   act:{ t:'app', v:'namecard' } },
     { ico:'phone',  label:'通话',       sub:'拨号 · 通话屏状态复用',             act:{ t:'app', v:'call' } },
-    { ico:'camera', label:'朋友圈',     sub:'定时发帖引擎',                     act:{ t:'app', v:'moments' } },
+    { ico:'camera', label:'回声',       sub:'Chats › Echo · TA 发帖 / 评论 / 回复', act:{ t:'app', v:'chat' } },
     { ico:'memory', label:'记忆',       sub:'主 UI · 记忆体系子页',             act:{ t:'app', v:'memory' } },
     { ico:'bell',   label:'提醒事项',   sub:'通知与循环提醒',                   act:{ t:'app', v:'reminder' } },
   ]},

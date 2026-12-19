@@ -1,6 +1,6 @@
 // 调酒 —— 对照 float-yyk/components/mixology/mixology-app.tsx
-import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220050500';
-import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220050500';
+import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220052000';
+import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220052000';
 export const id = 'mixology'; export const name = '调酒'; export const iconName = 'star';
 const AID = 'mixology';
 const SEED = [{title:'夜航',body:'一份冷调，两份没说出口的话。',meta:'配方'}];
@@ -30,7 +30,7 @@ export async function render(root, ctx){
   }
   async function generate(cur){
     const sys='【调酒】用第一人称写一句 40 字内的短内容，不要旁白、不要解释系统。主题：'+cur.title;
-    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220050500');
+    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220052000');
       return (await generateForApp({system:sys,userText:cur.title,expect:'text'})).raw||''; }
     catch(_){ return '我把它记下来了。'; }
   }

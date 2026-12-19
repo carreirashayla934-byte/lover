@@ -1,6 +1,6 @@
 // 现实桥接 —— 对照 float-yyk/components/reality-bridge/reality-bridge-app.tsx
-import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220050500';
-import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220050500';
+import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220052000';
+import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220052000';
 export const id = 'realitybridge'; export const name = '现实桥接'; export const iconName = 'refresh';
 const AID = 'realitybridge';
 const SEED = [{title:'明早记得看窗外',body:'一句话也算数。',meta:'待唤醒'}];
@@ -31,7 +31,7 @@ export async function render(root, ctx){
   }
   async function generate(cur){
     const sys='【现实桥接】用第一人称写一句 40 字内的短内容，不要旁白、不要解释系统。主题：'+cur.title;
-    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220050500');
+    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220052000');
       return (await generateForApp({system:sys,userText:cur.title,expect:'text'})).raw||''; }
     catch(_){ return '我把它记下来了。'; }
   }

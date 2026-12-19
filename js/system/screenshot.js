@@ -1,6 +1,6 @@
 // js/system/screenshot.js —— 对方 chat-screenshot / chat-screenshot-view 口径
 // 渲染投影：说话人、正文、时间与原始角色不可变；canvas 自绘长图，无需第三方库。
-import { uid, now, put, all, emit } from './base.js?v=20261220050500';
+import { uid, now, put, all, emit } from './base.js?v=20261220052000';
 export const SCREENSHOT_PERSPECTIVES = [
   { id: 'self', label: '以我为右侧' }, { id: 'other', label: '以对方为右侧' },
 ];

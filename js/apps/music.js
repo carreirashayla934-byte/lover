@@ -1,6 +1,6 @@
 // 音乐：本地音频文件播放列表（Blob URL），播放/暂停/下一首，存 kv 索引。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220050500';
-import * as store from '../store.js?v=20261220050500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220052000';
+import * as store from '../store.js?v=20261220052000';
 
 export const id = 'music';
 export const name = '音乐';

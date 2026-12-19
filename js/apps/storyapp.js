@@ -1,6 +1,6 @@
 // 故事 —— 对照 float-yyk/components/story/story-app.tsx
-import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220050500';
-import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220050500';
+import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220052000';
+import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220052000';
 export const id = 'storyapp'; export const name = '故事'; export const iconName = 'book';
 const AID = 'storyapp';
 const SEED = [{title:'没写完的那篇',body:'结尾一直空着。',meta:'草稿'}];
@@ -30,7 +30,7 @@ export async function render(root, ctx){
   }
   async function generate(cur){
     const sys='【故事】用第一人称写一句 40 字内的短内容，不要旁白、不要解释系统。主题：'+cur.title;
-    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220050500');
+    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220052000');
       return (await generateForApp({system:sys,userText:cur.title,expect:'text'})).raw||''; }
     catch(_){ return '我把它记下来了。'; }
   }

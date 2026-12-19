@@ -1,8 +1,8 @@
 // 手记条目定时生成（对照 diary-entry-engine / timer-service / generating-tracker / diary-entry-utils）
-import { uid, now, kvGet, kvSet, put, all, cleanText, emit } from './base.js?v=20261220050500';
+import { uid, now, kvGet, kvSet, put, all, cleanText, emit } from './base.js?v=20261220052000';
 let timer=null, _generating=false;
 async function recentMsgs(characterId) {
-  try { const store = await import('../store.js?v=20261220050500');
+  try { const store = await import('../store.js?v=20261220052000');
     const chats = ((await store.getAll('chats'))||[]).filter(c=>c.personaId===characterId).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
     if (!chats[0]) return [];
     const ms = (await store.getByIndex('messages','chatId',chats[0].id))||[];
@@ -22,7 +22,7 @@ export async function generateDiaryEntryForCharacter(characterId, { title='', ms
   let text='';
   if (!msgs) msgs = await recentMsgs(characterId);
   const payload = previewDiaryEntryPromptPayload(characterId, msgs);
-  try { const { generateForApp } = await import('./app-engine.js?v=20261220050500');
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220052000');
     text = cleanText((await generateForApp({ system:payload.system, userText:payload.userText||'写一条', expect:'text' })).raw||''); }
   catch (_) {}
   // 没连上 API 时不写占位日记（定时器每半小时跑，占位会刷屏）

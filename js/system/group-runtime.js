@@ -1,6 +1,6 @@
 // js/system/group-runtime.js —— 对方「群聊/线下引擎」
 // 真群聊：对话流调度、导演提示、@成员、每角色独立状态链；不是只有试跑壳。
-import { cleanText, put, all, byIndex, uid, now, emit, kvGet, kvSet } from './base.js?v=20261220050500';
+import { cleanText, put, all, byIndex, uid, now, emit, kvGet, kvSet } from './base.js?v=20261220052000';
 
 export async function listGroups() { return (await all('groupChats')) || []; }
 export async function getGroup(id) { return (await listGroups()).find(g => g.id === id) || null; }
@@ -79,7 +79,7 @@ export async function runTurn(groupId, { userText = '', lastSpeaker = '', sessio
   // 真群聊引擎：导演提示作为 system 真发一次 API，按 [角色名]: 切块、每角色独立成链
   if (ai) {
     try {
-      const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220050500');
+      const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220052000');
       const cfg = await getConfig();
       if (chatReady(cfg)) {
         const raw = await completeChat([{ role: 'user', content: cleanText(userText) || '（继续）' }],
