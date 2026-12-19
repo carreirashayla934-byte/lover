@@ -1,8 +1,8 @@
 // js/system/app-engine.js —— 对方 llm-prompt-assembler 口径的统一 App 生成入口
 // 各 App 引擎（shopping/reading/diary-entry/checkphone/moments/dwelling/notewall/xiaohongshu）
 // 都走 assemblePromptPayload：清洗器 + 短期时间轴 + 核心/长期记忆 + 宏引擎 + 世界书 + 正则分派。
-import { cleanText } from './base.js?v=20261220033714';
-import { buildTimelineContext } from './timeline.js?v=20261220033714';
+import { cleanText } from './base.js?v=20261220043800';
+import { buildTimelineContext } from './timeline.js?v=20261220043800';
 export function assemblePromptPayload({ system = '', userText = '', chatId = '', timeline = '', coreMemory = '', longMemory = '', worldbook = '', macros = '', scopes = {} } = {}) {
   const parts = [];
   if (system) parts.push(system);
@@ -21,7 +21,7 @@ export async function generateForApp({ system = '', userText = '', chatId = '', 
   const payload = await buildAppPayload({ system, userText, chatId });
   let raw = '';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220033714');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220043800');
     const cfg = await getConfig();
     if (chatReady(cfg)) raw = await completeChat([{ role: 'user', content: payload.userText || '（继续）' }],
       { temperature: .82, maxTokens: 1400, system: payload.system });

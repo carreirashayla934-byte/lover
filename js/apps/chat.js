@@ -1,27 +1,27 @@
 // 消息 App：完整 Pocket · Chats & Echo 设计稿（果冻导航切 Chats/Echo 两视图）+ 聊天详情页。
 // 无四 tab 栏；数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
 // 数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
-import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261220033714';
-import * as store from '../store.js?v=20261220033714';
-import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261220033714';
+import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261220043800';
+import * as store from '../store.js?v=20261220043800';
+import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261220043800';
 // AI 回复按 Mio 逻辑：AI 在 JSON.messages 里自己决定分几条 → 一次性取全文 → 逐条入库/播放。
 // 所有气泡文本统一走 splitBubbleLines 规范化：一条气泡永远只有一行。
-import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261220033714';
+import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261220043800';
 
 // 全局唯一的规范化入口：任何来源的气泡文本都先拆成单行数组。
 // 幂等，可在每个渲染/入库边界重复调用，保证「时时刻刻」都是一条气泡一行。
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261220033714';
-import * as proactive from '../proactive.js?v=20261220033714';
-import * as characterState from '../character-state.js?v=20261220033714';
-import { buildRoundRule, applyTimeRules } from '../state-round.js?v=20261220033714';
-import { glyphForIcon } from '../app-icons.js?v=20261220033714';
-import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261220033714';
-import * as chatPrefs from '../chat-prefs.js?v=20261220033714';
-import * as anxiety from '../anxiety.js?v=20261220033714';
-import * as msgPopup from '../msg-popup.js?v=20261220033714';
-import * as panels from '../feature-panels.js?v=20261220033714';
-import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261220033714';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261220043800';
+import * as proactive from '../proactive.js?v=20261220043800';
+import * as characterState from '../character-state.js?v=20261220043800';
+import { buildRoundRule, applyTimeRules } from '../state-round.js?v=20261220043800';
+import { glyphForIcon } from '../app-icons.js?v=20261220043800';
+import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261220043800';
+import * as chatPrefs from '../chat-prefs.js?v=20261220043800';
+import * as anxiety from '../anxiety.js?v=20261220043800';
+import * as msgPopup from '../msg-popup.js?v=20261220043800';
+import * as panels from '../feature-panels.js?v=20261220043800';
+import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261220043800';
 
 export const id = 'chat';
 export const name = '消息';
@@ -194,7 +194,7 @@ async function resolveMsgAvatar(me, personaId = '') {
   const own = me.avatar || '';
   if (!store.kvGet('msgAvatarUseMask', false)) return own;
   try {
-    const { resolveActiveMask } = await import('../mask-engine.js?v=20261220033714');
+    const { resolveActiveMask } = await import('../mask-engine.js?v=20261220043800');
     const p = personaId || (await store.getAll('personas')).find(x => x.active)?.id || '';
     const mask = await resolveActiveMask(p);
     const src = mask?.avatar || '';
@@ -2772,7 +2772,7 @@ export function render(root, ctx) {
         // 世界书分段注入：扫描最新消息 + 最近 6 条聊天记录，按角色过滤绑定
         let world = null;
         try {
-          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261220033714');
+          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261220043800');
           const recentTexts = history.slice(-7, -1).map(m => String(m.content || ''));
           const seg = await buildWorldSegments({ text: userTypedText, recentTexts, personaId: pidOfActive });
           if (seg.before || seg.after) world = seg;
@@ -2924,7 +2924,7 @@ export function render(root, ctx) {
         // 用户面具注入（user 侧，告诉 AI「我是谁」）——按顺序：system 已就位，面具插在聊天记录前
         let maskCtx = '';
         try {
-          const { buildMaskContext } = await import('../mask-engine.js?v=20261220033714');
+          const { buildMaskContext } = await import('../mask-engine.js?v=20261220043800');
           maskCtx = await buildMaskContext(pidOfActive);
         } catch (_) {}
         if (maskCtx) history.unshift({ role: 'user', content: maskCtx });
@@ -2935,7 +2935,7 @@ export function render(root, ctx) {
           if (CE) {
             const prepared = CE.prepareMessagesForApi(history, { visionLimit: 6 });
             const built = CE.buildChatPromptMessages({ system: world || '', history: prepared, opts: { visionLimit: 6 } });
-            const bi = await import('../chat-prefs.js?v=20261220033714');
+            const bi = await import('../chat-prefs.js?v=20261220043800');
             if (bi?.getChatPrefs?.()?.bilingual) history.unshift({ role: 'system', content: CE.buildChatBilingualInstruction() });
             window.pbSystem.lastRound = { ...(window.pbSystem.lastRound || {}),
               chatEngine: { prepared: prepared.length, built: built.length, engine: 'chat-engine' } };
@@ -2979,7 +2979,7 @@ export function render(root, ctx) {
         maybeAutoSummarize(pidOfActive, userTypedText, cleaned);
         // 正则后处理：AI 回复后本地清洗（去标签/去思考链等，走用户设置页规则）
         try {
-          const { applyRegexes } = await import('../mask-engine.js?v=20261220033714');
+          const { applyRegexes } = await import('../mask-engine.js?v=20261220043800');
           cleaned = await applyRegexes(cleaned);
         } catch (_) {}
         // 正则分派：[2]AI输出 环节单独再跑一遍，剧情模式下 [状态栏]/[内心] 原样保留
@@ -3584,7 +3584,7 @@ export function render(root, ctx) {
       const human = p ? soloPersonaText(p) : '';
       ok('人设正文进 system', human && sys.includes(String(p.description || '').slice(0, 8)) ? '命中描述' : (human ? '未命中描述' : '（无人设正文）'), true);
       let maskCtx = '';
-      try { const M = await import('../mask-engine.js?v=20261220033714'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
+      try { const M = await import('../mask-engine.js?v=20261220043800'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
       ok('用户面具注入', maskCtx ? maskCtx.length + ' 字' : '（空）', true);
       const snap = window.__pbInner?.buildStatePrompt?.(pid) || window.pbSystem?.chain?.buildStatePrompt?.(pid) || '';
       ok('状态链快照', snap ? snap.length + ' 字' : '（空）', true);
@@ -4262,7 +4262,7 @@ export function render(root, ctx) {
     const shell = p.closest('.app-shell');
     if (shell) shell.classList.add('is-masking');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261220033714');
+      const { render: renderMasks } = await import('./masks.js?v=20261220043800');
       await renderMasks(p, ctx, () => renderProfile());
     } catch (e) {
       if (shell) shell.classList.remove('is-masking');
@@ -4300,7 +4300,7 @@ export function render(root, ctx) {
     // 当前用户面具（点击进面具管理页）
     let mask = null;
     try {
-      const { resolveActiveMask } = await import('../mask-engine.js?v=20261220033714');
+      const { resolveActiveMask } = await import('../mask-engine.js?v=20261220043800');
       const activeP = (await store.getAll('personas')).find(p => p.active);
       mask = await resolveActiveMask(activeP?.id || '');
     } catch (_) {}
@@ -4499,7 +4499,7 @@ export function render(root, ctx) {
   let autoSummarizing = false;
   async function maybeAutoSummarize(pid, userText, aiText) {
     try {
-      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261220033714');
+      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261220043800');
       const cfg = await getMemConfig();
       if (!cfg.memAuto) return;
       const n = (store.kvGet('memTurnCount', 0) || 0) + 1;
@@ -4562,7 +4562,7 @@ export function render(root, ctx) {
     const maskRow = shell.querySelector('.profile-row[data-act="mask"]');
     if (maskRow) {
       try {
-        const { resolveActiveMask } = await import('../mask-engine.js?v=20261220033714');
+        const { resolveActiveMask } = await import('../mask-engine.js?v=20261220043800');
         const activeP = (await store.getAll('personas')).find(x => x.active);
         const mask = await resolveActiveMask(activeP?.id || '');
         const n = maskRow.querySelector('.val');

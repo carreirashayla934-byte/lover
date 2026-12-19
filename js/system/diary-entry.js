@@ -1,5 +1,5 @@
 // 手记条目定时生成（对照 diary-entry-engine / timer-service / generating-tracker / diary-entry-utils）
-import { uid, now, kvGet, kvSet, put, all, cleanText, emit } from './base.js?v=20261220033714';
+import { uid, now, kvGet, kvSet, put, all, cleanText, emit } from './base.js?v=20261220043800';
 let timer=null, _generating=false;
 export const DIARY_ENTRY_TYPES = ['随手记','今天','关于她','夜里'];
 export const isGenerating = () => _generating;
@@ -13,7 +13,7 @@ export async function generateDiaryEntryForCharacter(characterId, { title='', ms
   _generating=true; emit('yyk-diary-generating', { characterId, on:true });
   let text='';
   const payload = previewDiaryEntryPromptPayload(characterId, msgs);
-  try { const { generateForApp } = await import('./app-engine.js?v=20261220033714');
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220043800');
     text = cleanText((await generateForApp({ system:payload.system, userText:payload.userText||'写一条', expect:'text' })).raw||''); }
   catch (_) {}
   if (!text) text = '今天也没什么大事，只是把那句话又想了一遍。';

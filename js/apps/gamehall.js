@@ -1,7 +1,7 @@
 // 游戏大厅 App —— 对方 game-hall / game-engine 口径：内置游戏、状态、评论、开局与回合。
-import { el, icon } from '../ui.js?v=20261220033714';
-import { fmt, esc, addBtn, sec, line, chip, toast } from './sys-common.js?v=20261220033714';
-import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from '../system/base.js?v=20261220033714';
+import { el, icon } from '../ui.js?v=20261220043800';
+import { fmt, esc, addBtn, sec, line, chip, toast } from './sys-common.js?v=20261220043800';
+import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from '../system/base.js?v=20261220043800';
 export const id = 'gamehall'; export const name = '游戏厅'; export const iconName = 'bolt';
 const BUILTIN = [
   { id: 'gh_dice', name: '掷骰子', desc: '比大小，一句定输赢', rounds: 1 },
@@ -34,7 +34,7 @@ export async function render(root, ctx) {
     else if (id === 'gh_guess') text = `第 ${next.turn} 回合：${1+Math.floor(Math.random()*100)} 这个数${Math.random()>.5?'偏大':'偏小'}。`;
     else {
       const sys = '【接故事】只输出一句 30 字以内、第一人称的下一句，不要复述前文与规则。';
-      try { const { generateForApp } = await import('../system/app-engine.js?v=20261220033714');
+      try { const { generateForApp } = await import('../system/app-engine.js?v=20261220043800');
         text = (await generateForApp({ system: sys, userText: '接一句', expect: 'text' })).raw || '窗外的雨忽然停了。'; } catch (_) { text = '窗外的雨忽然停了。'; }
     }
     if (next.turn >= (g.rounds||1)) next.state = 'done';

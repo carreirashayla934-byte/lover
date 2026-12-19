@@ -1,6 +1,6 @@
 // 朋友圈引擎（对照 float-yyk/lib/moments-engine.ts + moments-comment-threading + moments-compose）
 // 定时发帖 / 立即触发 / 用户发帖响应 / 用户评论驱动 / 容错解析 / 提示词预览。
-import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from './base.js?v=20261220033714';
+import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from './base.js?v=20261220043800';
 export const MOMENTS_CFG = { intervalMin: 45, sleepStart: 23, sleepEnd: 8, enabled: true };
 let timer = null;
 export function getCfg() { return { ...MOMENTS_CFG, ...(kvGet('yykMomentsCfg', {}) || {}) }; }
@@ -33,7 +33,7 @@ export async function triggerImmediatePost(characterIds) {
 }
 async function askMoment(p) {
   const sys = '【朋友圈发帖】用角色第一人称写一条短动态（40 字内），再写一句 20 字内的心声。只输出 JSON：{"text":"...","thought":"..."}';
-  try { const { generateForApp } = await import('./app-engine.js?v=20261220033714');
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220043800');
     return (await generateForApp({ system: sys, userText: '发一条', expect: 'text' })).raw || '';
   } catch (_) { return '{"text":"今天也慢慢陪你。","thought":"我其实一直都在等。"}'; }
 }

@@ -1,8 +1,8 @@
 // js/apps/sys-common.js —— 体系层新增 App 的公共壳
 // 沿用现有 appbar / app-body / 圆角令牌语汇，不重画已有界面。
-import { el, icon, escapeHtml, toast } from '../ui.js?v=20261220033714';
+import { el, icon, escapeHtml, toast } from '../ui.js?v=20261220043800';
 
-export const V = '20261220033714';
+export const V = '20261220043800';
 export const fmt = t => { const d = new Date(Number(t) || Date.now()); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 export const dayKey = t => { const d = new Date(Number(t) || Date.now()); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 export const esc = escapeHtml || (s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));

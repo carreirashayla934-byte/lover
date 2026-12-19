@@ -1,6 +1,6 @@
 // 朋友圈：文字动态 + 可选图片（媒体存 IndexedDB），点赞，删除。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220033714';
-import * as store from '../store.js?v=20261220033714';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220043800';
+import * as store from '../store.js?v=20261220043800';
 
 export const id = 'moments';
 export const name = '朋友圈';
@@ -20,7 +20,7 @@ export async function render(root, ctx) {
   const eng = el('button', { class: 'icon-btn', title: '朋友圈引擎' });
   eng.innerHTML = icon('refresh');
   eng.addEventListener('click', async () => {
-    try { const E = await import('../system/moments-engine.js?v=20261220033714');
+    try { const E = await import('../system/moments-engine.js?v=20261220043800');
       const r = await E.triggerImmediatePost();
       toast(r?.skipped ? '睡眠时段或已关闭' : '角色发了一条动态');
       list();

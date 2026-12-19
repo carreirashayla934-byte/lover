@@ -3,10 +3,10 @@
 // 配置存 IndexedDB（store.kv 的 proactiveConfigs 表，每个角色独立一份）。
 // 与「焦虑连发」互斥：触发前与播放前都检查焦虑连发是否正在运行（本工程暂无该模块，
 // 预留 anxiety-state 事件 / kv.anxietyRunningUntil 接口，不实现焦虑连发本身）。
-import * as store from './store.js?v=20261220033714';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261220033714';
-import { anxietyBoost } from './character-state.js?v=20261220033714';
-import { splitBubbleLines } from './bubble-reply.js?v=20261220033714';
+import * as store from './store.js?v=20261220043800';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261220043800';
+import { anxietyBoost } from './character-state.js?v=20261220043800';
+import { splitBubbleLines } from './bubble-reply.js?v=20261220043800';
 
 const CHECK_MS = 60 * 1000;          // 每分钟检查一次
 const CFG_KEY = 'proactiveConfigs';  // { [roleId]: config }

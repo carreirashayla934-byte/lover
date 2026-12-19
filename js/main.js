@@ -1,30 +1,30 @@
 // 启动入口：初始化数据层、锁屏、桌面、液态玻璃、全局交互。
-import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261220033714';
-import { openApp, goHome, currentApps } from './router.js?v=20261220033714';
-import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261220033714';
-import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261220033714';
-import { getConfig, chatReady } from './api.js?v=20261220033714';
-import { createOptics, refreshAll } from './optics.js?v=20261220033714';
-import { applyGlass } from './glass.js?v=20261220033714';
-import { startReminderLoop, nextOccurrence } from './notify.js?v=20261220033714';
-import { initChrome } from './chrome.js?v=20261220033714';
-import { startProactive } from './proactive.js?v=20261220033714';
-import { initMsgPopup } from './msg-popup.js?v=20261220033714';
-import * as sound from './sound.js?v=20261220033714';
-import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261220033714';
-import { applyIconSize } from './icon-size.js?v=20261220033714';
-import { appIcon } from './app-icons.js?v=20261220033714';
-import { appLineIcon } from './app-line-icons.js?v=20261220033714';
-import { appIcon58 } from './app-icons-58.js?v=20261220033714';
-import { initInnerLogic } from './inner-logic.js?v=20261220033714';
-import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261220033714';
-import { initStateRound } from './state-round.js?v=20261220033714';
-import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261220033714';
-import { initStatusSandbox } from './status-sandbox.js?v=20261220033714';
-import { initGroupEngine } from './group-engine.js?v=20261220033714';
-import { initMessageEffects } from './message-effects.js?v=20261220033714';
-import { initRegexScopes } from './regex-scopes.js?v=20261220033714';
-import { initPushService } from './push-service.js?v=20261220033714';
+import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261220043800';
+import { openApp, goHome, currentApps } from './router.js?v=20261220043800';
+import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261220043800';
+import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261220043800';
+import { getConfig, chatReady } from './api.js?v=20261220043800';
+import { createOptics, refreshAll } from './optics.js?v=20261220043800';
+import { applyGlass } from './glass.js?v=20261220043800';
+import { startReminderLoop, nextOccurrence } from './notify.js?v=20261220043800';
+import { initChrome } from './chrome.js?v=20261220043800';
+import { startProactive } from './proactive.js?v=20261220043800';
+import { initMsgPopup } from './msg-popup.js?v=20261220043800';
+import * as sound from './sound.js?v=20261220043800';
+import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261220043800';
+import { applyIconSize } from './icon-size.js?v=20261220043800';
+import { appIcon } from './app-icons.js?v=20261220043800';
+import { appLineIcon } from './app-line-icons.js?v=20261220043800';
+import { appIcon58 } from './app-icons-58.js?v=20261220043800';
+import { initInnerLogic } from './inner-logic.js?v=20261220043800';
+import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261220043800';
+import { initStateRound } from './state-round.js?v=20261220043800';
+import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261220043800';
+import { initStatusSandbox } from './status-sandbox.js?v=20261220043800';
+import { initGroupEngine } from './group-engine.js?v=20261220043800';
+import { initMessageEffects } from './message-effects.js?v=20261220043800';
+import { initRegexScopes } from './regex-scopes.js?v=20261220043800';
+import { initPushService } from './push-service.js?v=20261220043800';
 
 const QUOTES = [
   '今天也要好好生活呀。',
@@ -220,7 +220,7 @@ function bindEditBar() {
   if (add) add.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
-      const X = window.pbExtras || await import('./extras.js?v=20261220033714');
+      const X = window.pbExtras || await import('./extras.js?v=20261220043800');
       const mode = X.cycleWidgetMode();
       toast('小组件：' + (X.WIDGET_LABEL?.[mode] || mode));
     } catch (_) { toast('小组件暂不可用'); }
