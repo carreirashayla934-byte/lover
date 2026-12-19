@@ -1,0 +1,33 @@
+/* 贯通层 UI：桌面角标 / 朋友圈评论区 / 手记双栏 —— 黑白极简 */
+.app-icon__dot {
+  position: absolute; top: -4px; right: 2px; z-index: 4; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 999px; background: var(--c-ink, #111); color: var(--c-surface, #fff); border: 2px solid var(--c-surface, #fff);
+  font-size: 10px; font-weight: 750; line-height: 14px; text-align: center; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.theme-dark .app-icon__dot { border-color: var(--c-screen, #000); }
+
+/* 朋友圈 */
+.app-moments .avatar { background-color: var(--c-surface-2); }
+.mo-ops { display: flex; gap: 8px; margin-top: 10px; }
+.mo-ops .badge { cursor: pointer; border: 0; font: inherit; font-size: 12px; }
+.mo-thread { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--c-surface-2); font-size: 13.5px; line-height: 1.6; color: var(--c-ink); }
+.mo-likes { display: flex; align-items: center; gap: 6px; color: var(--c-ink-soft); font-size: 12.5px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--c-line-soft, var(--c-line)); }
+.mo-likes:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.mo-likes svg { width: 13px; height: 13px; }
+.mo-cm b { font-weight: 700; }
+.mo-cm i { font-style: normal; color: var(--c-ink-mute); font-size: 12px; }
+.mo-cin { display: flex; gap: 8px; margin-top: 10px; }
+.mo-cin .input { flex: 1; border-radius: 999px; }
+.mo-cin .btn { border-radius: 999px; padding: 0 16px; }
+
+/* 手记：我的 / TA 的 */
+.jr-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--c-surface-2); margin: 4px 0 12px; }
+.jr-tab { border: 0; background: transparent; color: var(--c-ink-mute); font: inherit; font-size: 13px; font-weight: 650; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+.jr-tab.on { background: var(--c-ink); color: var(--c-surface); }
+.jr-gen { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 16px; border: 1px solid var(--c-line); border-radius: 20px; background: var(--c-surface); margin-bottom: 12px; }
+.jr-gen > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.jr-gen b { font-size: 15px; }
+.jr-gen span { font-size: 12px; color: var(--c-ink-mute); }
+.jr-gen .btn { border-radius: 999px; white-space: nowrap; flex: 0 0 auto; }
+.jr-diary p { white-space: pre-wrap; line-height: 1.7; }
+.jr-del { margin-left: 10px; border: 0; background: none; color: var(--c-ink-mute); font: inherit; font-size: 11px; cursor: pointer; padding: 0; }

@@ -1,6 +1,6 @@
 // 朋友圈引擎（对照 float-yyk/lib/moments-engine.ts + moments-comment-threading + moments-compose）
 // 定时发帖 / 立即触发 / 用户发帖响应 / 用户评论驱动 / 容错解析 / 提示词预览。
-import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from './base.js?v=20261220043800';
+import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from './base.js?v=20261220050500';
 export const MOMENTS_CFG = { intervalMin: 45, sleepStart: 23, sleepEnd: 8, enabled: true };
 let timer = null;
 export function getCfg() { return { ...MOMENTS_CFG, ...(kvGet('yykMomentsCfg', {}) || {}) }; }
@@ -22,9 +22,11 @@ export async function triggerImmediatePost(characterIds) {
   const ps = (await all('personas')) || [];
   const ids = characterIds ? (Array.isArray(characterIds) ? characterIds : [characterIds]) : [];
   const p = ps.find(x => ids.includes(x.id)) || ps.find(x => x.active) || ps[0];
+  if (!p) return { skipped: 'no-persona' };
   const raw = await askMoment(p);
+  if (!raw) return { skipped: 'no-api' };   // 没连 API 不发占位动态
   const parsed = parseMomentPostResponse(raw);
-  const rec = { id: uid('mo'), author: p?.name || '角色', roleId: p?.id || '', content: parsed.text,
+  const rec = { id: uid('mo'), author: p?.name || '角色', roleId: p?.id || '', content: parsed.text, text: parsed.text,
     image: '', likes: 0, liked: 0, createdAt: now(), source: 'engine',
     innerThought: parsed.thought, comments: [] };
   await put('moments', rec);
@@ -33,9 +35,9 @@ export async function triggerImmediatePost(characterIds) {
 }
 async function askMoment(p) {
   const sys = '【朋友圈发帖】用角色第一人称写一条短动态（40 字内），再写一句 20 字内的心声。只输出 JSON：{"text":"...","thought":"..."}';
-  try { const { generateForApp } = await import('./app-engine.js?v=20261220043800');
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220050500');
     return (await generateForApp({ system: sys, userText: '发一条', expect: 'text' })).raw || '';
-  } catch (_) { return '{"text":"今天也慢慢陪你。","thought":"我其实一直都在等。"}'; }
+  } catch (_) { return ''; }
 }
 /** parseMomentPostResponse：容错 JSON / 代码块 / 全角括号 / 漏闭合。 */
 export function parseMomentPostResponse(rawText) {
@@ -47,26 +49,38 @@ export function parseMomentPostResponse(rawText) {
   return { text: cleanText(tm ? tm[1] : t.split('\n')[0] || '今天也慢慢陪你。').slice(0, 80),
     thought: cleanText(th ? th[1] : '').slice(0, 40) };
 }
-/** onUserPost：用户发帖后角色来点赞/评论，写 momentsComments。 */
+async function askLine(system, userText) {
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220050500');
+    return cleanText((await generateForApp({ system, userText, expect: 'text' })).raw || '').replace(/^["「]|["」]$/g, '').slice(0, 80);
+  } catch (_) { return ''; }
+}
+/** onUserPost：用户发帖后，角色（按人设）来点赞 + 评论；没连 API 只点赞不写假评论。 */
 export async function onUserPost(post) {
   if (!post?.id) return { ok: false };
-  const c = getCfg(); if (!c.enabled || inSleep()) return { skipped: true };
   const ps = (await all('personas')) || []; const p = ps.find(x => x.active) || ps[0];
-  const cm = { id: uid('mc'), postId: post.id, author: p?.name || '角色', roleId: p?.id || '',
-    text: '我看到了。', parentId: '', createdAt: now(), source: 'engine' };
-  await put('momentsComments', cm);
+  if (!p) return { skipped: 'no-persona' };
   const cur = await getPost(post.id);
-  if (cur) await put('moments', { ...cur, likes: (cur.likes || 0) + 1 });
+  if (cur) await put('moments', { ...cur, likes: (cur.likes || 0) + 1, likedBy: [...(cur.likedBy || []), p.name || '角色'] });
+  const text = await askLine('【朋友圈评论】她刚发了一条朋友圈。用你的第一人称、你的说话方式，在下面评论一句（30 字内），只输出评论本身。',
+    `她发的：${post.text || post.content || '（一张图片）'}`);
+  if (!text) { emit('yyk-moment-comment', { postId: post.id, likeOnly: true, author: p.name }); return { ok: true, likeOnly: true }; }
+  const cm = { id: uid('mc'), postId: post.id, author: p.name || '角色', roleId: p.id, text, parentId: '', createdAt: now(), source: 'engine' };
+  await put('momentsComments', cm);
   emit('yyk-moment-comment', cm); return { ok: true, comment: cm };
 }
-/** onUserComment：评论楼层 threading（parentId 串楼），并驱动角色回复。 */
+/** onUserComment：她在评论区说话 → 角色接着回一句（楼中楼）。 */
 export async function onUserComment(postId) {
   if (!postId) return { ok: false };
   const ps = (await all('personas')) || []; const p = ps.find(x => x.active) || ps[0];
-  const list = (await all('momentsComments')) || [];
-  const last = list.filter(x => x.postId === postId).slice(-1)[0];
-  const cm = { id: uid('mc'), postId, author: p?.name || '角色', roleId: p?.id || '',
-    text: '嗯，我在听。', parentId: last?.id || '', createdAt: now(), source: 'thread' };
+  if (!p) return { skipped: 'no-persona' };
+  const post = await getPost(postId);
+  const list = ((await all('momentsComments')) || []).filter(x => x.postId === postId).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const last = list.slice(-1)[0];
+  const thread = list.slice(-8).map(c => `${c.author}：${c.text}`).join('\n');
+  const text = await askLine('【朋友圈回复】这是一条朋友圈和下面的评论。用你的第一人称、你的说话方式回复她最新那条评论（30 字内），只输出回复本身。',
+    `动态：${post?.text || post?.content || ''}\n评论区：\n${thread}`);
+  if (!text) return { skipped: 'no-api' };
+  const cm = { id: uid('mc'), postId, author: p.name || '角色', roleId: p.id, text, parentId: last?.id || '', createdAt: now(), source: 'thread' };
   await put('momentsComments', cm);
   emit('yyk-moment-reply', cm); return { ok: true, comment: cm, threadDepth: last ? 2 : 1 };
 }

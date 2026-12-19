@@ -1,8 +1,8 @@
 // 手记 App —— 对方「手记」：日记体归档，支持用 API 自动总结一次对话。
-import { el, icon } from '../ui.js?v=20261220043800';
-import * as store from '../store.js?v=20261220043800';
-import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast } from './sys-common.js?v=20261220043800';
-import { runSummary } from '../auto-summary.js?v=20261220043800';
+import { el, icon } from '../ui.js?v=20261220050500';
+import * as store from '../store.js?v=20261220050500';
+import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast } from './sys-common.js?v=20261220050500';
+import { runSummary } from '../auto-summary.js?v=20261220050500';
 
 export const id = 'journal';
 export const name = '手记';
@@ -26,15 +26,62 @@ export async function render(root, ctx) {
   });
   acts.append(b);
 
-  async function list() {
+  let tab = store.kvGet('journalTab', 'mine') || 'mine';
+  const tabsHtml = () => `<div class="jr-tabs"><button class="jr-tab ${tab === 'mine' ? 'on' : ''}" data-tab="mine">我的手记</button><button class="jr-tab ${tab === 'role' ? 'on' : ''}" data-tab="role">TA 的日记</button></div>`;
+  function wireTabs() {
+    root.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; store.kvSet('journalTab', tab); list(); }));
+  }
+  async function list() { return tab === 'role' ? roleList() : mineList(); }
+
+  // TA 的日记：后台每 30 分钟按人设 + 最近聊天写一篇（diaryEntries），这里统一展示
+  async function roleList() {
+    const D = await import('../system/diary-entry.js?v=20261220050500');
+    const ps = (await store.getAll('personas')) || [];
+    const active = ps.find(p => p.active);
+    const pm = Object.fromEntries(ps.map(p => [p.id, p]));
+    const rows = await D.listDiaryEntries();
+    root.innerHTML = tabsHtml() + `<div class="jr-gen"><div><b>${esc(active?.name || '还没有激活角色')}</b><span>${active ? '每 30 分钟会按最近的聊天自己写一篇' : '去人设卡激活一个角色'}</span></div><button class="btn btn--primary" id="jr-now" ${active ? '' : 'disabled'}>让 TA 现在写</button></div>`;
+    wireTabs();
+    root.querySelector('#jr-now')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = '正在写…';
+      const r = await D.generateDiaryEntryForCharacter(active.id);
+      if (r?.skipped === 'no-api') toast('先在设置里连上 API');
+      else if (r?.skipped) toast('TA 正在写，稍等');
+      list();
+    });
+    if (!rows.length) { root.insertAdjacentHTML('beforeend', '<div class="sy-hint" style="margin-top:18px">TA 还没写过日记</div>'); return; }
+    const groups = {};
+    rows.forEach(n => (groups[dayKey(n.createdAt)] ||= []).push(n));
+    for (const k of Object.keys(groups).sort().reverse()) {
+      const box = el('div', { class: 'sy-group' });
+      box.innerHTML = `<div class="sy-group__h">${esc(k)}</div>`;
+      groups[k].forEach(n => {
+        const c = el('div', { class: 'sy-card jr-diary' });
+        c.innerHTML = `<div class="sy-card__h"><b>${esc(n.title || n.type || '日记')}</b>${chip(pm[n.characterId]?.name || '角色')}${n.source === 'timer' ? chip('自动') : ''}</div>
+          <p>${esc(n.content || '')}</p><div class="sy-card__m">${fmt(n.createdAt)}<button class="jr-del" data-id="${esc(n.id)}">删除</button></div>`;
+        c.querySelector('.jr-del').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (await ctx.confirm('删除这篇日记？', '', { okText: '删除', danger: true })) { await store.del('diaryEntries', n.id); list(); }
+        });
+        box.append(c);
+      });
+      root.append(box);
+    }
+  }
+
+  const onDiary = () => { if (!root.isConnected) { window.removeEventListener('yyk-diary-entry', onDiary); return; } if (tab === 'role') list(); };
+  window.addEventListener('yyk-diary-entry', onDiary);
+
+  async function mineList() {
     const notes = ((await store.getAll('notes')) || []).sort((a, c) => (c.createdAt || c.updatedAt || 0) - (a.createdAt || a.updatedAt || 0));
     root.innerHTML = '';
     const groups = {};
     notes.forEach(n => (groups[dayKey(n.createdAt || n.updatedAt)] ||= []).push(n));
     const keys = Object.keys(groups).sort().reverse();
-    if (!keys.length) { empty(root, 'notes', '还没有手记', '点右上角写一篇，或「自动总结一次对话」'); return; }
-    root.innerHTML = `${sec('手记 · 按日归档', '自动总结会把手记、摘要、场景、便签、逐页心声一次写完')}
+    if (!keys.length) { empty(root, 'notes', '还没有手记', '点右上角写一篇，或「自动总结一次对话」'); root.insertAdjacentHTML('afterbegin', tabsHtml()); wireTabs(); return; }
+    root.innerHTML = tabsHtml() + `${sec('手记 · 按日归档', '自动总结会把手记、摘要、场景、便签、逐页心声一次写完')}
       <div class="sy-line">${chip('共 ' + notes.length + ' 篇')}${chip(keys.length + ' 天')}${chip('自动 ' + notes.filter(n => n.source === 'auto').length)}</div>`;
+    wireTabs();
     for (const k of keys) {
       const box = el('div', { class: 'sy-group' });
       box.innerHTML = `<div class="sy-group__h">${esc(k)}</div>`;
