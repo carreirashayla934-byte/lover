@@ -1,0 +1,113 @@
+/* ============================================================
+   消息弹窗 · 仿 iOS 液态玻璃横幅
+   AI 主动来信 / 等待回复期间切到别的界面时，在顶部弹出。
+   变量沿用项目 tokens.css，深色跟随 #phone.theme-dark。
+   ============================================================ */
+.msg-popup-layer {
+  position: absolute;
+  left: 0; right: 0;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.msg-popup {
+  width: 100%;
+  max-width: 420px;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* 初始态：从上方滑入 + 淡出，交给 .mp-in / .mp-out 驱动 */
+  opacity: 0;
+  transform: translate3d(0, -120%, 0) scale(.96);
+  will-change: transform, opacity;
+}
+.msg-popup.mp-in {
+  animation: mp-slide-in .62s cubic-bezier(.22, 1.2, .36, 1) forwards;
+}
+.msg-popup.mp-out {
+  animation: mp-slide-out .3s cubic-bezier(.4, 0, 1, 1) forwards;
+}
+@keyframes mp-slide-in {
+  0%   { opacity: 0; transform: translate3d(0, -120%, 0) scale(.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes mp-slide-out {
+  0%   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -90%, 0) scale(.97); }
+}
+
+/* 玻璃主体 */
+.mp-glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(252,253,255,.97), rgba(244,246,250,.95));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+          backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 12px 34px rgba(31, 38, 60, .22), 0 2px 8px rgba(31,38,60,.1), inset 0 1px 0 rgba(255, 255, 255, .9);
+  color: #1c1c1e;
+}
+/* 顶部高光条 */
+.mp-glass::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+  opacity: .9;
+}
+.theme-dark .mp-glass {
+  background: rgba(30, 34, 44, .9);
+  border-color: rgba(255, 255, 255, .14);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255,255,255,.14);
+  color: #f4f5f8;
+}
+.theme-dark .mp-glass::before { background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent); }
+
+/* 头像 */
+.mp-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  flex: none;
+  background-size: cover;
+  background-position: center;
+  background-color: #e4e6eb;
+  display: grid; place-items: center;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.05) inset;
+}
+.mp-avatar--ph svg { width: 22px; height: 22px; color: #8e8e93; }
+.theme-dark .mp-avatar { background-color: #3a3f4b; }
+.theme-dark .mp-avatar--ph svg { color: #aeb4c0; }
+
+/* 文案区 */
+.mp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mp-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mp-app { font-size: 11px; font-weight: 600; color: #8e8e93; letter-spacing: .3px; }
+.mp-time { font-size: 11px; color: #a9adb4; font-variant-numeric: tabular-nums; }
+.theme-dark .mp-app, .theme-dark .mp-time { color: #9aa1ae; }
+.mp-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.mp-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #3a3a3c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.theme-dark .mp-text { color: #d5d8df; }
+.mp-arrow { flex: none; font-size: 22px; color: #b0b4bb; line-height: 1; }
+.theme-dark .mp-arrow { color: #8b929f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-popup, .msg-popup.mp-in, .msg-popup.mp-out { animation: none; }
+  .msg-popup { opacity: 1; transform: none; }
+}

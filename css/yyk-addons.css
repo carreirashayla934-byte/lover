@@ -1,0 +1,34 @@
+/* ===== 按 float-yyk 源码补齐的 UI 扩展 =====
+   沿用 sy-* / 黑白圆角 / 深色跟随，不改动任何已有规则。 */
+.yyk-plug__bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.yyk-plug__bar button{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.yyk-plug__bar button:active{opacity:.7}
+.yyk-plug__h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.yyk-plug__h b{font-size:13.5px;font-weight:700;color:var(--ink)}
+.yyk-log{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:10px 12px;margin-bottom:8px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:12px}
+.yyk-log>span{font-size:10px;color:var(--muted)}
+.yyk-log>b{color:var(--ink);font-size:12px}
+.yyk-log p{grid-column:1/-1;margin:3px 0;color:var(--sub);line-height:1.55;word-break:break-word}
+.yyk-log small{grid-column:1/-1;color:var(--muted);font-size:10px}
+.yyk-tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0 14px;padding-bottom:2px}
+.yyk-tabs button{flex:none;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;
+  background:var(--soft);color:var(--sub);font:inherit;font-size:12px;cursor:pointer}
+.yyk-tabs button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+/* 共同画板：600×800 数据坐标映射到 svg，画布白底圆角 */
+.yyk-board{position:relative;width:100%;aspect-ratio:600/800;max-height:46vh;margin:10px 0;
+  border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.yyk-board svg{display:block;width:100%;height:100%}
+/* 全屏特效浮层：不接收事件，动画结束自清 */
+.yyk-fx-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:60}
+.yyk-fx-layer span{position:absolute;top:-10%;font-size:26px;
+  animation:yyk-fx-fall linear forwards;opacity:.95}
+@keyframes yyk-fx-fall{to{transform:translateY(120vh) rotate(320deg);opacity:.15}}
+@media(prefers-reduced-motion:reduce){.yyk-fx-layer span{animation-duration:.6s!important}}
+/* 气泡颜色：变量覆盖，只在开关打开时生效，不改原 .msg-bubble-* */
+[data-bubble-colors="1"] .msg-bubble-self{background:var(--yyk-user,#95d46a);color:var(--yyk-userText,#161618)}
+[data-bubble-colors="1"] .msg-bubble-other{background:var(--yyk-char,#fff);color:var(--yyk-charText,#161618)}
+/* 深色 */
+.theme-dark .yyk-board{background:#1c1c1e}
+.theme-dark .yyk-tabs button.on{background:#E8E9EC;color:#151518;border-color:#E8E9EC}

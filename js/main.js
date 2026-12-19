@@ -1,0 +1,411 @@
+// 启动入口：初始化数据层、锁屏、桌面、液态玻璃、全局交互。
+import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261220033714';
+import { openApp, goHome, currentApps } from './router.js?v=20261220033714';
+import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261220033714';
+import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261220033714';
+import { getConfig, chatReady } from './api.js?v=20261220033714';
+import { createOptics, refreshAll } from './optics.js?v=20261220033714';
+import { applyGlass } from './glass.js?v=20261220033714';
+import { startReminderLoop, nextOccurrence } from './notify.js?v=20261220033714';
+import { initChrome } from './chrome.js?v=20261220033714';
+import { startProactive } from './proactive.js?v=20261220033714';
+import { initMsgPopup } from './msg-popup.js?v=20261220033714';
+import * as sound from './sound.js?v=20261220033714';
+import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261220033714';
+import { applyIconSize } from './icon-size.js?v=20261220033714';
+import { appIcon } from './app-icons.js?v=20261220033714';
+import { appLineIcon } from './app-line-icons.js?v=20261220033714';
+import { appIcon58 } from './app-icons-58.js?v=20261220033714';
+import { initInnerLogic } from './inner-logic.js?v=20261220033714';
+import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261220033714';
+import { initStateRound } from './state-round.js?v=20261220033714';
+import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261220033714';
+import { initStatusSandbox } from './status-sandbox.js?v=20261220033714';
+import { initGroupEngine } from './group-engine.js?v=20261220033714';
+import { initMessageEffects } from './message-effects.js?v=20261220033714';
+import { initRegexScopes } from './regex-scopes.js?v=20261220033714';
+import { initPushService } from './push-service.js?v=20261220033714';
+
+const QUOTES = [
+  '今天也要好好生活呀。',
+  '记得住、像不像，才是真本事。',
+  '慢一点，也是一种抵达。',
+  '你回来的样子，很好看。',
+  '所有相遇，都是久别重逢。',
+];
+
+const ctx = {
+  icon,
+  toast,
+  openApp: (id) => openApp(id, ctx),
+  goHome,
+  currentApps,
+  applyWallpaper,
+  applyDeskWp,
+  applyGlass,
+  confirm: (title, body, opts = {}) => confirmDialog({
+    title, body,
+    confirmText: opts.okText || '确认',
+    cancelText: opts.cancelText || '取消',
+    extraText: opts.extraText || null,
+    danger: !!opts.danger,
+  }),
+  emit: (evt) => {
+    if (evt === 'config-changed') refreshStatus();
+    if (evt === 'persona-changed') {
+      refreshStatus();
+      // 角色可能绑定了另一张面具，讯息头像需即时跟随
+      window.dispatchEvent(new Event('mask-changed'));
+    }
+    if (evt === 'mask-changed') window.dispatchEvent(new Event('mask-changed'));
+  },
+};
+
+function applyWallpaper(name = 'light') {
+  const wp = $('#wallpaper');
+  wp.classList.toggle('wallpaper--dark', name === 'dark');
+  wp.classList.toggle('wallpaper--warm', name === 'warm');
+  $('#phone').classList.toggle('theme-dark', name === 'dark');
+  // 背景变了，刷新所有玻璃采样
+  requestAnimationFrame(() => refreshAll());
+}
+
+// 自定义桌面壁纸：kv deskWpId → media Blob → objectURL 铺满 #wallpaper。
+// 图片盖在主题渐变之上（cover），未上传/恢复默认时清空 inline 样式回落到主题渐变。
+async function applyDeskWp() {
+  const wp = $('#wallpaper');
+  if (!wp) return;
+  wp.style.backgroundImage = '';
+  wp.classList.remove('wallpaper--custom');
+  const id = kvGet('deskWpId', '');
+  if (!id) { requestAnimationFrame(() => refreshAll()); return; }
+  try {
+    const rec = await getMedia(id);
+    if (!rec?.blob) return;
+    const url = URL.createObjectURL(rec.blob);
+    wp.style.backgroundImage = `url("${url}")`;
+    wp.classList.add('wallpaper--custom');
+    requestAnimationFrame(() => refreshAll());
+  } catch (_) {}
+}
+
+function renderIcon(app, size = '', { inGrid = false } = {}) {
+  const btn = el('button', { class: 'app-icon', title: app.name });
+  btn.dataset.appId = inGrid ? app.id : '';
+  const box = el('div', { class: `app-icon__box ${size}` });
+  if (app.iconImage) {
+    box.classList.add('app-icon__box--img');
+    box.style.backgroundImage = `url("${app.iconImage}")`;
+  } else if (appIcon58(app.id)) {
+    // 新加 App：按用户给的 58 Icons 反着来版出图（currentColor 跟随桌面主题）
+    box.classList.add('app-icon__box--i58');
+    box.innerHTML = appIcon58(app.id);
+  } else if (appLineIcon(app.id)) {
+    // 四件套线稿图标：CSS 变量上色，深色自动反色
+    box.classList.add('app-icon__box--line');
+    box.innerHTML = appLineIcon(app.id);
+  } else {
+    // 功能图标集运用到桌面与 Dock；自定义图片图标优先，未收录的 App 回退原线性图标
+    const ai = appIcon(app.id);
+    if (ai) {
+      box.classList.add('app-icon__box--glyph');
+      if (ai.extra) box.classList.add('app-icon__box--glyph-extra');
+      box.style.setProperty('--gx', ai.gx);
+      box.style.setProperty('--gy', ai.gy);
+    } else {
+      box.innerHTML = legacyIcon(app.iconName || app.id);
+    }
+  }
+  btn.append(box, el('div', { class: 'app-icon__name', text: app.name }));
+  btn.addEventListener('click', () => openApp(app.id, ctx));
+  if (inGrid) bindGridIconDrag(btn);
+  return btn;
+}
+
+// ===== 桌面编辑模式：长按图标进入抖动，拖动排序（持久化），小组件入口占位 =====
+const ORDER_KEY = 'desktopOrder';
+let editing = false;
+let dragEl = null;
+
+function getOrderedApps() {
+  const order = kvGet(ORDER_KEY, null);
+  if (!Array.isArray(order)) return APPS.slice();
+  const sorted = APPS.slice().sort((a, b) => {
+    const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  return sorted;
+}
+
+function saveGridOrder() {
+  // 当前页的图标顺序（拖动后）写回全局有序列表的对应位置，避免丢失其它页的 App
+  const pageIds = [...$('#app-grid').querySelectorAll('.app-icon')].map(n => n.dataset.appId).filter(Boolean);
+  const global = getOrderedApps().map(a => a.id);
+  const start = currentPage * APPS_PER_PAGE;
+  pageIds.forEach((id, i) => { if (start + i < global.length) global[start + i] = id; });
+  kvSet(ORDER_KEY, global);
+}
+
+function enterEditMode() {
+  if (editing) return;
+  editing = true;
+  $('#desktop').classList.add('is-editing');
+}
+
+function exitEditMode() {
+  editing = false;
+  dragEl = null;
+  $('#desktop').classList.remove('is-editing');
+}
+
+function bindGridIconDrag(btn) {
+  let timer = null;
+  let startX = 0, startY = 0;
+  const cancelTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  const onDown = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    startX = e.clientX; startY = e.clientY;
+    // 已在编辑态：按住即进入拖动（捕获指针，保证移出图标后仍收到 move/up）
+    if (editing) {
+      dragEl = btn;
+      btn.classList.add('is-dragging');
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    timer = setTimeout(() => {
+      timer = null;
+      enterEditMode();
+      dragEl = btn;
+      btn.classList.add('is-dragging');
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    }, 520);
+  };
+  const onMove = (e) => {
+    if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) cancelTimer();
+    if (!editing || dragEl !== btn) return;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = under && under.closest('.app-icon');
+    document.querySelectorAll('.app-icon.is-drop-target').forEach(n => n.classList.remove('is-drop-target'));
+    if (target && target !== btn && target.parentElement === $('#app-grid')) target.classList.add('is-drop-target');
+  };
+  const onUp = () => {
+    cancelTimer();
+    if (!editing || dragEl !== btn) return;
+    const target = $('#app-grid').querySelector('.app-icon.is-drop-target');
+    if (target && target !== btn) {
+      const grid = $('#app-grid');
+      const a = btn, b = target;
+      const an = a.nextSibling === b ? a : a.nextSibling;
+      const bn = b.nextSibling === a ? b : b.nextSibling;
+      grid.insertBefore(a, bn);
+      grid.insertBefore(b, an);
+      saveGridOrder();
+    }
+    btn.classList.remove('is-dragging');
+    dragEl = null;
+    document.querySelectorAll('.app-icon.is-drop-target').forEach(n => n.classList.remove('is-drop-target'));
+  };
+  btn.addEventListener('pointerdown', onDown);
+  btn.addEventListener('pointermove', onMove);
+  btn.addEventListener('pointerup', onUp);
+  btn.addEventListener('pointercancel', onUp);
+  // 编辑态下点击图标不打开 App
+  btn.addEventListener('click', (e) => { if (editing) e.stopPropagation(); }, true);
+}
+
+function bindEditBar() {
+  const done = $('#edit-done');
+  const add = $('#edit-addwidget');
+  if (done) done.addEventListener('click', (e) => { e.stopPropagation(); exitEditMode(); });
+  if (add) add.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    try {
+      const X = window.pbExtras || await import('./extras.js?v=20261220033714');
+      const mode = X.cycleWidgetMode();
+      toast('小组件：' + (X.WIDGET_LABEL?.[mode] || mode));
+    } catch (_) { toast('小组件暂不可用'); }
+  });
+  // 退出编辑态只有「完成」一个入口（遵守单一退出键规则）
+}
+
+// ===== 桌面真分页：每页 12 个 App（3 行 × 4 列），超出自动翻页 =====
+const APPS_PER_PAGE = 12;
+let currentPage = 0;
+function pageCount() { return Math.max(1, Math.ceil(APPS.length / APPS_PER_PAGE)); }
+
+function renderPage(pageIndex) {
+  const total = pageCount();
+  currentPage = Math.max(0, Math.min(pageIndex, total - 1));
+  const grid = $('#app-grid');
+  const pages = $('#pages');
+  grid.innerHTML = '';
+  const ordered = getOrderedApps();
+  ordered.slice(currentPage * APPS_PER_PAGE, (currentPage + 1) * APPS_PER_PAGE)
+    .forEach(app => grid.append(renderIcon(app, '', { inGrid: true })));
+  // 分页点按真实页数生成，点击切页
+  pages.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const dot = el('i', { class: i === currentPage ? 'active' : '' });
+    dot.addEventListener('click', () => renderPage(i));
+    pages.append(dot);
+  }
+}
+
+function bindDesktopSwipe() {
+  const surface = $('#desktop');
+  let x0 = null, y0 = null;
+  surface.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || editing) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  surface.addEventListener('touchend', (e) => {
+    if (x0 == null || editing) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    x0 = y0 = null;
+    if (Math.abs(dx) < 50 || Math.abs(dy) > 40) return; // 只认明显的横向滑动
+    renderPage(currentPage + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+}
+
+function renderDesktop() {
+  const grid = $('#app-grid');
+  const dock = $('#dock');
+  renderPage(currentPage);
+  dock.innerHTML = '';
+  DOCK_IDS.forEach(id => {
+    const app = getApp(id);
+    if (app) dock.append(renderIcon(app));
+  });
+
+  // Dock 挂液态玻璃（当前态部件）
+  dock.classList.add('learning-liquid');
+  requestAnimationFrame(() => {
+    try { createOptics(dock, { refract: 22, edge: 24, shine: 12, wobble: 14, radius: 26 }); } catch (_) {}
+  });
+
+  // 桌面小组件
+  const widget = $('#widget');
+  const card = el('div', { class: 'widget-card learning-liquid' });
+  const content = el('div', { class: 'widget-card__content' });
+  card.append(content);  // 内容单独放一层，避免刷新 innerHTML 时删掉玻璃 canvas
+  widget.append(card);
+  // 挂液态玻璃：等壁纸背景就绪后
+  requestAnimationFrame(() => {
+    try { createOptics(card, { refract: 20, edge: 20, shine: 12, wobble: 12 }); } catch (_) {}
+  });
+  function dateHtml() {
+    const now = new Date();
+    const h = now.getHours();
+    const greet = h < 6 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+    return `
+      <div class="widget-card__row">
+        <div>
+          <div class="widget-card__date">${now.getMonth()+1}月${now.getDate()}日 · ${['周日','周一','周二','周三','周四','周五','周六'][now.getDay()]}</div>
+          <div class="widget-card__time">${String(h).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}</div>
+          <div class="widget-card__hi">${greet}</div>
+        </div>
+        <div class="badge badge--dark"><span id="wp-status">检查连接…</span></div>
+      </div>`;
+  }
+  async function update() {
+    const mode = window.pbExtras?.getWidgetMode?.() || 'date';
+    let html = dateHtml();
+    if (mode !== 'date' && window.pbExtras?.widgetHtml) {
+      try { html = await window.pbExtras.widgetHtml(mode); } catch (_) { /* 回退日期态 */ }
+    }
+    content.innerHTML = html;
+    refreshStatus();
+  }
+  update();
+  setInterval(update, 30_000);
+  window.addEventListener('widget-mode-changed', () => update());
+}
+
+async function refreshStatus() {
+  const node = $('#wp-status');
+  if (!node) return;
+  try {
+    const ready = chatReady(await getConfig());
+    node.textContent = ready ? '模型已就绪' : '待配置';
+  } catch (_) { node.textContent = '待配置'; }
+}
+
+function startClock() {
+  const lockTime = $('#lock-time');
+  const lockDate = $('#lock-date');
+  const tick = () => {
+    const n = new Date();
+    const hh = String(n.getHours()).padStart(2, '0');
+    const mm = String(n.getMinutes()).padStart(2, '0');
+    lockTime.textContent = `${hh}:${mm}`;
+    lockDate.textContent = `${n.getFullYear()}年${n.getMonth()+1}月${n.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][n.getDay()]}`;
+  };
+  tick();
+  setInterval(tick, 10_000);
+}
+
+function setupLockscreen() {
+  const ls = $('#lockscreen');
+  $('#lock-quote').textContent = kvGet('lockQuote', QUOTES[Math.floor(Math.random() * QUOTES.length)]);
+  const unlock = () => {
+    if (ls.classList.contains('is-unlocked')) return;
+    ls.classList.add('is-unlocked');
+    setTimeout(() => { ls.style.display = 'none'; }, 520);
+  };
+  ls.addEventListener('click', unlock);
+  // 允许点击屏幕任意处解锁（锁屏覆盖层本身已铺满）
+}
+
+function bindGlobal() {
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') goHome(); });
+  // 尺寸变化时刷新玻璃
+  window.addEventListener('resize', () => requestAnimationFrame(() => refreshAll()));
+}
+
+function startReminders() {
+  startReminderLoop(
+    () => getAll('reminders'),
+    async (r, next) => { await put('reminders', { ...r, nextDue: next, updatedAt: Date.now() }); }
+  );
+}
+
+async function boot() {
+  try {
+    await openDB();
+    applyWallpaper(kvGet('wallpaper', 'light'));
+    applyGlass();
+    await applyDeskWp();
+    startClock();
+    applyIconSize();   // 还原美化页设置的图标大小（桌面 + Dock）
+    renderDesktop();
+    bindEditBar();
+    bindDesktopSwipe();
+    setupLockscreen();
+    bindGlobal();
+    startReminders();
+    window.fhBeep = (kind) => sound.play(kind);   // 全局提示音（支持上传，聊天发送/接收调用）
+    startProactive();   // 角色主动发信息：每分钟检查一次（不连酒馆）
+    initMsgPopup((id) => openApp(id, ctx));  // 消息弹窗：AI 来信时若不在该聊天页，弹玻璃横幅
+    initInnerLogic();       // 内心逻辑引擎：契约 / 容错解析 / 状态链 / 状态区 / 补提 / 心声档案
+    initInnerArchiveUI();   // 内心档案弹层（自创 UI，不改已有界面）
+    initStateRound();       // 每轮状态面板：后台任务 + 数值规则 + 档位 + 防重复 + 时间规则
+    initAppThoughtBridge(); // 全 App 第一人称心声：标记扫描 + 本地折句 + 保存钩子
+    initStatusSandbox();    // 状态区 custom 档的 HTML 沙盒 iframe
+    initGroupEngine();      // 群聊 / @成员 / 导演提示 / 对话流调度
+    initMessageEffects();   // Tapback / 转发 / 屏幕特效 / 重试版本
+    initRegexScopes();      // 正则按 [1]输入 [2]输出 [5]世界书 [6]思维链 分派
+    initPushService();      // 推送服务 / 发件箱 / 预览拆分
+    // 状态面板：把已存焦虑值预热进内存，供概率翻倍判定同步读取
+    primeAnxiety(await allStates());
+    // 状态面板：长时间不互动的被动衰减（每天 -2~-5，开机算一次）
+    decayStates().catch(() => {});
+    // 开机动画：每次打开都播，点击进入后露出锁屏
+    initChrome();
+  } catch (err) {
+    console.error(err);
+    toast('初始化失败：' + err.message, 5000);
+  }
+}
+
+boot();

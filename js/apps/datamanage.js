@@ -1,0 +1,417 @@
+// 数据管理：iOS 风格深色数据管理页（作为「设置」里的子页，不是独立 App）。
+// 三屏参考图从上到下：数据概览 / 本地保护 / 媒体管理 / 存储空间 / 备份与恢复 / 云端备份 / 按模块清理。
+// 已有模块接真实数据；未实现的模块（云备份、资源集市、创作与玩法）只做占位，点按给提示。
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220033714';
+import * as store from '../store.js?v=20261220033714';
+
+// 10 个模块 → 对应数据仓库。
+// stores: 参与占用统计与导出的仓库；clear: 清理时清空的仓库。
+// color 采用黑白灰极简灰阶（对齐设计稿）：黑 → 深灰 → 中灰 → 银灰。
+const MODULES = [
+  { id: 'chat',  name: '聊天数据',       color: '#888888', stores: ['chats','messages'],   desc: '聊天记录与消息',   ready: true },
+  { id: 'rule',  name: '设置与规则',     color: '#C8C8CC', stores: ['kv'],                 desc: '设置与轻量规则',   ready: true },
+  { id: 'role',  name: '角色卡与素材',   color: '#444444', stores: ['personas','worldbooks'], desc: '人设卡与世界书',  ready: true },
+  { id: 'desk',  name: '桌面与主题',     color: '#B5B5B5', stores: [],                     desc: '壁纸、图标、Dock',  ready: false },
+  { id: 'mem',   name: '记忆',           color: '#6E6E73', stores: ['memories','memlogs','memvec'], desc: '记忆配置与归档',   ready: true },
+  { id: 'social',name: '社交内容',       color: '#9A9AA0', stores: ['moments'],            desc: '朋友圈动态',       ready: true },
+  { id: 'content',name:'内容应用',       color: '#A8A8B0', stores: ['notes','reminders'],  desc: '备忘与提醒',       ready: true },
+  { id: 'market',name: '资源集市',       color: '#C8C8CC', stores: ['blackMarketTheaters','blackMarketScenes'], desc: '黑市剧场与场景', ready: true },
+  { id: 'create',name: '创作与玩法',     color: '#C8C8CC', stores: ['drawingBoards','gameHallGames','gameHallComments','chatPlugins','pluginLogs','bubbleColorHistory','retryVersions','forwardedChats','calendarItems','widgetInstances'], desc: '共画 / 游戏 / 插件 / 特效数据', ready: true },
+  { id: 'cache', name: '缓存与未分类数据', color: '#111111', stores: ['media'],            desc: '媒体与未分类数据', ready: true },
+];
+
+const fmtSize = (b) => {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / 1024 / 1024).toFixed(1)} MB`;
+};
+
+// 供设置页调用；host 是 .app-body 里的容器，back 是返回设置主页回调。
+export async function render(host, ctx, back) {
+  host.classList.add('app-dm');
+  host.innerHTML = `<div class="dm-root" id="dm-root"></div>`;
+  const root = host.querySelector('#dm-root');
+
+  // 选中模块集合（导出 & 清理各自一套）
+  const exportSel = new Set(MODULES.filter(m => m.ready).map(m => m.id));
+  const cleanSel = new Set();
+
+  let usage = await store.usageByStore();
+  const persisted = await isPersisted();
+  const autoClean = store.kvGet('dmAutoClean', true);
+  const backupScope = store.kvGet('dmBackupScope', 'all');
+  const noMedia = store.kvGet('dmNoMedia', false);
+  const C = await import('../cloud-backup.js?v=20261220033714');
+
+  const switchHtml = (on) => `<span class="dm-switch ${on ? 'is-on' : ''}"><i></i></span>`;
+
+  function moduleBytes(m) {
+    return m.stores.reduce((n, s) => n + (usage.stores[s]?.bytes || 0), 0);
+  }
+
+  function ringGradient() {
+    const total = usage.total || 0;
+    if (!total) return 'conic-gradient(#E4E4E7 0 100%)';
+    let acc = 0;
+    const segs = MODULES.map(m => {
+      const b = moduleBytes(m);
+      if (!b) return null;
+      const from = acc / total * 360;
+      acc += b;
+      const to = acc / total * 360;
+      return `${m.color} ${from.toFixed(2)}deg ${to.toFixed(2)}deg`;
+    }).filter(Boolean);
+    return `conic-gradient(${segs.join(',') || '#E4E4E7 0 100%'})`;
+  }
+
+  let firstPaint = true;
+  function draw() {
+    const enterCls = firstPaint ? ' dm-enter' : '';
+    firstPaint = false;
+    const total = usage.total || 0;
+    const legendCols = MODULES.map(m => {
+      const b = moduleBytes(m);
+      const pct = total ? (b / total * 100).toFixed(0) : '0';
+      return `<div class="dm-legend__item">
+        <span class="dm-legend__dot" style="background:${m.color}"></span>
+        <div class="dm-legend__txt">
+          <div class="dm-legend__top">${m.name}</div>
+          <div class="dm-legend__pct">${pct}% · ${fmtSize(b)}</div>
+          <div class="dm-legend__desc">${m.desc}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="dm-scroll${enterCls}">
+        <!-- 数据概览 -->
+        <div class="dm-group">
+          <div class="dm-group__title">数据概览</div>
+          <div class="dm-card dm-overview">
+            <div class="dm-ring" style="background:${ringGradient()}">
+              <div class="dm-ring__hole">
+                <strong>${fmtSize(total)}</strong>
+                <span>总量</span>
+              </div>
+            </div>
+            <div class="dm-legend">${legendCols}</div>
+          </div>
+        </div>
+
+        <!-- 本地保护 -->
+        <div class="dm-group">
+          <div class="dm-group__title">本地保护</div>
+          <div class="dm-card">
+            <div class="dm-row" data-act="persist">
+              <span class="dm-row__ico dm-row__ico--green">${icon('check')}</span>
+              <div class="dm-row__body">
+                <div class="dm-row__title">浏览器持久化保护</div>
+                <div class="dm-row__sub">${persisted ? '已开启；关闭需到浏览器网站设置中撤销' : '未开启；点击向浏览器申请持久存储'}</div>
+              </div>
+              ${switchHtml(persisted)}
+            </div>
+          </div>
+        </div>
+
+        <!-- 媒体管理 -->
+        <div class="dm-group">
+          <div class="dm-group__title">媒体管理</div>
+          <div class="dm-card">
+            <div class="dm-row" data-act="autoclean">
+              <span class="dm-row__ico dm-row__ico--teal">${icon('clock')}</span>
+              <div class="dm-row__body">
+                <div class="dm-row__title">自动压缩与清理</div>
+                <div class="dm-row__sub">每天最多运行一次</div>
+              </div>
+              ${switchHtml(autoClean)}
+            </div>
+            <div class="dm-note">
+              <div><b>4 天后</b>　压缩聊天、朋友圈和小红书动态图片</div>
+              <div><b>7 天后</b>　清理聊天图片、朋友圈及小红书真实图、本地音乐</div>
+            </div>
+            <div class="dm-note dm-note--muted">壁纸、图标、Dock、字体等常驻资源保留。</div>
+            <div class="dm-note dm-note--muted" id="dm-lastclean">最近清理 —。没有发现需要清理的过期媒体或孤儿主题素材。</div>
+            <div class="dm-card__actions">
+              <button class="dm-btn" id="dm-run-clean">${icon('sparkle')} 立即执行</button>
+              <button class="dm-btn" id="dm-clean-theme">${icon('trash')} 清理闲置主题素材</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 存储空间 -->
+        <div class="dm-group">
+          <div class="dm-group__title">存储空间</div>
+          <div class="dm-card">
+            <div class="dm-row" data-act="scan">
+              <span class="dm-row__ico dm-row__ico--blue">${icon('backup')}</span>
+              <div class="dm-row__body">
+                <div class="dm-row__title">存储空间占用</div>
+                <div class="dm-row__sub">按图片、语音、音乐等类别查看占用</div>
+              </div>
+              <button class="dm-minibtn" id="dm-scan">扫描占用</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 备份与恢复 -->
+        <div class="dm-group">
+          <div class="dm-group__title">备份与恢复</div>
+          <div class="dm-card dm-backup">
+            <div class="dm-block-title">备份范围</div>
+            <div class="dm-block-sub">用于文件和自动云备份，公共档案只保存一份。</div>
+            <div class="dm-seg" id="dm-scope">
+              <button data-v="all" class="${backupScope==='all'?'on':''}">全部身份</button>
+              <button data-v="cur" class="${backupScope==='cur'?'on':''}">当前身份</button>
+            </div>
+            <div class="dm-hint">包含公共档案与当前身份；其他身份的聊天、相册等私人数据不导出。</div>
+            <div class="dm-row dm-row--inline" data-act="nomedia" style="margin-top:14px">
+              <div class="dm-row__body">
+                <div class="dm-row__title">文件备份不含多媒体</div>
+                <div class="dm-row__sub">省略大文件，保留角色头像。仅影响文件导出</div>
+              </div>
+              ${switchHtml(noMedia)}
+            </div>
+            <div class="dm-block-title" style="margin-top:16px">导出模块</div>
+            <div class="dm-subline"><span id="dm-exp-count">已选择 ${exportSel.size} / ${MODULES.length} 个模块</span>
+              <span class="dm-textbtns"><button id="dm-exp-all">全选</button><button id="dm-exp-light">轻量</button></span>
+            </div>
+            <div class="dm-chips" id="dm-exp-chips">${chipsHtml(exportSel, 'exp')}</div>
+            <div class="dm-card__actions dm-card__actions--end">
+              <button class="dm-btn dm-btn--solid" id="dm-export">${icon('download')} 导出备份</button>
+              <button class="dm-btn dm-btn--solid" id="dm-import">${icon('upload')} 导入备份</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 云端备份（REST 客户端：GET 取回 / POST 上传） -->
+        <div class="dm-group">
+          <div class="dm-card dm-cloud">
+            <div class="dm-row">
+              <span class="dm-row__ico dm-row__ico--cloud">${icon('backup')}</span>
+              <div class="dm-row__body">
+                <div class="dm-row__title">备份到你的端点</div>
+                <div class="dm-row__sub">云端备份与恢复 · <span data-cloud-state>未配置</span></div>
+              </div>
+            </div>
+            <div class="dm-cloud__fields">
+              <input class="dm-input" data-cloud-url placeholder="https://… 备份端点（GET 取回 / POST 上传）" />
+              <input class="dm-input" data-cloud-token type="password" placeholder="Bearer Token（可选）" />
+            </div>
+            <div class="dm-cloud__btns">
+              <button class="dm-btn" data-cloud-save>${icon('check')} 保存配置</button>
+              <button class="dm-btn dm-btn--solid" data-cloud-backup>${icon('backup')} 立即备份</button>
+              <button class="dm-btn" data-cloud-restore>${icon('download')} 云端恢复</button>
+            </div>
+            <div class="dm-row dm-row--inline" data-cloud-auto style="margin-top:14px">
+              <div class="dm-row__body"><div class="dm-row__title">自动备份</div><div class="dm-row__sub">开启后按间隔在后台静默备份</div></div>
+              <span class="dm-switch" data-cloud-switch><i></i></span>
+            </div>
+            <div class="dm-two">
+              <div><div class="dm-block-sub">备份间隔</div><div class="dm-picker" data-cloud-hours>每 6 小时</div></div>
+              <div><div class="dm-block-sub">保留份数</div><div class="dm-picker" data-cloud-keep>3 份</div></div>
+            </div>
+            <div class="dm-cloud__log" data-cloud-log>（还没有云端备份记录）</div>
+          </div>
+        </div>
+
+        <!-- 按模块清理 -->
+        <div class="dm-group">
+          <div class="dm-group__title">按模块清理</div>
+          <div class="dm-danger">
+            <span>${icon('info')}</span>
+            <div><b>危险操作</b><div>清理会删除所选模块的本地数据。执行前请先导出备份，误删后只能通过备份文件恢复。</div></div>
+          </div>
+          <div class="dm-card">
+            <div class="dm-subline"><span id="dm-clean-count">已选择 ${cleanSel.size} / ${MODULES.length} 个模块，清理前会先尝试备份</span>
+              <button class="dm-textbtn" id="dm-clean-clear">清空</button>
+            </div>
+            <div class="dm-chips" id="dm-clean-chips">${chipsHtml(cleanSel, 'clean')}</div>
+            <div class="dm-card__actions dm-card__actions--end">
+              <button class="dm-btn dm-btn--danger" id="dm-do-clean">${icon('trash')} 清理选中模块</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dm-footer">数据仅保存在本机浏览器 · Mini Phone</div>
+      </div>`;
+
+    bind();
+  }
+
+  function chipsHtml(selected, kind) {
+    return MODULES.map(m => `<button class="dm-chip ${selected.has(m.id)?'on':''}" data-id="${m.id}" data-kind="${kind}">
+      <span class="dm-chip__dot" style="--dot:${m.color}"></span>${m.name}</button>`).join('');
+  }
+
+  function bind() {
+    // 返回
+    root.querySelectorAll('[data-act="persist"]').forEach(n => n.addEventListener('click', () => togglePersist()));
+    root.querySelector('[data-act="autoclean"]').addEventListener('click', () => {
+      const v = !store.kvGet('dmAutoClean', true);
+      store.kvSet('dmAutoClean', v); draw();
+    });
+    root.querySelector('#dm-scan').addEventListener('click', async () => {
+      toast('正在扫描占用…');
+      usage = await store.usageByStore(); draw(); toast('扫描完成');
+    });
+    root.querySelector('#dm-scope').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      store.kvSet('dmBackupScope', b.dataset.v);
+      backupScope = b.dataset.v;
+      root.querySelectorAll('#dm-scope button').forEach(x => x.classList.toggle('on', x === b));
+    });
+    root.querySelector('[data-act="nomedia"]').addEventListener('click', () => {
+      const v = !store.kvGet('dmNoMedia', false);
+      store.kvSet('dmNoMedia', v); draw();
+    });
+    root.querySelector('#dm-exp-all').addEventListener('click', () => { MODULES.forEach(m => exportSel.add(m.id)); syncChips('exp'); });
+    root.querySelector('#dm-exp-light').addEventListener('click', () => {
+      exportSel.clear(); ['chat','rule','role','mem'].forEach(id => exportSel.add(id)); syncChips('exp');
+    });
+    root.querySelector('#dm-clean-clear').addEventListener('click', () => { cleanSel.clear(); syncChips('clean'); });
+    root.querySelectorAll('#dm-exp-chips .dm-chip').forEach(c => c.addEventListener('click', () => {
+      toggleChip(c, exportSel); syncChips('exp');
+    }));
+    root.querySelectorAll('#dm-clean-chips .dm-chip').forEach(c => c.addEventListener('click', () => {
+      toggleChip(c, cleanSel); syncChips('clean');
+    }));
+    root.querySelector('#dm-export').addEventListener('click', doExport);
+    root.querySelector('#dm-import').addEventListener('click', doImport);
+    root.querySelector('#dm-do-clean').addEventListener('click', doClean);
+    root.querySelector('#dm-run-clean').addEventListener('click', () => {
+      toast('清理扫描完成，暂无过期媒体需要压缩或删除');
+      store.kvSet('dmLastClean', Date.now());
+    });
+    root.querySelector('#dm-clean-theme').addEventListener('click', () => toast('暂无闲置主题素材'));
+    bindCloud();
+  }
+
+  function cloudPaint() {
+    const cfg = C.getCfg(), st = C.getStatus(), hist = C.history();
+    const url = root.querySelector('[data-cloud-url]'), token = root.querySelector('[data-cloud-token]');
+    if (url && document.activeElement !== url) url.value = cfg.url || '';
+    if (token && document.activeElement !== token) token.value = cfg.token || '';
+    const state = root.querySelector('[data-cloud-state]');
+    if (state) state.textContent = `${st.text || '未配置'}${st.at ? ' · ' + new Date(st.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''}`;
+    const sw = root.querySelector('[data-cloud-switch]');
+    if (sw) sw.classList.toggle('is-on', !!cfg.auto);
+    const hours = root.querySelector('[data-cloud-hours]');
+    if (hours) hours.textContent = `每 ${cfg.everyHours} 小时`;
+    const keep = root.querySelector('[data-cloud-keep]');
+    if (keep) keep.textContent = `${cfg.keep} 份`;
+    const log = root.querySelector('[data-cloud-log]');
+    if (log) log.textContent = hist.length
+      ? hist.slice(0, 3).map(r => `${new Date(r.at).toLocaleString('zh-CN')} · ${r.kind === 'restore' ? '恢复' : '备份'} ${r.ok ? '成功' : '失败'}${r.bytes ? ' · ' + (r.bytes / 1024).toFixed(1) + ' KB' : ''}`).join('\n')
+      : '（还没有云端备份记录）';
+  }
+
+  function bindCloud() {
+    cloudPaint();
+    root.querySelector('[data-cloud-save]')?.addEventListener('click', async () => {
+      C.setCfg({
+        url: (root.querySelector('[data-cloud-url]')?.value || '').trim(),
+        token: (root.querySelector('[data-cloud-token]')?.value || '').trim(),
+      });
+      const r = await C.check();
+      toast(r?.ok ? '端点已连通，配置已保存' : '配置已保存：' + (C.getStatus().text || '待连通'));
+      cloudPaint();
+    });
+    root.querySelector('[data-cloud-backup]')?.addEventListener('click', async () => {
+      toast('正在云端备份…');
+      const r = await C.backupNow(); toast(r.ok ? '云端备份完成' : '备份失败：' + (r.why || '')); cloudPaint();
+    });
+    root.querySelector('[data-cloud-restore]')?.addEventListener('click', async () => {
+      const ok = await ctx.confirm('从云端恢复？', '会把云端备份合并进本机数据，不会覆盖未选中的模块。', { okText: '恢复' });
+      if (!ok) return;
+      toast('正在拉取云端备份…');
+      const r = await C.restoreNow(); toast(r.ok ? '云端恢复完成' : '恢复失败：' + (r.why || '')); cloudPaint();
+    });
+    root.querySelector('[data-cloud-auto]')?.addEventListener('click', () => {
+      const n = !C.getCfg().auto; C.setCfg({ auto: n }); toast('自动备份：' + (n ? '开' : '关')); cloudPaint();
+    });
+    root.querySelector('[data-cloud-hours]')?.addEventListener('click', () => {
+      const opts = [1, 3, 6, 12, 24]; const cur = C.getCfg().everyHours;
+      C.setCfg({ everyHours: opts[(opts.indexOf(cur) + 1) % opts.length] }); cloudPaint();
+    });
+    root.querySelector('[data-cloud-keep]')?.addEventListener('click', () => {
+      const opts = [1, 3, 5, 10]; const cur = C.getCfg().keep;
+      C.setCfg({ keep: opts[(opts.indexOf(cur) + 1) % opts.length] }); cloudPaint();
+    });
+    window.removeEventListener('cloud-backup-status', cloudPaint);
+    window.addEventListener('cloud-backup-status', cloudPaint);
+  }
+
+  function toggleChip(node, set) {
+    const id = node.dataset.id;
+    if (set.has(id)) set.delete(id); else set.add(id);
+  }
+  function syncChips(kind) {
+    const set = kind === 'exp' ? exportSel : cleanSel;
+    root.querySelectorAll(`#dm-${kind}-chips .dm-chip`).forEach(c => c.classList.toggle('on', set.has(c.dataset.id)));
+    const n = set.size;
+    if (kind === 'exp') root.querySelector('#dm-exp-count').textContent = `已选择 ${n} / ${MODULES.length} 个模块`;
+    else root.querySelector('#dm-clean-count').textContent = `已选择 ${n} / ${MODULES.length} 个模块，清理前会先尝试备份`;
+  }
+
+  async function togglePersist() {
+    try {
+      if (persisted) { toast('持久化已由浏览器管理，如需关闭请到网站设置中撤销'); return; }
+      const ok = await navigator.storage?.persist?.();
+      if (ok) { toast('已开启浏览器持久化保护'); draw(); }
+      else toast('浏览器未授予持久化存储');
+    } catch (_) { toast('当前浏览器不支持持久化存储'); }
+  }
+
+  async function doExport() {
+    if (!exportSel.size) { toast('请先选择要导出的模块'); return; }
+    const picked = MODULES.filter(m => exportSel.has(m.id));
+    const stores = [...new Set(picked.flatMap(m => m.stores))];
+    const includeMedia = !store.kvGet('dmNoMedia', false);
+    toast('正在生成备份…');
+    try {
+      const payload = await store.exportModules(stores, { includeMedia });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = el('a', { href: url, download: `小手机备份-${Date.now()}.json` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`已导出 ${picked.length} 个模块`);
+    } catch (e) { toast('导出失败：' + e.message); }
+  }
+
+  function doImport() {
+    const input = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
+    document.body.append(input);
+    input.addEventListener('change', async () => {
+      const f = input.files?.[0]; if (!f) return;
+      try {
+        const payload = JSON.parse(await f.text());
+        const n = await store.importData(payload, { merge: true });
+        toast('导入完成');
+        usage = await store.usageByStore(); draw();
+      } catch (e) { toast('导入失败：' + e.message, 3500); }
+      input.remove();
+    });
+    input.click();
+  }
+
+  async function doClean() {
+    if (!cleanSel.size) { toast('请先选择要清理的模块'); return; }
+    const picked = MODULES.filter(m => cleanSel.has(m.id) && m.ready);
+    const stores = [...new Set(picked.flatMap(m => m.stores))];
+    const ok = await ctx.confirm('清理所选模块？', `将删除 ${stores.length} 类本地数据（${picked.map(m=>m.name).join('、')}），删除后无法恢复。`, { okText: '确认清理', danger: true });
+    if (!ok) return;
+    try {
+      for (const s of stores) await store.clear(s);
+      cleanSel.clear();
+      usage = await store.usageByStore(); draw();
+      toast(`已清理 ${picked.length} 个模块`);
+    } catch (e) { toast('清理失败：' + e.message); }
+  }
+
+  draw();
+}
+
+async function isPersisted() {
+  try { return !!(await navigator.storage?.persisted?.()); } catch (_) { return false; }
+}

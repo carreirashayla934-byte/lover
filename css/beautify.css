@@ -1,0 +1,185 @@
+/* ===== 美化 App · 主题与壁纸（用户提供的完整 CSS，作用域化到 .app-beautify）=====
+   原文件的 body[data-theme] / body[data-liquid] / .app / .blobs 已改为 App 内作用域，
+   不影响桌面、锁屏、底栏与其他 App；类名保持不变。 */
+.app-beautify.app-body { padding: 0; }
+.app-beautify{
+    --bg:#F3F4F6; --surface:#FFFFFF; --ink:#111214; --muted:#5F646C; --line:#E4E6EA; --soft:#EDEEF1;
+    --wall-grad:linear-gradient(160deg,#D9DFE7 0%,#EEF1F5 100%);
+    --ic-bg:#FFFFFF; --ic-dot:#1B1D21; --ic-ring:rgba(17,18,20,.14);
+    --glass-bg:rgba(255,255,255,.58); --glass-line:rgba(17,18,20,.10); --glass-hi:rgba(255,255,255,.55);
+    --switch-off:#D6D9DE; --blob:rgba(130,150,185,.30);
+    min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s;
+  }
+  .app-beautify[data-theme="dark"]{
+    --bg:#0E0F12; --surface:#191B1F; --ink:#F4F5F7; --muted:#9CA1AA; --line:#2B2E34; --soft:#20232A;
+    --wall-grad:linear-gradient(160deg,#1D2129 0%,#06070A 100%);
+    --ic-bg:#2C3037; --ic-dot:rgba(255,255,255,.88); --ic-ring:rgba(255,255,255,.14);
+    --glass-bg:rgba(40,43,50,.55); --glass-line:rgba(255,255,255,.16); --glass-hi:rgba(255,255,255,.22);
+    --switch-off:#3A3E45; --blob:rgba(90,130,255,.22);
+  }
+  .app-beautify[data-theme="warm"]{
+    --bg:#F5EFE4; --surface:#FFFBF4; --ink:#241F19; --muted:#7A6E5E; --line:#E7DCCA; --soft:#EFE6D7;
+    --wall-grad:linear-gradient(160deg,#F0E2CC 0%,#FCF6EA 100%);
+    --ic-bg:#FFFCF6; --ic-dot:#6E5535; --ic-ring:rgba(120,90,50,.16);
+    --glass-bg:rgba(255,251,244,.62); --glass-line:rgba(120,90,50,.18); --glass-hi:rgba(255,255,255,.6);
+    --switch-off:#DCCFBB; --blob:rgba(220,170,110,.28);
+  }
+  .app-beautify button{font:inherit;color:inherit}
+  .app-beautify .blobs{position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(46% 26% at 10% 4%, var(--blob), transparent 70%),
+      radial-gradient(42% 24% at 94% 30%, var(--blob), transparent 72%),
+      radial-gradient(52% 26% at 24% 88%, var(--blob), transparent 74%);
+    opacity:.85}
+
+  .btf-page{position:relative;z-index:1;width:100%;padding:0 16px 30px}
+
+  /* 顶栏 */
+  .app-beautify .topbar{display:flex;align-items:center;gap:12px;padding:18px 0 12px}
+  .app-beautify .home-btn{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink);box-shadow:0 1px 0 rgba(17,18,20,.05)}
+  .app-beautify .home-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .app-beautify .topbar h1{margin:0;font-size:22px;font-weight:700}
+  .app-beautify .topbar-tag{margin-left:auto;font-size:12px;letter-spacing:.16em;color:var(--muted);font-weight:600}
+
+  /* 预览 */
+  .app-beautify .hero-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}
+  .app-beautify .hero-head .k{font-size:12px;color:var(--muted)}
+  .app-beautify .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--soft)}
+  .app-beautify .seg button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:5px 13px;border-radius:999px;cursor:pointer;min-height:28px}
+  .app-beautify .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(17,18,20,.10)}
+  .app-beautify .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  .app-beautify .screen{position:relative;height:320px;border-radius:26px;overflow:hidden;isolation:isolate;border:1px solid var(--glass-line);box-shadow:0 18px 36px -28px rgba(0,0,0,.55)}
+  .app-beautify .pv-wall{position:absolute;inset:0;background-image:var(--wall-img,none),var(--wall-grad);background-size:cover;background-position:center}
+  .app-beautify .screen[data-view="lock"] .pv-wall{background-image:var(--lock-img,none),var(--wall-grad)}
+  .app-beautify .pv-deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .app-beautify .screen[data-view="lock"] .pv-home{display:none}
+  .app-beautify .screen[data-view="home"] .pv-lock{display:none}
+
+  .app-beautify .pv-home{position:relative;z-index:1;height:100%;padding:18px 16px 14px;display:flex;flex-direction:column;gap:12px}
+  .app-beautify .pv-icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;justify-items:center;align-content:start;width:100%;max-width:330px;margin:0 auto;flex:1}
+  .app-beautify .pv-ic{display:block;width:min(100%,var(--icon-size,46px));aspect-ratio:1;border-radius:calc(var(--icon-size,46px) * .29);background:var(--ic-bg);box-shadow:0 0 0 1px var(--ic-ring),0 4px 10px -6px rgba(0,0,0,.4);position:relative}
+  .app-beautify .pv-ic::after{content:"";position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--ic-dot)}
+  .app-beautify .pv-card{width:100%;max-width:330px;align-self:center;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;background:var(--glass-bg);border:1px solid var(--glass-line)}
+  .app-beautify .pv-card .g-pill{font-size:9px;letter-spacing:.2em;color:var(--ink);opacity:.7;border:1px solid var(--glass-line);border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .app-beautify .pv-card .lines{flex:1;display:flex;flex-direction:column;gap:5px}
+  .app-beautify .pv-card .lines i{display:block;height:5px;border-radius:3px;background:var(--ink);opacity:.26}
+  .app-beautify .pv-card .lines i:last-child{width:55%}
+
+  .app-beautify .pv-lock{position:relative;z-index:1;height:100%;padding:28px 20px 16px;display:flex;flex-direction:column;align-items:center}
+  .app-beautify .lock-time{font-size:60px;font-weight:800;line-height:1;color:var(--ink)}
+  .app-beautify .lock-date{margin-top:8px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+  .app-beautify .lock-actions{margin-top:auto;width:100%;max-width:330px;display:flex;justify-content:space-between}
+  .app-beautify .lock-actions span{width:40px;height:40px;border-radius:50%;background:var(--glass-bg);border:1px solid var(--glass-line);display:grid;place-items:center;color:var(--ink)}
+
+  /* 玻璃材质 */
+  .app-beautify .glassable{background:var(--surface);border:1px solid transparent;border-radius:18px}
+  .app-beautify[data-liquid="on"] .glassable{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    backdrop-filter:blur(18px) saturate(160%);
+    border-color:var(--glass-line);
+    box-shadow:0 12px 30px -20px rgba(0,0,0,.45),inset 0 1px 0 var(--glass-hi);
+  }
+  .app-beautify[data-glass="webgl"][data-liquid="on"] .glassable{position:relative;-webkit-backdrop-filter:blur(22px) saturate(200%);backdrop-filter:blur(22px) saturate(200%)}
+  .app-beautify[data-glass="webgl"][data-liquid="on"] .glassable::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;
+    background:linear-gradient(135deg,rgba(110,200,255,.9),rgba(255,170,120,.8),rgba(190,140,255,.9),rgba(120,255,220,.8));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;pointer-events:none;
+  }
+
+  /* 图标大小 */
+  .app-beautify .size-block{margin-top:12px;padding:14px 18px 10px;border-radius:18px}
+  .app-beautify .size-top{display:flex;justify-content:space-between;align-items:baseline}
+  .app-beautify .size-top label{font-size:14px;font-weight:600}
+  .app-beautify .size-top output{font-size:15px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;margin:2px 0 0;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--ink) 0 var(--p,40%),var(--line) var(--p,40%) 100%)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--surface);box-shadow:0 0 0 1px var(--ink)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--ink) 0 var(--p,40%),var(--line) var(--p,40%) 100%)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--surface);box-shadow:0 0 0 1px var(--ink)}
+  input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+
+  /* 分区 */
+  .app-beautify .sec{margin-top:22px}
+  .app-beautify .sec-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 10px}
+  .app-beautify .sec-head h2{margin:0;font-size:16px;font-weight:700}
+  .app-beautify .sec-tag{font-size:12px;letter-spacing:.16em;color:var(--muted);font-weight:600}
+
+  /* 选项卡 */
+  .app-beautify .opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .app-beautify .opt{position:relative;display:flex;flex-direction:column;gap:10px;padding:10px 10px 12px;border-radius:20px;border:1.5px solid transparent;background:var(--surface);text-align:left;cursor:pointer;transition:border-color .15s}
+  .app-beautify .opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .app-beautify .opt[aria-checked="true"]{border-color:var(--ink)}
+  .app-beautify .tick{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;z-index:2}
+  .app-beautify .opt[aria-checked="true"] .tick{opacity:1;transform:scale(1)}
+  .app-beautify .opt-meta{display:flex;flex-direction:column;gap:2px;padding:0 2px}
+  .app-beautify .opt-name{font-size:14px;font-weight:600;line-height:1.3}
+  .app-beautify .opt-en{font-size:11px;letter-spacing:.13em;color:var(--muted);line-height:1.4}
+
+  .app-beautify .mini{height:92px;border-radius:14px;display:flex;flex-direction:column;gap:8px;padding:16px 18px;justify-content:center;overflow:hidden}
+  .app-beautify .mini i{display:block;height:11px;border-radius:6px}
+  .app-beautify .mini i:nth-child(1){width:64%}
+  .app-beautify .mini i:nth-child(2){width:82%}
+  .app-beautify .mini i:nth-child(3){width:42%}
+  .app-beautify .mini-light{background:linear-gradient(160deg,#E9ECF0,#F9FAFB)}
+  .app-beautify .mini-light i{background:#FFFFFF}
+  .app-beautify .mini-dark{background:linear-gradient(160deg,#1B1E24,#08090C)}
+  .app-beautify .mini-dark i{background:#31343B}
+  .app-beautify .mini-warm{background:linear-gradient(160deg,#F0E1C9,#FCF6E9)}
+  .app-beautify .mini-warm i{background:#FFFDF7}
+  .app-beautify .mini-glass{background:linear-gradient(150deg,#1C1F25,#08090B);align-items:center;justify-content:center;padding:0}
+  .app-beautify .g-pill{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.34);color:#F2F4F6;font-size:9px;letter-spacing:.24em;background:rgba(255,255,255,.07);font-weight:700}
+  .app-beautify .mini-webgl{background:linear-gradient(150deg,#1C1F25,#08090B)}
+  .app-beautify .mini-webgl .g-pill{border:1px solid transparent;background-image:linear-gradient(rgba(10,12,15,.92),rgba(10,12,15,.92)),linear-gradient(135deg,rgba(110,200,255,.95),rgba(255,170,120,.8),rgba(190,140,255,.9),rgba(120,255,220,.8));background-origin:border-box;background-clip:padding-box,border-box}
+
+  /* 开关 */
+  .app-beautify .switch-row{display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer}
+  .app-beautify .sw-ico{flex:none;width:34px;height:34px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--ink)}
+  .app-beautify .sw-text{flex:1;display:flex;flex-direction:column;gap:3px}
+  .app-beautify .sw-text b{font-size:14px;font-weight:600}
+  .app-beautify .sw-text small{font-size:12px;line-height:1.45;color:var(--muted)}
+  .app-beautify .switch{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:999px;background:var(--switch-off);position:relative;cursor:pointer;transition:background .18s}
+  .app-beautify .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+  .app-beautify .switch:checked{background:var(--ink)}
+  .app-beautify .switch:checked::after{transform:translateX(18px);background:var(--bg)}
+  .app-beautify .switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+  /* 壁纸 */
+  .app-beautify .upload{background:var(--soft);border-radius:20px;padding:14px;display:flex;gap:14px;align-items:stretch}
+  .app-beautify .upload + .upload{margin-top:12px}
+  .app-beautify .thumb{flex:none;width:88px;border-radius:16px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;color:var(--muted);font-size:11px;line-height:1.3;text-align:center;overflow:hidden;background-size:cover;background-position:center}
+  .app-beautify .thumb.has-img{background-color:transparent}
+  .app-beautify .thumb.has-img svg, .app-beautify .thumb.has-img span{display:none}
+  .app-beautify .upload-body{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .app-beautify .upload-body h3{margin:0;font-size:15px;font-weight:700}
+  .app-beautify .upload-body p{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+  .app-beautify .upload-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
+  .app-beautify .btn{height:40px;padding:0 16px;border-radius:999px;border:0;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .app-beautify .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .app-beautify .btn-dark{background:var(--ink);color:var(--bg)}
+  .app-beautify .btn-light{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+  .app-beautify .upload-msg{margin:10px 2px 0;min-height:0;font-size:12px;color:var(--muted)}
+  .app-beautify .upload-msg:empty{display:none}
+
+  /* 应用 */
+  .app-beautify .apply-wrap{margin-top:24px;display:flex;flex-direction:column;gap:8px}
+  .app-beautify .apply-btn{width:100%;height:52px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:transform .12s,opacity .18s}
+  .app-beautify .apply-btn:active{transform:scale(.985)}
+  .app-beautify .apply-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .app-beautify .apply-btn.done{opacity:.72}
+  .app-beautify .apply-msg{margin:0;min-height:18px;font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+
+  @media (max-width:480px){
+    .app-beautify .btf-page{padding:0 16px 30px}
+    .app-beautify .topbar{padding-top:18px}
+  }
+  @media (prefers-reduced-motion:reduce){.app-beautify *{transition:none !important}}
+
+/* PRESET 标签：不是返回键，纯文字装饰 */
+.btf-preset { font-size: 12px; letter-spacing: .16em; color: var(--c-ink-soft); font-weight: 600; }
+

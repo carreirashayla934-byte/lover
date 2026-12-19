@@ -1,0 +1,24 @@
+/* ============================================================================
+ * Mio 全屏兜底（全新文件名 = 强制绕过 iOS 主屏 PWA 顽固缓存）
+ * 2026-12-15 定案：照抄 MioWatery 原版的全屏机制。
+ *
+ * 真机根因：iOS 主屏 PWA 里 fixed 舞台只到 layout viewport，物理屏底部 home 区
+ * 那截是系统绘制区，任何 fixed 层（无论 inset:0 还是 100dvh）都盖不到它。
+ * 历次用 100dvh 去撑都是错的。Mio 的正解是：舞台就用 inset:0，让 chrome.js 把
+ * html + body 背景染成「当前界面的实际背景色」，系统区露出的那截与界面同色，
+ * 视觉连续无缝 —— 看起来就是铺满的。
+ *
+ * 本文件用 !important 强制舞台 inset:0，压过任何被缓存的旧 100dvh / fullscreen-v2
+ * 规则；与 base.css / booting.css 里的新定义保持一致。勿删。
+ * ========================================================================== */
+.stage,
+.booting {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}

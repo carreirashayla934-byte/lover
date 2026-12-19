@@ -1,0 +1,67 @@
+/* css/extras.css —— 收尾补齐：小组件三态 / 记忆心声 / 手动调试 / 环节规则 / 云端备份
+   全部沿用现有令牌与黑白灰语汇，深色由 .theme-dark 自动反相，不改任何既有规则。 */
+
+/* ---------- 桌面小组件：内心状态 / 最近心声 ---------- */
+.widget-state { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 2px; }
+.widget-state span { font-size: var(--fs-xs); color: var(--c-ink-soft); }
+.widget-state b { font-size: var(--fs-md); color: var(--c-ink); font-weight: 700; margin-left: 2px; }
+.widget-thought {
+  font-size: var(--fs-sm); line-height: 1.55; color: var(--c-ink);
+  margin: 8px 0 2px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ---------- 记忆 App：最近心声条 ---------- */
+.mc-thought {
+  position: relative; margin: 0 var(--sp-4) var(--sp-3); padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: var(--r-card-sm);
+}
+.mc-thought__k {
+  display: inline-block; font-size: var(--fs-xs); letter-spacing: .6px; color: var(--c-ink-mute); margin-bottom: 4px;
+}
+.mc-thought p { font-size: var(--fs-md); line-height: 1.55; color: var(--c-ink); margin: 0; }
+.mc-thought__src { display: block; margin-top: 6px; font-size: var(--fs-xs); color: var(--c-ink-mute); text-align: right; }
+
+/* ---------- 内心档案：手动调试数值 ---------- */
+.ia-adjust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.ia-adjust label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--c-ink-soft); }
+.ia-adjust input {
+  width: 100%; padding: 8px 4px; text-align: center; font-size: var(--fs-md);
+  color: var(--c-ink); background: var(--c-surface-2);
+  border: 1px solid var(--c-line); border-radius: var(--r-card-sm); outline: none;
+}
+.ia-adjust input:focus { border-color: var(--c-ink-soft); }
+
+/* ---------- 正则组：环节规则表入口 ---------- */
+.rg-scoped {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 12px; padding: 10px 12px; font-size: var(--fs-sm); color: var(--c-ink-soft);
+  background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: var(--r-card-sm);
+}
+.rg-scoped button {
+  flex: none; padding: 6px 12px; font-size: var(--fs-xs); color: var(--c-surface);
+  background: var(--c-ink); border: 0; border-radius: var(--r-input);
+}
+
+/* ---------- 收藏浮层：导出 ---------- */
+.cs-fav-export {
+  margin-left: auto; margin-right: 8px; padding: 5px 12px; font-size: var(--fs-xs);
+  color: var(--c-ink); background: var(--c-surface-2);
+  border: 1px solid var(--c-line); border-radius: var(--r-input);
+}
+
+/* ---------- 数据管理：云端备份表单 ---------- */
+.dm-cloud__fields { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.dm-input {
+  width: 100%; padding: 9px 12px; font-size: var(--fs-sm); color: var(--c-ink);
+  background: var(--c-surface-2); border: 1px solid var(--c-line);
+  border-radius: var(--r-card-sm); outline: none;
+}
+.dm-input:focus { border-color: var(--c-ink-soft); }
+.dm-input::placeholder { color: var(--c-ink-mute); }
+.dm-cloud__btns { flex-wrap: wrap; }
+.dm-cloud__log {
+  margin-top: 12px; padding: 10px 12px; white-space: pre-line;
+  font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.7;
+  color: var(--c-ink-soft); background: var(--c-surface-2);
+  border: 1px dashed var(--c-line); border-radius: var(--r-card-sm);
+}

@@ -1,0 +1,36 @@
+/* ============================================================
+   motion-tokens.css · 统一动效令牌
+   借鉴 motion-design-skill（时长/缓动规范）+ motion-dev skill（弹簧参数分档）
+   纯 CSS，不引入任何框架。全局令牌，不覆盖已有的 --ease / --dur。
+   ============================================================ */
+:root {
+  /* 时长阶梯：微反馈 → 快切 → 基础 → 入场 */
+  --dur-micro: 120ms;   /* 点击/按压反馈 */
+  --dur-fast:  200ms;   /* 角标、图标切换 */
+  --dur-base:  340ms;   /* 页面/弹窗（对齐现有 --dur） */
+  --dur-slow:  520ms;   /* 入场、成功对勾 */
+
+  /* 缓动曲线：cubic-bezier 近似弹簧（纯 CSS，无需引库） */
+  --ease-smooth: cubic-bezier(.22, .9, .3, 1);      /* 利落：页面/图标，≈现有 --ease */
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);    /* 通用弹簧：气泡、角标（刚度300/阻尼20/质量1） */
+  --ease-bouncy: cubic-bezier(.34, 1.7, .64, 1);    /* 多回弹：成功对勾、通知 pop（刚度400/阻尼12） */
+
+  /* 呼吸幅度：正在操作 0.95–1.05，闲置 0.98–1.02 */
+  --breath-active: .95;
+  --breath-idle: .98;
+}
+
+/* 顺滑滑动：只统一滚动手感，绝不给滚动容器加 transform/filter。
+   原因：transform 会创建包含块+层叠上下文，让容器内 position:fixed 错位，
+   并可能破坏刚修好的白条/键盘定位。滑动流畅改由"动画元素"的 translate3d 承担。 */
+.app-body,
+.win-msg .page-scroll,
+.win-msg .chat-wrap,
+.win-msg .more-body,
+.win-msg .modal-sheet,
+.win-msg .session-scroll,
+.app-beautify {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  -webkit-overscroll-behavior: contain;
+}

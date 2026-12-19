@@ -1,0 +1,24 @@
+/* 四件套 UI 图标 · 最终修复版
+   形状在 js/app-line-icons.js，颜色与线宽全部由这里控制：
+   主黑 .k / 极浅辅灰 .g / 实心黑点 .kf，深色主题只换变量、不改形状。
+   尺寸沿用 base.css 的 .app-icon__box svg（30px × --icon-scale），放大滑块自动联动。 */
+.app-icon__box--line {
+  --li-ink: #232326;   /* 柔和主黑 */
+  --li-gray: #CACAD0;  /* 极浅辅灰 */
+}
+.theme-dark .app-icon__box--line {
+  --li-ink: #F2F3F5;
+  --li-gray: #5A5B62;
+}
+.app-icon__box--line svg {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.app-icon__box--line svg .k { stroke: var(--li-ink); }
+.app-icon__box--line svg .g { stroke: var(--li-gray); }
+.app-icon__box--line svg .kf { fill: var(--li-ink); stroke: none; }
+/* 星标只变细，尺寸不变 */
+.app-icon__box--line svg .star-thin { stroke-width: 1.1; }

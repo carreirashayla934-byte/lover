@@ -1,0 +1,407 @@
+// 记忆引擎：三层记忆（短期滚动 / 中期归档 / 长期条目）+ 自动总结 + 去重 + 时间加权衰减 + 上下文注入。
+// 文本总结走 api.js 主配置（completeChat）；向量化走独立单开的 Embedding 接口（vector-api.js）。
+
+import * as store from './store.js?v=20261220033714';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261220033714';
+import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261220033714';
+
+// 5 个分类（对应参考图 Tab）
+export const CATEGORIES = ['关系', '关键', '剧情', '生活', '纪念日'];
+export const CATEGORY_META = {
+  关系:   { icon: '♥', label: '关系' },
+  关键:   { icon: '⚡', label: '关键' },
+  剧情:   { icon: '#', label: '剧情' },
+  生活:   { icon: '◡', label: '生活' },
+  纪念日: { icon: '✦', label: '纪念日' },
+};
+// 手动总结可选的总结范围（对应参考图）
+export const SUMMARY_SCOPES = [
+  { id: 'chat',      label: '线上聊天', desc: '剧情进展、关系变化、重要对话' },
+  { id: 'event',     label: '关键事件', desc: '在一起、分手、吵架、和好、重大决定' },
+  { id: 'life',      label: '生活细节', desc: '喜好、习惯、讨厌的东西' },
+  { id: 'anniversary', label: '纪念日 / 约定', desc: '重要日期、承诺、计划' },
+  { id: 'preference', label: '互动偏好', desc: '回复风格、聊天习惯偏好' },
+];
+
+// 记忆设置（存 kv，默认）
+export const MEM_DEFAULTS = {
+  memFrequency: 15,   // 每 N 轮对话触发一次自动总结
+  memDays: 30,        // 记忆窗口天数；'all' 表示全部
+  memAuto: true,      // 自动提取开关
+  memScope: ['chat','event','life','anniversary','preference'],
+};
+export async function getMemConfig() {
+  const kv = await store.kvAll();
+  return { ...MEM_DEFAULTS, ...kv };
+}
+
+// ---------- 时间加权衰减：越近权重越高 ----------
+// 半衰期 30 天；返回 0..1 的权重系数
+export function decayWeight(createdAt, halfLifeDays = 30) {
+  const days = (Date.now() - createdAt) / 86400000;
+  return Math.pow(0.5, Math.max(0, days) / halfLifeDays);
+}
+
+// 按记忆窗口过滤（memDays）
+export async function withinWindow(item, cfg) {
+  if (cfg.memDays === 'all') return true;
+  const days = Number(cfg.memDays) || 30;
+  return (Date.now() - item.createdAt) <= days * 86400000;
+}
+
+// ---------- 去重：与已有记忆内容高度相似则跳过 ----------
+function normalize(s) {
+  return String(s || '').replace(/[\s，。！？、,.!?；;："'「」]/g, '').toLowerCase();
+}
+export function isDuplicate(content, existing) {
+  const a = normalize(content);
+  if (!a) return false;
+  // 完全相同
+  if (existing.some(m => normalize(m.content) === a)) return true;
+  // 包含关系（较短的一方被较长的一方包含，且长度差不大）
+  return existing.some(m => {
+    const b = normalize(m.content);
+    if (b.length < 6 || a.length < 6) return false;
+    return (a.includes(b) || b.includes(a)) && Math.abs(a.length - b.length) <= 4;
+  });
+}
+
+// ============ 向量记忆（单开 Embedding 接口）============
+// 记忆条目的向量存 IndexedDB 的 memvec store：{ id(同记忆id), personaId, vec:number[] }
+// 没有向量 / 接口未配置时，自动回退到关键词检索，保证功能不中断。
+
+function vecEnabled(cfgVec) {
+  return Boolean(cfgVec.vecOn && vecReady(cfgVec));
+}
+
+// 已向量化 id 的内存集合（仅加速用，权威数据始终是 memvec store）
+const _vecIds = new Set();
+async function existingVecIds() {
+  const rows = await store.getAll('memvec');
+  _vecIds.clear();
+  rows.forEach(r => _vecIds.add(r.id));
+  return _vecIds;
+}
+
+/** 给一批记忆条目补向量（已存在的跳过）。返回补向量的条数。 */
+export async function vectorizeItems(memories, onProgress) {
+  const vc = await getVecConfig();
+  if (!vecEnabled(vc)) return 0;
+  const have = await existingVecIds();
+  const pending = memories.filter(m => m && m.id && m.content && !have.has(m.id));
+  if (!pending.length) return 0;
+  const BATCH = 16;
+  let done = 0;
+  for (let i = 0; i < pending.length; i += BATCH) {
+    const slice = pending.slice(i, i + BATCH);
+    const vecs = await embedTexts(slice.map(m => m.content));
+    for (let j = 0; j < slice.length; j++) {
+      const vec = vecs[j];
+      if (!Array.isArray(vec) || !vec.length) continue;
+      // 记录生成时的模型与维度，供后续检测「换模型/改维度导致旧向量失效」
+      await store.put('memvec', {
+        id: slice[j].id, personaId: slice[j].personaId || '', vec,
+        model: vc.vecModel || '', dim: vec.length, createdAt: Date.now(),
+      });
+      _vecIds.add(slice[j].id);
+      done++;
+    }
+    onProgress?.(done, pending.length);
+  }
+  return done;
+}
+
+/** 重建某角色（或全部）的向量索引 */
+export async function rebuildVectors(personaId = null, onProgress) {
+  const vc = await getVecConfig();
+  if (!vecEnabled(vc)) throw new Error('请先启用向量记忆并配置好接口');
+  let items = personaId ? await store.getByIndex('memories', 'personaId', personaId) : await store.getAll('memories');
+  items = items.filter(m => m && m.content && !m.deleted);
+  // 清掉该范围旧向量，避免残留
+  const old = personaId ? await store.getByIndex('memvec', 'personaId', personaId) : await store.getAll('memvec');
+  for (const v of old) { await store.del('memvec', v.id); _vecIds.delete(v.id); }
+  return vectorizeItems(items, onProgress);
+}
+
+/** 向量统计：总数 / 已向量化 / 启用状态 / 维度或模型是否与当前配置一致 */
+export async function vectorStats(personaId = '') {
+  const vc = await getVecConfig();
+  const items = personaId
+    ? await store.getByIndex('memories', 'personaId', personaId)
+    : await store.getAll('memories');
+  const allVecs = personaId
+    ? await store.getByIndex('memvec', 'personaId', personaId)
+    : await store.getAll('memvec');
+
+  // 检测旧向量是否因换模型/改维度而失效（可靠信号，避免误报）：
+  // 1) 存储的向量里出现不止一种维度 —— 说明中途换过模型/维度；
+  // 2) 记录了 model 的条目，其模型与当前配置不同。
+  // 不直接拿 vecDim 配置比对：部分端点会忽略 dimensions 参数，那样会误报。
+  const curModel = String(vc.vecModel || '');
+  const dims = new Set();
+  let modelMismatch = 0;
+  for (const v of allVecs) {
+    const dim = Number(v.dim) || (Array.isArray(v.vec) ? v.vec.length : 0);
+    if (dim > 0) dims.add(dim);
+    const model = String(v.model || '');
+    if (model && curModel && model !== curModel) modelMismatch++;
+  }
+  const dimMismatch = dims.size > 1 || modelMismatch > 0;
+  const mismatchCount = modelMismatch || (dims.size > 1 ? allVecs.length : 0);
+  return {
+    on: vecEnabled(vc),
+    ready: vecReady(vc),
+    total: items.filter(m => !m.deleted).length,
+    vectorized: allVecs.length,
+    dimMismatch, mismatchCount,
+  };
+}
+
+/** 语义检索：按与查询文本的余弦相似度打分（仅对有向量的条目） */
+async function semanticScores(personaId, queryText, items) {
+  const vc = await getVecConfig();
+  if (!vecEnabled(vc) || !queryText) return null;
+  let qvec;
+  try { qvec = await embedOne(queryText); } catch (_) { return null; }
+  if (!qvec) return null;
+  const rows = await store.getByIndex('memvec', 'personaId', personaId);
+  const map = new Map(rows.map(r => [r.id, r.vec]));
+  const scores = new Map();
+  for (const m of items) {
+    const v = map.get(m.id);
+    if (Array.isArray(v) && v.length) scores.set(m.id, cosineSim(qvec, v));
+  }
+  return scores;
+}
+
+// ---------- 解析模型返回的 JSON（容错：去 ``` / 取首个数组） ----------
+function parseJsonArray(text) {
+  if (!text) return [];
+  let s = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+  const start = s.indexOf('[');
+  const end = s.lastIndexOf(']');
+  if (start >= 0 && end > start) s = s.slice(start, end + 1);
+  try {
+    const arr = JSON.parse(s);
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    // 兜底：按行提取 {…}
+    const out = [];
+    const re = /\{[^{}]*\}/g;
+    let m;
+    while ((m = re.exec(String(text))) && out.length < 12) {
+      try { out.push(JSON.parse(m[0])); } catch (_) {}
+    }
+    return out;
+  }
+}
+
+// ---------- 从聊天消息生成记忆 ----------
+/**
+ * @param {Array<{role,content}>} chatMessages 聊天原文
+ * @param {string} personaId 归属角色
+ * @param {string[]} scopes 总结范围
+ * @param {string} mode 'auto' | 'manual'
+ * @returns {Promise<{added:number, skipped:number, items:Array}>}
+ */
+export async function summarizeChat(chatMessages, personaId, scopes, mode = 'manual') {
+  if (!Array.isArray(chatMessages) || !chatMessages.length) return { added: 0, skipped: 0, items: [] };
+  const cfg = await getMemConfig();
+  const scopeIds = Array.isArray(scopes) && scopes.length ? scopes : cfg.memScope;
+  const scopeText = SUMMARY_SCOPES.filter(s => scopeIds.includes(s.id)).map(s => `- ${s.label}：${s.desc}`).join('\n');
+  const convo = chatMessages.slice(-60).map(m => `${m.role === 'user' ? '用户' : '角色'}：${m.content}`).join('\n');
+
+  const prompt = `你是角色记忆整理助手。请从下面的聊天记录里，提取值得长期记住的信息。
+只输出一个 JSON 数组，每个元素格式：{"category":"分类","content":"记忆内容","importance":1-3}
+category 必须是以下之一：关系、关键、剧情、生活、纪念日。
+importance：1 普通，2 重要，3 核心。
+没有值得记住的内容就输出 []。不要输出解释，只输出 JSON 数组。
+
+本次需要关注的总结范围：
+${scopeText || '- 全部重要信息'}
+
+聊天记录：
+${convo}`;
+
+  const raw = await completeChat(
+    [{ role: 'user', content: prompt }],
+    { temperature: 0.3, maxTokens: 1500, system: '你是记忆整理助手，严格只输出 JSON 数组，不要任何解释文字。' }
+  );
+  const parsed = parseJsonArray(raw);
+
+  // 归属角色：没有角色时用全局（''）
+  const all = (await store.getAll('memories')).filter(m => m.personaId === personaId);
+  let added = 0, skipped = 0;
+  const items = [];
+  for (const row of parsed) {
+    let category = CATEGORIES.includes(row.category) ? row.category : '剧情';
+    const content = String(row.content || '').trim();
+    if (!content) continue;
+    if (isDuplicate(content, all.concat(items))) { skipped++; continue; }
+    const item = {
+      id: store.uid(),
+      personaId,
+      category,
+      content,
+      source: mode === 'auto' ? 'auto' : 'manual',
+      pinned: false,
+      confirmed: mode === 'manual',
+      importance: Math.min(3, Math.max(1, Number(row.importance) || 1)),
+      weight: 1,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    await store.put('memories', item);
+    all.push(item);
+    items.push(item);
+    added++;
+  }
+  // 向量记忆：新入库的条目自动补向量（单开接口可用时）
+  if (items.length) {
+    try { await vectorizeItems(items); } catch (_) { /* 向量失败不影响文本记忆 */ }
+  }
+  return { added, skipped, items };
+}
+
+// ---------- 每日归档 / 每月总结 ----------
+/** 汲取对方「记忆体系」：日/月摘要统一由 memory-system.writeDigest 产出
+ *  （AI 摘要 / 抽取式降级），自有 memlogs 只作投影，不再自己拼一段 AI 请求、不再两套各写一遍。 */
+async function systemDigest(personaId, kind, messages) {
+  try {
+    const M = await import('./system/memory-system.js?v=20261220033714');
+    const rec = await M.writeDigest(personaId, kind, messages);
+    return rec?.text || '';
+  } catch (_) { return ''; }
+}
+export async function archiveDay(chatMessages, personaId) {
+  if (!chatMessages.length) return null;
+  const content = await systemDigest(personaId, '日', chatMessages);
+  if (!content) return null;
+  const now = new Date();
+  const key = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const log = { id: store.uid(), personaId, type: 'day', key, content, createdAt: Date.now() };
+  await store.put('memlogs', log);
+  return log;
+}
+
+export async function archiveMonth(personaId) {
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const logs = (await store.getByIndex('memlogs', 'personaId', personaId)).filter(l => l.key.startsWith(monthKey));
+  if (!logs.length) return null;
+  const content = await systemDigest(personaId, '月', logs.map(l => ({ role: 'assistant', content: l.content })));
+  if (!content) return null;
+  const log = { id: store.uid(), personaId, type: 'month', key: monthKey, content, createdAt: Date.now() };
+  await store.put('memlogs', log);
+  return log;
+}
+
+// ---------- 注入聊天上下文 ----------
+/**
+ * 根据角色与当前用户输入，构建要注入 system 的记忆文本。
+ * 长期条目：按 重要度 × 时间衰减 排序，取窗口内 top N；命中关键词的优先。
+ */
+export async function buildMemoryContext(personaId, userText = '') {
+  const cfg = await getMemConfig();
+  let items = (await store.getByIndex('memories', 'personaId', personaId)).filter(m => !m.deleted);
+  items = items.filter(m => withinWindowSync(m, cfg));
+
+  const q = normalize(userText);
+  const keywords = q ? Array.from(new Set(q.match(/.{2,4}/g) || [])) : [];
+  // 语义相似度（向量记忆启用时）：余弦值映射为额外加分，与关键词命中叠加
+  const sema = await semanticScores(personaId, userText, items);
+  const scored = items.map(m => {
+    const recency = decayWeight(m.createdAt);
+    const importance = (m.importance || 1) / 3;
+    const pinBoost = m.pinned ? 0.5 : 0;
+    const hit = keywords.some(k => normalize(m.content).includes(k)) ? 0.6 : 0;
+    const sim = sema && sema.has(m.id) ? Math.max(0, sema.get(m.id)) : 0;
+    const semaBoost = sim * 0.9; // 语义命中（0~0.9）
+    return { m, score: recency + importance * 0.4 + pinBoost + Math.max(hit, semaBoost) };
+  }).sort((a, b) => b.score - a.score);
+
+  const picked = scored.slice(0, 12).map(x => x.m);
+  if (!picked.length) return '';
+
+  const lines = picked.map(m => `- [${m.category}${m.pinned ? '·固定' : ''}] ${m.content}`);
+  // 加最近一篇每日归档作为"最近在聊"
+  const recentLog = (await store.getByIndex('memlogs', 'personaId', personaId))
+    .filter(l => l.type === 'day')
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (recentLog) lines.push(`\n最近的心情/日记：${recentLog.content}`);
+
+  return `【关于你和角色的记忆】\n${lines.join('\n')}\n（自然地运用这些记忆，不要生硬复述。）`;
+}
+
+function withinWindowSync(item, cfg) {
+  if (cfg.memDays === 'all') return true;
+  const days = Number(cfg.memDays) || 30;
+  return (Date.now() - item.createdAt) <= days * 86400000;
+}
+
+// ---------- 定期整理：找出过时/低权重记忆，给出建议 ----------
+export function cleanupSuggestions(personaId) {
+  return store.getByIndex('memories', 'personaId', personaId).then(items => {
+    const stale = items.filter(m => decayWeight(m.createdAt) < 0.25 && !m.pinned).sort((a, b) => a.createdAt - b.createdAt);
+    const dupGroups = [];
+    const seen = new Set();
+    items.forEach(m => {
+      if (seen.has(m.id)) return;
+      const group = items.filter(n => n.id !== m.id && normalize(n.content) === normalize(m.content));
+      if (group.length) { dupGroups.push([m, ...group]); group.forEach(g => seen.add(g.id)); }
+    });
+    return { stale, dupGroups };
+  });
+}
+
+// ---------- 导入 / 导出（记忆专用，跨应用转移关系） ----------
+export async function exportMemory(personaId) {
+  const [items, logs, personas] = await Promise.all([
+    personaId ? store.getByIndex('memories', 'personaId', personaId) : store.getAll('memories'),
+    personaId ? store.getByIndex('memlogs', 'personaId', personaId) : store.getAll('memlogs'),
+    store.getAll('personas'),
+  ]);
+  // 体系层四张表随记忆一起导出（记忆体系的「注入/摘要/场景/便签」不丢）
+  const SYS_TABLES = ['coreMemories', 'memoryDigests', 'sceneMemories', 'stickyNotes'];
+  const system = {};
+  for (const t of SYS_TABLES) {
+    system[t] = personaId ? await store.getByIndex(t, 'personaId', personaId) : await store.getAll(t);
+  }
+  return {
+    format: 'mini-phone-memory', version: 2, exportedAt: Date.now(),
+    persona: personaId ? (personas.find(p => p.id === personaId) || null) : null,
+    data: { memories: items, memlogs: logs, system },
+  };
+}
+
+export async function importMemory(payload, { personaId = null } = {}) {
+  if (!payload || payload.format !== 'mini-phone-memory') throw new Error('不是有效的记忆文件');
+  const d = payload.data || {};
+  const target = personaId || payload.persona?.id || '';
+  let count = 0;
+  const imported = [];
+  for (const m of (Array.isArray(d.memories) ? d.memories : [])) {
+    const item = { ...m, id: store.uid(), personaId: target, updatedAt: Date.now() };
+    await store.put('memories', item);
+    imported.push(item);
+    count++;
+  }
+  for (const l of (Array.isArray(d.memlogs) ? d.memlogs : [])) {
+    await store.put('memlogs', { ...l, id: store.uid(), personaId: target });
+  }
+  // 新导入的记忆即时补向量（单开接口可用时）；向量失败不影响导入本身
+  if (imported.length) {
+    try { await vectorizeItems(imported); } catch (_) {}
+  }
+  // 体系层随记忆一起回来（按当前角色归位，避免孤立数据）
+  const sys = d.system || {};
+  for (const [t, rows] of Object.entries(sys)) {
+    if (!Array.isArray(rows)) continue;
+    for (const r of rows) {
+      try { await store.put(t, { ...r, id: store.uid(), personaId: target }); } catch (_) {}
+    }
+  }
+  return count;
+}
+
+export { chatReady };

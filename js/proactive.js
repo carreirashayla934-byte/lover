@@ -1,0 +1,300 @@
+// 角色主动发信息：用户长时间没回复后，角色随机概率主动发起新话题。
+// 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
+// 配置存 IndexedDB（store.kv 的 proactiveConfigs 表，每个角色独立一份）。
+// 与「焦虑连发」互斥：触发前与播放前都检查焦虑连发是否正在运行（本工程暂无该模块，
+// 预留 anxiety-state 事件 / kv.anxietyRunningUntil 接口，不实现焦虑连发本身）。
+import * as store from './store.js?v=20261220033714';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261220033714';
+import { anxietyBoost } from './character-state.js?v=20261220033714';
+import { splitBubbleLines } from './bubble-reply.js?v=20261220033714';
+
+const CHECK_MS = 60 * 1000;          // 每分钟检查一次
+const CFG_KEY = 'proactiveConfigs';  // { [roleId]: config }
+const GLOBAL_KEY = 'proactiveGlobalEnabled';
+
+export const FREQ = {
+  low:    { label: '低（5–8h）',    minMinutes: 300, minDelay: 300, maxDelay: 480 },
+  medium: { label: '中（30–90min）', minMinutes: 30,  minDelay: 30,  maxDelay: 90 },
+  high:   { label: '高（5–15min）',  minMinutes: 5,   minDelay: 5,   maxDelay: 15 },
+};
+export const FREQ_OPTIONS = Object.entries(FREQ).map(([code, v]) => ({ code, label: v.label }));
+
+export const DEFAULT_CONFIG = {
+  roleId: '',
+  enabled: true,
+  frequency: 'medium',
+  baseProbability: 0.3,
+  incrementPerCheck: 0.15,
+  maxProbability: 0.8,
+  sleepStart: '02:00',
+  sleepEnd: '08:00',
+  maxDailyMessages: 10,
+  todayCount: 0,
+  todayDate: '',
+  checkCount: 0,            // 已检查次数（概率递增用）
+  consecutiveUnanswered: 0, // 连续主动消息用户没回的次数
+  lastProactiveTime: null,
+  lastUserMessageTime: null,
+};
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const minutesOf = (hhmm) => { const [h, m] = String(hhmm || '00:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+
+// ---------- 配置读写 ----------
+export function getGlobalEnabled() { return !!store.kvGet(GLOBAL_KEY, false); }
+export const setGlobalEnabled = (on) => store.kvSet(GLOBAL_KEY, !!on);
+export function allConfigs() { return store.kvGet(CFG_KEY, {}) || {}; }
+export function getConfigFor(roleId) {
+  const c = allConfigs()[roleId];
+  return c ? { ...DEFAULT_CONFIG, ...c, roleId } : { ...DEFAULT_CONFIG, roleId };
+}
+export async function setConfigFor(roleId, patch) {
+  const all = allConfigs();
+  all[roleId] = { ...getConfigFor(roleId), ...patch, roleId };
+  await store.kvSet(CFG_KEY, all);
+  return all[roleId];
+}
+export async function patchAll(patch) {
+  const all = allConfigs();
+  for (const id of Object.keys(all)) all[id] = { ...getConfigFor(id), ...patch };
+  await store.kvSet(CFG_KEY, all);
+}
+/** 设置页用：把全局参数（频率/睡眠/上限）同步给所有角色 */
+export async function applyGlobalSettings(patch) {
+  await store.kvSet('proactiveGlobal', { ...(store.kvGet('proactiveGlobal', {}) || {}), ...patch });
+  const all = allConfigs();
+  for (const id of Object.keys(all)) {
+    const next = { ...getConfigFor(id), ...patch };
+    // 角色单独设过频率的，不被全局频率改动覆盖
+    if (next.freqCustom && 'frequency' in patch) delete next.frequency;
+    all[id] = next;
+  }
+  await store.kvSet(CFG_KEY, all);
+}
+export function getGlobalSettings() {
+  return {
+    frequency: 'medium', sleepStart: '02:00', sleepEnd: '08:00', maxDailyMessages: 10,
+    ...(store.kvGet('proactiveGlobal', {}) || {}),
+  };
+}
+
+// 保证至少有一份角色配置：全局开关一键开启即可用。
+// 角色列表取 personas；没有 personas 时退回当前对话（或默认槽位）。
+export async function ensureConfigs() {
+  const all = allConfigs();
+  let roles = [];
+  try { roles = (await store.getAll('personas')).map(p => p.id); } catch (_) {}
+  if (!roles.length) {
+    try {
+      const chats = (await store.getAll('chats')).filter(c => !c.mock);
+      roles = chats.map(c => c.personaId).filter(Boolean);
+      if (!roles.length) roles = [chats[0]?.id || '__default__'];
+    } catch (_) { roles = ['__default__']; }
+  }
+  const g = getGlobalSettings();
+  let changed = false;
+  // 早期无角色时建过 __default__，后来加了角色就清掉，避免两个槽位重复发信
+  if (roles.some(id => id !== '__default__') && all.__default__) { delete all.__default__; changed = true; }
+  for (const id of roles) {
+    if (!all[id]) {
+      all[id] = { ...DEFAULT_CONFIG, roleId: id, frequency: g.frequency,
+        sleepStart: g.sleepStart, sleepEnd: g.sleepEnd, maxDailyMessages: g.maxDailyMessages };
+      changed = true;
+    }
+  }
+  if (changed) await store.kvSet(CFG_KEY, all);
+  return all;
+}
+
+// ---------- 焦虑连发互斥 ----------
+// 未来焦虑连发模块运行时写 kv.anxietyRunningUntil（时间戳）或派发
+// window 'anxiety-state' {running:true/false}；这里只读，不实现焦虑连发。
+let anxietyFlag = false;
+window.addEventListener('anxiety-state', (e) => { anxietyFlag = !!e.detail?.running; });
+export function isAnxietyRunning() {
+  const until = store.kvGet('anxietyRunningUntil', 0) || 0;
+  return anxietyFlag || until > Date.now();
+}
+
+// ---------- 时间/防失控判定 ----------
+export function isSleepTime(cfg, now = new Date()) {
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const a = minutesOf(cfg.sleepStart), b = minutesOf(cfg.sleepEnd);
+  if (a === b) return false;
+  return a < b ? (cur >= a && cur < b) : (cur >= a || cur < b);
+}
+function rollOverIfNeeded(cfg) {
+  const t = todayStr();
+  if (cfg.todayDate !== t) { cfg.todayDate = t; cfg.todayCount = 0; }
+  return cfg;
+}
+/** 当前应使用的概率：base + inc*checkCount，封顶 max；到 max 必定触发 */
+export function currentProbability(cfg) {
+  return clamp(Number(cfg.baseProbability) + Number(cfg.incrementPerCheck) * (cfg.checkCount || 0), 0, Number(cfg.maxProbability));
+}
+
+async function chatForRole(roleId) {
+  const chats = (await store.getAll('chats')).filter(c => !c.mock);
+  // 优先角色绑定的对话，其次最近更新的非测试对话（保证没绑 persona 时也能用）
+  return chats.find(c => c.personaId === roleId)
+      || chats.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
+      || null;
+}
+async function personaFor(roleId) {
+  try { return (await store.get('personas', roleId)) || null; } catch (_) { return null; }
+}
+async function lastUserTime(chatId, fallback) {
+  const msgs = (await store.getByIndex('messages', 'chatId', chatId)) || [];
+  const t = msgs.filter(m => m.role === 'user').map(m => m.createdAt).sort((a, b) => b - a)[0];
+  return t || fallback || null;
+}
+
+// ---------- AI 生成 ----------
+function proactivePrompt(name, minutes, persona, consec) {
+  const extra = consec >= 3 ? '\n- 之前已经发过几次主动消息且用户没回，这次语气稍微变化（更撒娇或更随意）' : '';
+  return `角色「${name}」已经等了 ${minutes} 分钟没有收到用户的消息。请生成 1 条主动消息，模拟角色主动找用户的场景。要求：
+- 消息长度 5-30 个字
+- 根据角色人设和最近的聊天记录，自然地发起话题
+- 可以是关心、撒娇、分享日常、找话题、试探等
+- 不要每次都是'在吗''想你了'，要有变化${extra}
+- 只输出消息内容，不要解释`;
+}
+async function generate(chat, persona, minutes, cfg) {
+  const cfgApi = await getConfig();
+  if (!chatReady(cfgApi)) return [];
+  const all = ((await store.getByIndex('messages', 'chatId', chat.id)) || [])
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  // 最近 30 条聊天记录作为上下文
+  const history = all.slice(-30).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '') }));
+  const name = persona?.name || chat.title || '对方';
+  const desc = [persona?.description, persona?.persona, persona?.prompt, persona?.bg]
+    .filter(Boolean).join('\n').slice(0, 1200);
+  const system = `你是「${name}」，正在一部小手机里和用户私聊。${desc ? '\n角色人设：\n' + desc : ''}\n只输出会发出的消息本身，不要解释、不要引号、不要前缀。可以用 /// 分隔 2-3 条连续短消息。`;
+  const prompt = proactivePrompt(name, minutes, persona, cfg.consecutiveUnanswered || 0);
+  let raw = '';
+  try {
+    raw = await completeChat([...history, { role: 'user', content: prompt }], { system, temperature: 0.9, maxTokens: 200 });
+  } catch (_) { return []; }
+  let clean = String(raw || '').trim()
+    .replace(/^\s*```[\s\S]*?\n/, '').replace(/\s*```\s*$/, '')
+    .replace(/^(消息|回复|主动消息)\s*[:：]\s*/, '')
+    .replace(/^["'「]|["'」]$/g, '').trim();
+  // 个别模型习惯吐 JSON（如预设要求结构化输出）：退而取 messages 数组当分段
+  if (clean.startsWith('{')) {
+    try {
+      const arr = JSON.parse(clean).messages;
+      if (Array.isArray(arr)) clean = arr.filter(x => typeof x === 'string').join('///');
+    } catch (_) {}
+  }
+  // 按 /// 拆多条气泡（复用既有气泡逻辑），最多 4 条防失控
+  const segs = splitBubbleLines(clean).slice(0, 4);
+  return segs.length ? segs : (clean ? [clean] : []);
+}
+
+// ---------- 播放：入库 + 实时渲染（聊天页开着时） ----------
+// 消息前「正在输入…」气泡 1-2 秒；按 /// 逐条 800-1500ms 渲染；
+// 入库由本模块完成（聊天页没打开也留记录），chat.js 只负责把已入库的气泡追加到 DOM。
+function emit(name, detail) { window.dispatchEvent(new CustomEvent(name, { detail })); }
+
+async function play(chatId, segments) {
+  segments = segments.flatMap(splitBubbleLines);  // 入库与渲染边界再兜一层
+  emit('proactive-typing', { chatId, show: true });
+  await sleep(rand(1000, 2000));
+  emit('proactive-typing', { chatId, show: false });
+  for (let i = 0; i < segments.length; i++) {
+    if (isAnxietyRunning()) break;   // 播放中焦虑连发启动 → 立即让路
+    const rec = {
+      id: store.uid(), chatId, role: 'assistant', content: segments[i],
+      createdAt: Date.now(), type: 'dialogue', proactive: true,
+    };
+    await store.put('messages', rec);
+    emit('proactive-bubble', { chatId, rec });
+    window.dispatchEvent(new CustomEvent('chat-message-changed', { detail: { chatId } }));
+    try {
+      const chats = await store.getAll('chats');
+      const c = chats.find(x => x.id === chatId);
+      if (c) await store.put('chats', { ...c, preview: segments[i].slice(0, 40), updatedAt: Date.now() });
+    } catch (_) {}
+    if (i < segments.length - 1) await sleep(rand(800, 1500));
+  }
+  // 红点：讯息红点只由 AI 主动发信息点亮（一次主动来信 = 1 个未读）
+  emit('ai-proactive', { type: 'msg', chatId });
+}
+
+// ---------- 单次检查（每分钟） ----------
+export async function checkProactiveNow({ now = new Date(), force = false } = {}) {
+  if (!getGlobalEnabled() && !force) return { skipped: 'global-off' };
+  if (isAnxietyRunning()) return { skipped: 'anxiety-running' };
+  await ensureConfigs();
+  const results = [];
+  const ids = Object.keys(allConfigs()).filter(id => getConfigFor(id).enabled);
+  // 没有任何角色配置时，用当前对话造一条默认配置，保证「全局开关」一键可用
+  if (!ids.length) return { skipped: 'no-role' };
+  for (const roleId of ids) {
+    if (isAnxietyRunning()) break;
+    let cfg = rollOverIfNeeded(getConfigFor(roleId));
+    // 1) 睡眠时间绝对静默
+    if (isSleepTime(cfg, now)) { results.push({ roleId, skip: 'sleep' }); continue; }
+    // 2) 每日上限
+    if (cfg.todayCount >= Number(cfg.maxDailyMessages)) { results.push({ roleId, skip: 'daily-limit' }); continue; }
+    const chat = await chatForRole(roleId);
+    if (!chat) { results.push({ roleId, skip: 'no-chat' }); continue; }
+    // 3) 距上次用户发消息的时间差
+    const lu = await lastUserTime(chat.id, chat.createdAt);
+    const lastUser = lu || now.getTime();
+    const elapsedMin = Math.max(0, (now.getTime() - lastUser) / 60000);
+    // 用户回复后：todayCount 不重置，概率重置为 base、连续未回清零
+    if (cfg.lastProactiveTime && lastUser > cfg.lastProactiveTime) {
+      cfg = await setConfigFor(roleId, { checkCount: 0, consecutiveUnanswered: 0, lastUserMessageTime: lastUser });
+    } else if (cfg.lastUserMessageTime !== lastUser) {
+      cfg = await setConfigFor(roleId, { lastUserMessageTime: lastUser });
+    }
+    // 4) 小于频率对应的最小间隔 → 跳过
+    const min = FREQ[cfg.frequency]?.minMinutes ?? FREQ.medium.minMinutes;
+    if (elapsedMin < min) { results.push({ roleId, skip: 'too-soon', elapsedMin: Math.round(elapsedMin) }); continue; }
+    // 5-7) 概率；连续 3 次没回不让概率继续递增
+    const base = Number(cfg.baseProbability), max = Number(cfg.maxProbability);
+    let prob = currentProbability(cfg);
+    // 角色焦虑值 >= 40 时，主动发信息触发概率翻倍（状态面板配合）
+    prob = clamp(prob * anxietyBoost(roleId).proactiveMultiplier, 0, max);
+    if ((cfg.consecutiveUnanswered || 0) >= 3) prob = base;
+    const mustFire = prob >= max && (cfg.consecutiveUnanswered || 0) < 3;
+    if (!mustFire && Math.random() >= prob) {
+      await setConfigFor(roleId, { checkCount: (cfg.checkCount || 0) + 1 });
+      results.push({ roleId, skip: 'roll', prob: +prob.toFixed(2) });
+      continue;
+    }
+    // 8) 触发：生成 → 播放 → 计数 → 概率重置
+    const persona = await personaFor(roleId);
+    // 生成期间挂忙碌标记：焦虑连发读到就让路（双向互斥）
+    store.kvSet('proactiveBusyUntil', Date.now() + 60000);
+    const segments = await generate(chat, persona, Math.round(elapsedMin), cfg);
+    if (!segments.length) { store.kvSet('proactiveBusyUntil', 0); results.push({ roleId, skip: 'api-empty' }); continue; }
+    const consec = (cfg.consecutiveUnanswered || 0) + 1;
+    await setConfigFor(roleId, {
+      todayCount: cfg.todayCount + 1, todayDate: todayStr(now),
+      lastProactiveTime: Date.now(), lastUserMessageTime: lastUser,
+      checkCount: 0, consecutiveUnanswered: consec,
+    });
+    await play(chat.id, segments);
+    store.kvSet('proactiveBusyUntil', 0);
+    results.push({ roleId, fired: true, prob: +prob.toFixed(2), segments });
+  }
+  return { results };
+}
+
+// ---------- 启动 ----------
+let timer = 0;
+export function startProactive() {
+  if (timer) return;
+  ensureConfigs().catch(() => {});
+  timer = setInterval(() => { checkProactiveNow().catch(() => {}); }, CHECK_MS);
+  // 页面回到前台时补一次检查（不额外高频轮询）
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkProactiveNow().catch(() => {});
+  });
+}
+export function stopProactive() { clearInterval(timer); timer = 0; }

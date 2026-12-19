@@ -1,0 +1,23 @@
+/* ============================================================================
+ * 浏览器态（非 standalone）可视区补偿 —— 全新文件名，强制绕过 iOS 顽固缓存
+ *
+ * 根因：宿主/Safari 顶部栏、底部工具栏、键盘会吃掉 layout viewport 的一部分。
+ * Mio 方案（mio-fullscreen.css 的 fixed inset:0 + html/body 染同色）是给
+ * 「主屏独立模式」用的：那里 layout viewport 已铺满物理屏，露出的只是系统绘制区。
+ * 浏览器标签页里不是同一回事：inset:0 把舞台铺到 layout 底，Dock / 输入区 /
+ * 弹层会被浮在内容上的工具栏压住，或悬在可视区上方，看起来就是「Dock 不在最底下」。
+ *
+ * 解法：只在非独立模式，用 visualViewport 算出真实可视区上下沿，由
+ * js/browser-frame.js 写入 --vv-top / --vv-bottom，把舞台收缩到可视区。
+ * 舞台内的 absolute/inset:0 元素（桌面、Dock、窗口、输入区、tab-bar、弹层）
+ * 全部自动跟随，不需要逐个改 bottom。染背景那套保留，被栏占的那截仍与界面同色。
+ *
+ * 独立模式（主屏图标启动）完全不加 .is-browser-frame，Mio 方案一行不动。
+ * 选择器权重高于 mio-fullscreen.css 的 .stage/.booting，且本文件在其后加载。
+ * ========================================================================== */
+html.is-browser-frame .stage,
+html.is-browser-frame .booting {
+  top: var(--vv-top, 0px) !important;
+  bottom: var(--vv-bottom, 0px) !important;
+  height: auto !important;
+}

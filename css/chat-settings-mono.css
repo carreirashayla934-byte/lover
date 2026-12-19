@@ -1,0 +1,254 @@
+/* 单聊「聊天设置」· MONO / HALFTONE 皮肤
+   只作用于 .solo-yyk；DOM / data-solo / data-k / 事件绑定与真实管线一律不改。
+   语汇：极淡半调网点 + 纸感底纹、纯黑白点开关（无彩色）、22px 白卡、危险行左黑条。 */
+.win-msg .page-more .solo-yyk {
+  --mono-bg:#f4f4f6; --mono-paper:#fff; --mono-ink:#111114;
+  --mono-sub:#9b9ba2; --mono-grp:#8d8d95; --mono-line:#ececf0; --mono-fs:16px;
+  background:var(--mono-bg); color:var(--mono-ink);
+}
+/* 网点 + 若隐若现斜纹底，参考稿那套纸感 */
+.win-msg .page-more .solo-yyk::before{
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background-image:radial-gradient(#b9b9c2 .55px,transparent .7px),
+    repeating-linear-gradient(135deg,transparent 0 22px,rgba(170,170,185,.035) 22px 23px);
+  background-size:6px 6px,auto; opacity:.38;
+}
+.win-msg .page-more .solo-yyk > *{position:relative;z-index:1}
+.win-msg .page-more .solo-yyk::-webkit-scrollbar{width:3px}
+.win-msg .page-more .solo-yyk::-webkit-scrollbar-thumb{background:#d4d4da;border-radius:3px}
+
+/* 滚动区顶部大标题：最左对齐，右端轻标记 */
+.win-msg .page-more .solo-yyk .mono-title{
+  display:flex; align-items:flex-end; justify-content:space-between;
+  position:sticky; top:0; z-index:8; background:rgba(248,248,250,.92);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(0,0,0,.045); padding:22px 22px 20px; margin:0;
+}
+.win-msg .page-more .solo-yyk .mono-title h1{font-size:20px;font-weight:600;letter-spacing:.12em;text-align:left}
+.win-msg .page-more .solo-yyk .mono-title small{display:block;text-align:left;margin-top:8px;
+  font-family:"Courier New",monospace;font-size:8.5px;letter-spacing:.28em;color:#b0b0b8}
+.win-msg .page-more .solo-yyk .mono-title .mk{font-size:17px;color:#c0c0c8;letter-spacing:-3px;
+  font-weight:300;line-height:1}
+
+/* 头像区：orb / who / rule / tag —— .chat-settings-profile 仍是原真管线节点 */
+.win-msg .page-more .solo-yyk .chat-settings-profile{
+  display:flex; flex-direction:column; align-items:center; gap:0;
+  padding:0 24px 32px;
+}
+.win-msg .page-more .solo-yyk .chat-settings-avatar{
+  width:92px;height:92px;border-radius:50%;
+  background:radial-gradient(#e2e2e7 .7px,transparent .9px) 0 0/5px 5px,#fafafb;
+  border:1px solid #eeeef1; box-shadow:0 2px 14px rgba(20,20,30,.035);
+}
+.win-msg .page-more .solo-yyk .chat-settings-avatar svg{
+  width:26px;height:26px;fill:none;stroke:#94949d;stroke-width:1.2;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.win-msg .page-more .solo-yyk .chat-settings-name{
+  margin-top:16px; font-size:15px; font-weight:600; color:#6e6e77; letter-spacing:.1em;
+  border:0; border-bottom:0; background:transparent; text-align:center;
+  max-width:100%; padding:0; outline:none; font-family:inherit;
+}
+.win-msg .page-more .solo-yyk .mono-rule{width:180px;height:1px;background:#dedee4;margin:16px 0 12px}
+.win-msg .page-more .solo-yyk .mono-tag{
+  font-family:"Courier New",monospace;font-size:8.5px;letter-spacing:.2em;
+  color:#ababb3;text-align:center;
+}
+
+/* 分组：英文小标 + 中文 */
+.win-msg .page-more .solo-yyk .chat-info-menu{padding:0 16px 30px;max-width:620px;margin:0 auto;width:100%}
+.win-msg .page-more .solo-yyk .chat-settings-section{margin:0 0 26px;scroll-margin-top:70px}
+.win-msg .page-more .solo-yyk .chat-settings-section>h2{
+  display:flex; align-items:baseline; gap:10px; margin:0; padding:0 6px 10px;
+  color:var(--mono-grp); font-size:11.5px; font-weight:400; letter-spacing:.08em; line-height:1.3;
+}
+.win-msg .page-more .solo-yyk .chat-settings-section>h2 em{
+  font-family:"Courier New",monospace; font-style:normal; font-size:9px;
+  letter-spacing:.22em; color:#aaaab2;
+}
+.win-msg .page-more .solo-yyk .chat-settings-section>h2 span{color:var(--mono-grp)}
+.win-msg .page-more .solo-yyk .menu-group{
+  border-radius:22px; background:var(--mono-paper);
+  border:1px solid #ededf1; box-shadow:0 2px 12px rgba(20,20,30,.025); overflow:hidden;
+}
+.win-msg .page-more .solo-yyk .menu-item{
+  min-height:56px; padding:14px 17px; gap:12px;
+  color:var(--mono-ink); transition:background .15s;
+}
+.win-msg .page-more .solo-yyk .menu-item:not(:last-child)::after{
+  left:17px; right:0; height:1px; background:var(--mono-line);
+}
+.win-msg .page-more .solo-yyk button.menu-item:active{background:#fafafb;opacity:1}
+.win-msg .page-more .solo-yyk .menu-label{
+  font-size:var(--mono-fs); font-weight:550; letter-spacing:.02em; line-height:1.35;
+  color:var(--mono-ink);
+}
+.win-msg .page-more .solo-yyk .menu-desc{font-size:11.5px;line-height:1.45;color:var(--mono-sub)}
+.win-msg .page-more .solo-yyk .menu-right>.menu-desc{font-size:12px;color:#c4c4cc}
+/* 危险行：左侧黑条 + 极淡渐变，不用红字 */
+.win-msg .page-more .solo-yyk .menu-item[data-solo="danger"]{
+  background:linear-gradient(90deg,rgba(17,17,20,.035),transparent 60%);
+  box-shadow:inset 3px 0 0 var(--mono-ink);
+}
+.win-msg .page-more .solo-yyk .menu-label-danger{color:var(--mono-ink);font-weight:650}
+
+/* 开关：开=纯黑白点，关=灰半调斜纹白点，无彩色 */
+.win-msg .page-more .solo-yyk .ui-toggle{
+  width:48px;height:28px;min-width:48px;border-radius:999px;padding:0;
+  border:1px solid #e4e4e9;
+  background:repeating-linear-gradient(135deg,#e2e2e7 0 3px,#ececf0 3px 6px);
+  transition:background .22s,border-color .22s;
+}
+.win-msg .page-more .solo-yyk .ui-toggle[data-checked]{
+  background:var(--mono-ink);border-color:var(--mono-ink);
+}
+.win-msg .page-more .solo-yyk .ui-toggle-knob{
+  position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14);transition:transform .22s;
+}
+.win-msg .page-more .solo-yyk .ui-toggle[data-checked] .ui-toggle-knob{transform:translateX(20px)}
+
+/* 子页里的编辑器与结果块也带一点纸感 */
+.win-msg .page-more .solo-yyk .pcg-set-editor{
+  border-radius:22px;border:1px solid #ededf1;background:var(--mono-paper);
+  box-shadow:0 2px 12px rgba(20,20,30,.025);padding:16px 17px;
+}
+.win-msg .page-more .solo-yyk .ui-input,.win-msg .page-more .solo-yyk .ui-textarea{
+  border:1px solid #ededf1;border-radius:14px;background:#f7f7f9;
+  color:var(--mono-ink);font-size:14px;padding:13px 14px;
+}
+.win-msg .page-more .solo-yyk .ui-input:focus,.win-msg .page-more .solo-yyk .ui-textarea:focus{
+  border-color:#cfcfd6;background:#fff;
+}
+.win-msg .page-more .solo-yyk .ui-btn{border:0;border-radius:14px;background:#f2f2f5;color:#6e6e77;
+  height:auto;padding:13px;font-size:14px;font-weight:600}
+.win-msg .page-more .solo-yyk .ui-btn-success{background:var(--mono-ink);color:#fff}
+.win-msg .page-more .solo-yyk .solo-test-out{border:1px solid #ededf1;background:var(--mono-paper)}
+.win-msg .page-more .solo-yyk .solo-test-sum.ok{color:var(--mono-ink)}
+.win-msg .page-more .solo-yyk .solo-hit{background:var(--mono-paper);border:1px solid #ededf1}
+
+/* 底部落款 */
+.win-msg .page-more .solo-yyk .mono-foot{
+  text-align:center;padding:14px 30px 6px;font-family:"Courier New",monospace;
+  font-size:8px;line-height:2.1;letter-spacing:.18em;color:#b7b7bf;
+}
+
+/* 深色：反相但保留黑白语汇 */
+.theme-dark .win-msg .page-more .solo-yyk{--mono-bg:#000;--mono-paper:#1c1c1e;
+  --mono-ink:#f2f3f5;--mono-sub:#8e8e93;--mono-grp:#a8adb6;--mono-line:#35383f;
+  background:var(--mono-bg);color:var(--mono-ink)}
+.theme-dark .win-msg .page-more .solo-yyk::before{opacity:.16}
+
+.theme-dark .win-msg .page-more .solo-yyk .mono-title{background:rgba(28,28,30,.92);border-bottom-color:rgba(255,255,255,.06)}
+.theme-dark .win-msg .page-more .solo-yyk .chat-settings-avatar{
+  background:radial-gradient(#3a3a42 .7px,transparent .9px) 0 0/5px 5px,#1c1c1e;border-color:#35383f}
+.theme-dark .win-msg .page-more .solo-yyk .chat-settings-name{color:#a8adb6}
+.theme-dark .win-msg .page-more .solo-yyk .mono-rule{background:#35383f}
+.theme-dark .win-msg .page-more .solo-yyk .menu-group,.theme-dark .win-msg .page-more .solo-yyk .pcg-set-editor{
+  background:var(--mono-paper);border-color:#35383f}
+.theme-dark .win-msg .page-more .solo-yyk .ui-toggle{border-color:#35383f;
+  background:repeating-linear-gradient(135deg,#2c2f35 0 3px,#35383f 3px 6px)}
+.theme-dark .win-msg .page-more .solo-yyk .ui-toggle[data-checked]{background:var(--mono-ink);border-color:var(--mono-ink)}
+.theme-dark .win-msg .page-more .solo-yyk .ui-toggle-knob{background:#1c1c1e}
+.theme-dark .win-msg .page-more .solo-yyk .ui-input,.theme-dark .win-msg .page-more .solo-yyk .ui-textarea{
+  background:#2b2e35;border-color:#35383f;color:var(--mono-ink)}
+.theme-dark .win-msg .page-more .solo-yyk .ui-btn{background:#2b2e35;color:#a8adb6}
+.theme-dark .win-msg .page-more .solo-yyk .ui-btn-success{background:var(--mono-ink);color:#000}
+.theme-dark .win-msg .page-more .solo-yyk .solo-test-out,.theme-dark .win-msg .page-more .solo-yyk .solo-hit{
+  background:var(--mono-paper);border-color:#35383f}
+
+/* ============================================================
+   聊天设置界面的玻璃 = 项目里本来就有的那套液态玻璃（css/liquid.css 的 .lg-glass）。
+   直接复用 --lg-fill / --lg-surface / --lg-filter / --lg-edge / --lg-shadow，
+   深浅跟随 .theme-dark，不另造玻璃变量、不让整页透出背后聊天页（那会透出蓝色光斑）。
+   页面本体仍是不透明纸感，玻璃浮在它上面 —— 这才是「里面本来就有的玻璃」。
+   ============================================================ */
+/* 玻璃质感三档：只调这套既有玻璃的模糊程度，颜色/描边/高光一律不动 */
+.win-msg .page-more .solo-yyk{--lg-filter:blur(6px) saturate(120%); --mono-hint-h:0px}
+.win-msg .page-more .solo-yyk[data-beauty="clear"]{--lg-filter:blur(2px) saturate(115%)}
+.win-msg .page-more .solo-yyk[data-beauty="deep"]{--lg-filter:blur(14px) saturate(180%)}
+
+/* 宿主里的「添加到主屏」引导条：只在非设置页给滚动余量；设置页打开时直接收起，
+   不再让 fixed 浮层压住首屏最后一行（真机截图里「双语翻译」被啃半行就是这个）。 */
+body:has(.sa-hint):not(:has(.page-more.active.pcg-yyk-host)) .win-msg .page-more .solo-yyk{--mono-hint-h:78px}
+body:has(.page-more.active.pcg-yyk-host) .sa-hint{display:none}
+
+/* 顶栏整行删除：MONO 大标题移到页面最顶，自己就是退出热区。
+   浏览器态（宿主 webview / Safari 标签页）外层舞台已由 --vv-top 收缩过一次，
+   这里再吃 --safe-top 就是重复避让 —— 真机上会多出一大片网点空白把标题推到屏中。
+   只有 standalone（无 .is-browser-frame）才需要自己避让状态栏。 */
+.win-msg .page-more .solo-yyk .mono-title{
+  padding:12px 20px;
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+/* 真正的根因：.pcg-yyk 旧版式自带 padding-top:calc(safe-top + 8px)（给有顶栏的群聊设置用）。
+   MONO 单聊页已删顶栏，浏览器态舞台又按 --vv-top 收缩过，这层顶距就是重复避让，
+   真机上会把大标题连着一片网点空白推到屏幕中间。浏览器态直接归零；standalone 保留避让。 */
+html.is-browser-frame .win-msg .page-more .solo-yyk{padding-top:0}
+.win-msg .page-more .solo-yyk .mono-title:active{opacity:.72}
+.win-msg .page-more .solo-yyk .mono-title .mk{pointer-events:none}
+.win-msg .page-more .solo-yyk .chat-settings-profile{padding:0 20px 14px}
+.win-msg .page-more .solo-yyk .chat-settings-avatar{width:clamp(60px,9vh,78px);height:clamp(60px,9vh,78px)}
+.win-msg .page-more .solo-yyk .chat-settings-avatar svg{width:22px;height:22px}
+.win-msg .page-more .solo-yyk .chat-settings-name{margin-top:8px}
+.win-msg .page-more .solo-yyk .mono-rule{margin:10px 0 8px}
+.win-msg .page-more .solo-yyk .chat-settings-section{margin:0 0 20px}
+.win-msg .page-more .solo-yyk .menu-item{min-height:52px;padding:12px 16px}
+.win-msg .page-more .solo-yyk .chat-info-menu{padding-bottom:calc(26px + var(--mono-hint-h))}
+.win-msg .page-more .solo-yyk .mono-foot{padding-bottom:calc(6px + var(--mono-hint-h))}
+
+/* 玻璃态：卡片 / 标题 / 编辑器 / 输入 / 开关 / 结果块，全部用项目既有 .lg-glass 材质 */
+.win-msg .page-more .solo-yyk[data-beauty] .menu-group,
+.win-msg .page-more .solo-yyk[data-beauty] .pcg-set-editor,
+.win-msg .page-more .solo-yyk[data-beauty] .solo-test-out,
+.win-msg .page-more .solo-yyk[data-beauty] .solo-hit{
+  background-color:var(--lg-fill); background-image:var(--lg-surface);
+  border-color:var(--lg-edge);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+  box-shadow:var(--lg-shadow);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .mono-title{
+  background-color:var(--lg-fill); background-image:var(--lg-surface);
+  border-bottom-color:var(--lg-edge);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .chat-settings-avatar{
+  background:var(--lg-fill); border-color:var(--lg-edge);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .ui-input,
+.win-msg .page-more .solo-yyk[data-beauty] .ui-textarea{
+  background-color:var(--lg-fill); border-color:var(--lg-edge); color:var(--mono-ink);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .ui-toggle{
+  background-color:var(--lg-fill); border-color:var(--lg-edge);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .ui-toggle[data-checked]{
+  background:var(--mono-ink); border-color:var(--mono-ink);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .ui-btn{
+  background-color:var(--lg-fill); border:1px solid var(--lg-edge); color:var(--mono-ink);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+}
+.win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{
+  background:var(--mono-ink); color:#fff; border-color:var(--mono-ink);
+}
+.theme-dark .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{color:#000}
+/* 一键直达徽标：右侧数字，点行直接加背景，不再出现第二层界面 */
+.win-msg .page-more .solo-yyk .solo-quick-box{
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  border-radius:999px; padding:5px 9px; max-width:150px;
+  background-color:var(--lg-fill); background-image:var(--lg-surface); border:1px solid var(--lg-edge);
+  backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
+}
+.win-msg .page-more .solo-yyk .solo-quick-num{
+  font-size:11px; font-weight:650; letter-spacing:.02em; color:var(--mono-ink);
+  font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.win-msg .page-more .solo-yyk .solo-quick-clear{
+  flex:none; width:17px; height:17px; border-radius:50%; display:grid; place-items:center;
+  font-size:13px; line-height:1; color:var(--mono-sub); background:rgba(127,127,135,.16); cursor:pointer;
+}
+.solo-quick-file{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}

@@ -1,0 +1,118 @@
+/* 三点聊天设置页：各项设置真正生效的视觉（预览 + 真实聊天页） */
+
+/* ===== 壁纸弹层遮罩（dialog 不用 showModal，挂在设置页内） ===== */
+.chat-settings .cs-wall-mask{position:absolute;inset:0;z-index:60;display:none;background:rgba(10,10,10,.45)}
+.chat-settings .cs-wall-mask.on{display:block}
+.chat-settings .cs-wall-mask dialog.sheet[open]{position:absolute;left:0;right:0;bottom:0;top:auto;margin:0 auto;
+  width:100%;max-width:100%;max-height:82%;border-radius:28px 28px 0 0;display:flex;flex-direction:column;z-index:61}
+.chat-settings .wp-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+/* ===== 左侧实时预览：深色气泡 / 气泡样式 ===== */
+.chat-settings[data-darkbubble="1"] .chat-surface .bubble.them{background:#0a0a0a;color:#fff}
+.chat-settings[data-darkbubble="1"] .chat-surface .bubble.me{background:#e9e9e9;color:#111}
+.chat-settings[data-shape="square"] .chat-surface .bubble{border-radius:6px}
+.chat-settings[data-shape="minimal"] .chat-surface .bubble{border-radius:4px;padding:6px 8px;font-weight:500}
+
+/* ===== 真实聊天详情页 ===== */
+.win-msg .page-chat{--chat-font-size:14px}
+.win-msg .page-chat .msg-bubble-self,
+.win-msg .page-chat .msg-bubble-other{font-size:var(--chat-font-size)}
+.win-msg .page-chat[data-shape="square"] .msg-bubble-self,
+.win-msg .page-chat[data-shape="square"] .msg-bubble-other{border-radius:6px}
+.win-msg .page-chat[data-shape="minimal"] .msg-bubble-self,
+.win-msg .page-chat[data-shape="minimal"] .msg-bubble-other{border-radius:4px;padding:5px 9px}
+.win-msg .page-chat[data-darkbubble="1"] .msg-bubble-other{background:#151518;color:#f2f3f5}
+.win-msg .page-chat[data-darkbubble="1"] .msg-bubble-self{background:#e9e9ec;color:#111114}
+
+.win-msg .page-chat #chatWrap.wp-grid{background-color:#fff;
+  background-image:linear-gradient(#ebebeb 1px,transparent 1px),linear-gradient(90deg,#ebebeb 1px,transparent 1px);background-size:22px 22px}
+.win-msg .page-chat #chatWrap.wp-dots{background-color:#fafafa;
+  background-image:radial-gradient(#d4d4d4 1.3px,transparent 1.4px);background-size:16px 16px}
+.win-msg .page-chat #chatWrap.wp-ink{background-color:#0f0f0f}
+
+/* ===== 线下模式：聊天页只显示状态徽标，不出现任何旁白行/输入条 ===== */
+.win-msg .page-chat[data-offline="1"] .header-name::after{
+  content:"线下";display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;
+  font-size:10px;font-weight:600;letter-spacing:.06em;vertical-align:middle;
+  background:var(--c-ink,#111);color:var(--c-surface,#fff)}
+/* 预览里那句旁白是设计稿自带的线下场景示意，不是可编辑/可点击的输入 */
+.chat-settings .narration{cursor:default;pointer-events:none}
+
+/* ===== 引用回复：气泡内引述块 / 输入框上方引用条 / 长按菜单 ===== */
+.win-msg .msg-quote,.chat-settings .quote-card{
+  display:flex;flex-direction:column;gap:1px;margin:0 0 6px;padding:5px 8px;
+  border-left:2px solid currentColor;border-radius:4px 10px 10px 4px;
+  background:rgba(127,127,135,.14);opacity:.9;max-width:100%;min-width:0}
+.win-msg .msg-quote b,.chat-settings .quote-card b{font-size:10.5px;font-weight:700;letter-spacing:.02em;opacity:.85}
+.win-msg .msg-quote span,.chat-settings .quote-card span{font-size:11.5px;line-height:1.4;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.chat-settings .quote-card{border-left-color:#111;background:#e9e9ec;opacity:1}
+
+.win-msg .msg-quote-bar{display:flex;align-items:center;gap:8px;flex:none;
+  padding:6px 12px;background:var(--c-surface,#fff);border-top:1px solid var(--c-line-soft,#e9e9e9);
+  font-size:12px;color:var(--c-ink,#111)}
+.win-msg .msg-quote-bar[hidden]{display:none}
+.win-msg .mqb-line{width:3px;align-self:stretch;border-radius:2px;background:var(--c-ink,#111);flex:none}
+.win-msg .mqb-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.win-msg .mqb-txt b{font-size:11px;font-weight:700}
+.win-msg .mqb-txt span{font-size:11.5px;color:var(--c-ink-mute,#8a8a90);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win-msg .mqb-x{width:26px;height:26px;flex:none;border:0;border-radius:50%;
+  background:var(--c-surface-2,#f0f0f2);color:var(--c-ink,#111);font-size:16px;line-height:1}
+
+.win-msg .msg-actions{position:absolute;z-index:30;display:none;width:166px;flex-direction:column;
+  padding:5px;border-radius:16px;background:var(--c-surface,#fff);
+  box-shadow:0 14px 40px rgba(20,20,30,.2);border:1px solid var(--c-line-soft,#ececee)}
+.win-msg .msg-actions.on{display:flex}
+.win-msg .msg-actions button{border:0;background:none;text-align:left;padding:10px 12px;
+  border-radius:11px;font-size:13px;font-weight:600;color:var(--c-ink,#111);font-family:inherit}
+.win-msg .msg-actions button:active{background:var(--c-surface-2,#f0f0f2)}
+.win-msg .msg-actions button.danger{color:#d23b3b}
+
+/* 预览：真实消息里的头像占位与空态 */
+.chat-settings .chat-body .msg-avatar{background:#ededf0}
+.chat-settings .chat-body .bubble{display:flex;flex-direction:column}
+.chat-settings .pv-empty{margin:auto;text-align:center;font-size:12.5px;line-height:1.8;color:var(--muted)}
+
+/* ===== 收藏列表（三点设置页「数据」分组入口） ===== */
+.win-msg .more-body.has-chat-settings{position:relative}
+.win-msg .more-body.has-chat-settings.fav-open{overflow:hidden}
+.cs-fav-layer{position:absolute;left:0;right:0;top:0;z-index:70;display:none;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+  color:#111114;font-size:14px;line-height:1.5}
+.cs-fav-layer.on{display:block}
+.cs-fav-mask{position:absolute;inset:0;background:rgba(10,10,10,.45)}
+.cs-fav-sheet{position:absolute;left:0;right:0;bottom:0;max-height:82%;display:flex;flex-direction:column;
+  background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -14px 50px rgba(10,10,20,.2);overflow:hidden}
+.cs-fav-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 20px 8px;flex:none}
+.cs-fav-head h2{margin:0;font-size:19px;font-weight:800}
+.cs-fav-head p{margin:3px 0 0;font-size:12px;color:#8a8a90}
+.cs-fav-head .icon-btn{width:36px;height:36px;border:0;border-radius:50%;background:#f1f1f1;
+  display:grid;place-items:center;flex:none;color:#111;cursor:pointer}
+.cs-fav-head .icon-btn{font-size:20px;line-height:1}
+.cs-fav-tabs{display:flex;gap:8px;padding:8px 20px 12px;flex:none}
+.cs-fav-tabs button{border:0;border-radius:999px;padding:8px 16px;background:#f1f1f2;color:#55555d;
+  font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+.cs-fav-tabs button.on{background:#111114;color:#fff}
+.cs-fav-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 22px}
+.cs-fav-empty{margin:18px 0;padding:26px 16px;border-radius:18px;background:#f6f6f7;
+  text-align:center;font-size:12.5px;line-height:1.9;color:#8a8a90}
+.cs-fav-row{padding:13px 14px;margin-bottom:10px;border-radius:18px;background:#f6f6f7}
+.cs-fav-meta{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#8a8a90;font-weight:600}
+.cs-fav-text{margin:6px 0 0;font-size:14px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+.cs-fav-quote{margin:7px 0 0;padding:5px 9px;border-left:2px solid #111114;border-radius:0 8px 8px 0;
+  background:#e9e9ec;font-size:11.5px;color:#55555d;overflow-wrap:anywhere}
+.cs-fav-acts{display:flex;gap:8px;margin-top:10px}
+.cs-fav-acts button{flex:1;border:1px solid #e2e2e5;border-radius:999px;background:#fff;padding:7px 0;
+  font-size:12.5px;font-weight:700;color:#111;font-family:inherit;cursor:pointer}
+.cs-fav-acts button:active{background:#eee}
+.theme-dark .cs-fav-layer{color:#F2F3F5}
+.theme-dark .cs-fav-sheet{background:#23262D}
+.theme-dark .cs-fav-head .icon-btn,.theme-dark .cs-fav-tabs button{background:#34383F;color:#F2F3F5}
+.theme-dark .cs-fav-tabs button.on{background:#E8E9EC;color:#151518}
+.theme-dark .cs-fav-row,.theme-dark .cs-fav-empty,.theme-dark .cs-fav-quote{background:#2E323A;color:#F2F3F5}
+.theme-dark .cs-fav-quote{border-left-color:#E8E9EC;color:#C4C7CE}
+.theme-dark .cs-fav-acts button{background:#34383F;border-color:#4A4F58;color:#F2F3F5}
+/* 定位到聊天时气泡闪一下 */
+.win-msg .msg-bubble-self.fav-flash,.win-msg .msg-bubble-other.fav-flash{animation:favFlash 1.8s ease-out}
+@keyframes favFlash{0%,100%{box-shadow:none}18%,55%{box-shadow:0 0 0 3px rgba(10,10,20,.35)}}

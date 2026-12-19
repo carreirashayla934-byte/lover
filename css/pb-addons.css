@@ -1,0 +1,34 @@
+/* pb-addons.css · 新增联动能力的极轻自创呈现，不改任何已有界面结构 */
+/* 内心档案：联动 tab 下拉 + 沙盒预览 */
+.ia-sel { max-width: 62%; padding: 6px 8px; border: 1px solid var(--hairline, #ededf0); border-radius: 8px; background: var(--bg, #fff); color: var(--text, #1e1e22); font-size: 11.5px; }
+[data-ia-frame] { min-height: 46px; margin-top: 8px; padding: 6px; border: 1px dashed var(--hairline, #dcdce1); border-radius: 10px; background: rgba(127,127,135,.04); }
+[data-ia-frame] .ia-empty { padding: 10px; }
+.ia-code--long[data-ia-gout] { max-height: 230px; }
+
+/* 状态栏沙盒：点头像面板内追加 */
+.sp-sandbox { margin: 10px 0 2px; padding: 8px; border: 1px dashed var(--hairline, #dcdce1); border-radius: 10px; }
+.sp-sandbox__t { font-size: 10px; letter-spacing: 1px; opacity: .5; margin-bottom: 6px; }
+.sr-sandbox { border: 0; background: transparent; }
+
+/* 群聊面板：引擎试跑输出 */
+.fh-code { font-family: "Courier New", monospace; }
+
+/* 消息效果：Tapback chip */
+.pb-tap { display: inline-flex; align-items: center; justify-content: center; margin: 2px 0 0 4px; padding: 1px 6px; border-radius: 99px; background: var(--bg, #fff); border: 1px solid var(--hairline, #e5e5ea); font-size: 12px; line-height: 1.6; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+
+/* 屏幕特效：一次性全屏层，不接收点击 */
+.pb-fx { position: fixed; inset: 0; z-index: 9998; pointer-events: none; overflow: hidden; }
+.pb-fx--flash { background: #fff; animation: pbFxFlash .5s ease-out forwards; }
+.pb-fx--shake { animation: pbFxShake .45s ease-in-out; }
+.pb-fx--glow { box-shadow: inset 0 0 120px rgba(255,196,120,.55); animation: pbFxFlash 1.2s ease-out forwards; }
+.pb-fx--heart::after,
+.pb-fx--confetti::after,
+.pb-fx--rain::after {
+  content: "❤"; position: absolute; left: 50%; bottom: 18%; font-size: 46px;
+  animation: pbFxRise 1.3s ease-out forwards;
+}
+.pb-fx--confetti::after { content: "✦"; color: #f2b544; }
+.pb-fx--rain::after { content: "❥"; color: #8ea6d8; animation-duration: 1.1s; }
+@keyframes pbFxFlash { from { opacity: .85 } to { opacity: 0 } }
+@keyframes pbFxShake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+@keyframes pbFxRise { from { opacity: .9; transform: translate(-50%, 0) scale(.7) } to { opacity: 0; transform: translate(-50%, -160px) scale(1.35) } }

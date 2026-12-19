@@ -1,0 +1,42 @@
+/* ============================================================================
+ * 让「文档本身」可滚 —— 浏览器态工具栏能收起的前提
+ *
+ * 根因（之前漏掉的一层）：base.css 把 html/body 设成 overflow:hidden +
+ * overscroll-behavior:none，body 又 position:fixed，于是整个文档没有任何
+ * 可滚动内容。iOS Safari / 宿主的底部工具栏是「随 root scroller 滚动」才收起的，
+ * 页面不滚 → 工具栏永远展开 → visualViewport 永远比 innerHeight 矮一截 →
+ * fixed inset:0 的舞台永远只到裁后的那条线，Dock 贴不到物理屏底。
+ * browser-frame.js 只是被动跟随 vv，治标；这里让宿主有机会收起工具栏，治本。
+ *
+ * 做法：html 恢复 root scroller（y 可滚、允许默认 overscroll 行为），
+ * 再用 html::after 生成一块不可见、不可点的撑高盒，把 scrollHeight 抬过
+ * innerHeight 一点点。舞台 / 窗口 / Dock 全是 fixed，不随文档滚动，
+ * 所以「滚动」只给宿主一个信号，界面本身一格都不动。
+ * 露出的那截由 chrome.js 染成当前界面色，视觉连续。
+ *
+ * 主屏 standalone 下 html 可滚也无副作用（没有宿主工具栏），且 fixed 舞台照旧。
+ * 权重压过 base.css，但只动 html 这几个属性，body 的 fixed/inset:0 一行不改。
+ * ========================================================================== */
+html {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+  -webkit-overscroll-behavior-y: auto !important;
+  /* 隐藏右侧滚动条 UI，但保留 root scroller 的滚动能力（宿主工具栏收起信号仍需它） */
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar, html::-webkit-scrollbar-track, html::-webkit-scrollbar-thumb {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html::after {
+  content: '';
+  display: block;
+  /* 140px 足够触发 iOS 工具栏收缩，又不至于露出大段空白 */
+  height: calc(100% + 140px);
+  position: relative;
+  z-index: -1;          /* 沉到舞台之下，只撑高度不绘制 */
+  pointer-events: none;
+}

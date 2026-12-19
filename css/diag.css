@@ -1,0 +1,36 @@
+/* ?diag=1 才出现的排查浮层；沿用站点 token，不影响任何既有界面 */
+.diag-card {
+  /* 相对 .stage 定位：浏览器态舞台已收缩到 visualViewport，
+     面板不会落到宿主顶栏/系统状态栏背后（挂 body 时会被盖住看不见）。 */
+  position: absolute; z-index: 10000;
+  left: 16px; right: 16px;
+  /* 垂直居中：宿主顶部栏/系统状态栏是网页外的原生层，盖得过任何 z-index，
+     贴顶放会把标题压没；居中后主体稳稳落在可视区中间，上下都不被吃。 */
+  top: 50%; transform: translateY(-50%);
+  max-height: 78vh; overflow: auto;
+  box-sizing: border-box;
+  background: var(--c-surface); color: var(--c-ink);
+  border: 1px solid var(--c-line); border-radius: 18px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .18);
+  padding: 16px; font-size: 12px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.diag-card__h {
+  font-size: 14px; font-weight: 800; margin-bottom: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.diag-card__h span { font-size: 11px; color: var(--c-ink-mute); letter-spacing: 2px; }
+.diag-card__r {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 7px 0; border-bottom: 1px dashed var(--c-line);
+}
+.diag-card__r span { color: var(--c-ink-mute); flex: none; }
+.diag-card__r b { font-weight: 600; text-align: right; word-break: break-all; }
+.diag-card__tip {
+  margin: 12px 0; padding: 10px; border-radius: 10px;
+  background: var(--c-surface-2); color: var(--c-ink-soft); line-height: 1.6;
+}
+.diag-card__close {
+  width: 100%; padding: 9px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--c-ink); color: var(--c-surface); font-size: 12px;
+}

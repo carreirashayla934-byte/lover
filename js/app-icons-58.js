@@ -1,0 +1,47 @@
+// 新加 App 的桌面图标 —— 按用户给的「58 Icons · 反着来版」出图。
+// 老 App 桌面图标（四件套线稿 / 功能图标雪碧 / 原线性表）保持原样，不动。
+import { ICONS58 } from './ui-icons-58.js?v=20261220033714';
+
+// 25 个后加 App → 58 库 key，全部互不重复、语义贴合。
+export const APP_ICON58 = {
+  // 体系层 10 个
+  journal:      'document',
+  calendar:     'calendar',
+  phoneinspect: 'search',
+  shop:         'bag',
+  reading:      'book',
+  presence:     'cloud',
+  groups:       'users',
+  outbox:       'send',
+  stickywall:   'bookmark',
+  // 源码补齐第一批 5 个
+  plugins:      'gear',
+  drawing:      'pen',
+  screenfx:     'sun',
+  blackmarket:  'skull',
+  gamehall:     'trophy',
+  // 源码补齐第二批 10 个
+  appmarket:    'grid',
+  cocreate:     'edit',
+  xiaohongshu:  'heart',
+  mapapp:       'pin',
+  vnapp:        'play',
+  storyapp:     'layers',
+  mixology:     'star',
+  interview:    'monitor',
+  resourcehub:  'cart',
+  realitybridge:'share',
+};
+
+export const APP_ICON58_IDS = Object.keys(APP_ICON58);
+export const APP_ICON58_KEYS = Object.values(APP_ICON58);
+
+/** 命中返回 58 库 svg 字符串；老 App 返回 null，由原分支接手。 */
+export function appIcon58(id) {
+  const k = APP_ICON58[id];
+  return k ? (ICONS58[k] || null) : null;
+}
+
+if (typeof window !== 'undefined') {
+  window.pbAppIcons58 = { map: APP_ICON58, ids: APP_ICON58_IDS, fn: appIcon58 };
+}

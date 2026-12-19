@@ -1,0 +1,135 @@
+/* 设计令牌 —— 视觉唯一真源。所有颜色/圆角/阴影/字体/间距都从这里取，禁止魔法数字。 */
+:root {
+  /* 中性色阶 */
+  --c-ink:        #111214;   /* 主文字 / 主按钮底 */
+  --c-ink-soft:   #5b5f66;   /* 次要文字 */
+  --c-ink-mute:   #9aa0a8;   /* 占位 / 弱提示 */
+  --c-line:       #eceef1;   /* 描边 */
+  --c-line-soft:  #f3f4f6;
+  --c-surface:    #ffffff;   /* 卡片白 */
+  --c-surface-2:  #f6f7f9;   /* 浅灰面（输入框/对方气泡） */
+  --c-bg:         #ffffff;   /* 页面底 —— 照 Mio 纯白，让系统区露出的白与界面同色 */
+  --c-screen:     #ffffff;   /* 屏幕底 —— 照 Mio 纯白（深色主题见下方 .theme-dark）*/
+  --c-black:      #0d0d0f;   /* 纯黑强调 */
+  --c-overlay:    rgba(17,18,20,.38);
+  --c-danger:     #e0483f;
+  --c-success:    #2e9e6b;
+
+  /* 韩系低饱和点缀色（薄荷绿 / 淡紫 / 浅蓝 / 裸粉） */
+  --c-mint:       #dceee5;
+  --c-lavender:   #e8e2f2;
+  --c-babyblue:   #dee9f4;
+  --c-blush:      #f3e4e2;
+
+  /* 圆角 */
+  --r-card:       22px;
+  --r-card-sm:    16px;
+  --r-input:      999px;
+  --r-chip:       999px;
+  --r-bubble:     18px;
+  --r-phone:      54px;
+  --r-screen:     44px;
+
+  /* 阴影 */
+  --sh-card:      0 1px 2px rgba(17,18,20,.03), 0 10px 30px rgba(17,18,20,.045);
+  --sh-phone:     0 40px 90px rgba(17,18,20,.22), 0 8px 24px rgba(17,18,20,.10);
+  --sh-float:     0 12px 34px rgba(17,18,20,.16);
+
+  /* 字体 */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+  --font-mono: "Courier New", Courier, ui-monospace, SFMono-Regular, Menlo, monospace; /* 技术/等宽标签 */
+
+  /* 字号 */
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-md: 14px;
+  --fs-lg: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 30px;
+
+  /* 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* 手机尺寸 */
+  --phone-w: 390px;
+  --phone-h: 844px;
+
+  /* 动效 */
+  --ease: cubic-bezier(.22, .9, .3, 1);
+  --dur: .34s;
+
+  /* 顶部安全区：接 iOS 主屏 PWA 的 status bar / 灵动岛高度，避免顶部栏被遮挡。
+     浏览器里 env(safe-area-inset-top)=0 不受影响；底部/左右仍保持 0，避免重新引入底部白条老坑。 */
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: 0px;
+  --safe-left:   0px;
+  --safe-right:  0px;
+
+}
+
+/* 全屏模式：去掉模拟外壳，屏幕铺满视口，但保留 #phone 作为主题作用域、.phone__screen 作为文字色作用域
+   舞台用纯 fixed inset:0 铺满 layout viewport；绝不拿 visualViewport.height/--app-h 当 height
+   （真机 PWA 里 vv.height<innerHeight 且 offsetTop>0，top 仍为 0 会顶部错位、底部露白）。
+   与 base.css 保持一致。 */
+.stage { position: fixed; inset: 0; padding: 0; gap: 0; display: block; }
+.phone {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  padding: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
+}
+.phone__screen { border-radius: 0; }
+.phone__side { display: none; }
+
+/* 深色主题：切换壁纸时整体换肤，保证 App 内文字与背景对比正常 */
+.theme-dark {
+  --c-ink:        #f2f3f5;
+  --c-ink-soft:   #a8adb6;
+  --c-ink-mute:   #717680;
+  --c-line:       #35383f;
+  --c-line-soft:  #2c2f35;
+  --c-surface:    #22242a;
+  --c-surface-2:  #2b2e35;
+  --c-bg:         #000000;   /* 照 Mio 纯黑：系统区露出黑与界面同色 */
+  --c-screen:     #000000;   /* 照 Mio 纯黑 */
+  --c-black:      #000000;
+  --c-overlay:    rgba(0,0,0,.62);
+  /* 韩系低饱和点缀色（深色下压暗） */
+  --c-mint:       #2c4039;
+  --c-lavender:   #382f45;
+  --c-babyblue:   #2b3949;
+  --c-blush:      #493633;
+}
+/* 深色下 widget/dock 的背景只给 CSS fallback；WebGL 玻璃的光由 optics shader 负责，别覆盖上去 */
+.theme-dark .widget-card.glass-fallback { background: rgba(40,43,50,.6); border-color: rgba(255,255,255,.1); }
+.theme-dark .dock.glass-fallback { background: rgba(40,43,50,.5); border-color: rgba(255,255,255,.1); }
+.theme-dark .app-icon__name { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.theme-dark .msg--me .msg__bubble { background: #f2f3f5; color: #111; }
+
+/* 一点亮蓝（灰调现代的点睛色） */
+:root { --c-accent: #2f6df6; }
+.theme-dark { --c-accent: #5b8dff; }
+
+/* ---------- 液态玻璃 CSS 契约 ---------- */
+.learning-liquid {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: transparent; border: 0;
+  backdrop-filter: none;  /* optics is not CSS blur */
+}
+.learning-liquid > canvas.optics-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.learning-liquid > :not(canvas) { position: relative; z-index: 1; }
+/* WebGL 不可用时的 fallback：低 tint / 低 blur，让背景自己说话（不做奶白塑料） */
+.glass-fallback {
+  position: relative; isolation: isolate;
+  background: rgba(255,255,255,.16);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  border: 1px solid rgba(255,255,255,.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), var(--sh-card);
+}
+.theme-dark .glass-fallback { background: rgba(40,43,50,.35); border-color: rgba(255,255,255,.12); }

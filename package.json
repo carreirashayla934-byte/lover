@@ -1,0 +1,14 @@
+{
+  "name": "pocket-os-yyk",
+  "version": "0.13.0",
+  "private": true,
+  "description": "Pocket OS · 以 float-yyk 源码为基础的三层工程（原生前端 + 本地 API 服务 + 源码引擎对齐层）",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node server/index.mjs",
+    "api": "node server/index.mjs",
+    "check": "node --check server/index.mjs",
+    "routes": "node -e \"console.log(JSON.parse(require('fs').readFileSync('server/routes.json')).length+' routes')\""
+  },
+  "engines": { "node": ">=18" }
+}

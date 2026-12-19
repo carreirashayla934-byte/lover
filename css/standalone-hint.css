@@ -1,0 +1,28 @@
+/* 仅 Safari 标签页出现的「添加到主屏」引导；standalone 下不渲染。
+   颜色全部沿用站点 token，深色主题自动跟随，不新增配色。 */
+.sa-hint {
+  position: fixed;
+  left: 16px; right: 16px;
+  z-index: 9999;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 16px;
+  background: var(--c-surface);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .12);
+  color: var(--c-ink);
+  box-sizing: border-box;
+}
+.sa-hint__ico { flex: none; width: 24px; height: 24px; color: var(--c-ink-soft); }
+.sa-hint__ico svg { width: 100%; height: 100%; }
+.sa-hint__txt {
+  flex: 1; min-width: 0;
+  font-size: 12px; line-height: 1.45; color: var(--c-ink-soft);
+}
+.sa-hint__txt b { color: var(--c-ink); font-weight: 650; }
+.sa-hint__close {
+  flex: none; width: 24px; height: 24px;
+  border: 0; background: none; cursor: pointer;
+  color: var(--c-ink-mute); font-size: 20px; line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}

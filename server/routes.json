@@ -1,0 +1,489 @@
+[
+ {
+  "path": "/api/app-market/apps",
+  "methods": [
+   "DELETE",
+   "GET",
+   "PATCH",
+   "POST",
+   "PUT"
+  ],
+  "source": "app/api/app-market/apps/route.ts"
+ },
+ {
+  "path": "/api/app-market/apps-lite",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/app-market/apps-lite/route.ts"
+ },
+ {
+  "path": "/api/app-market/assets",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/app-market/assets/route.ts"
+ },
+ {
+  "path": "/api/app-market/download",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/app-market/download/route.ts"
+ },
+ {
+  "path": "/api/app-market/icon",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/app-market/icon/route.ts"
+ },
+ {
+  "path": "/api/auth/change-password",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/auth/change-password/route.ts"
+ },
+ {
+  "path": "/api/auth/login",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/auth/login/route.ts"
+ },
+ {
+  "path": "/api/auth/logout",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/auth/logout/route.ts"
+ },
+ {
+  "path": "/api/auth/me",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/auth/me/route.ts"
+ },
+ {
+  "path": "/api/black-market/checkin",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/black-market/checkin/route.ts"
+ },
+ {
+  "path": "/api/black-market/purchase",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/black-market/purchase/route.ts"
+ },
+ {
+  "path": "/api/black-market/theaters",
+  "methods": [
+   "DELETE",
+   "GET",
+   "POST",
+   "PUT"
+  ],
+  "source": "app/api/black-market/theaters/route.ts"
+ },
+ {
+  "path": "/api/black-market/wallet",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/black-market/wallet/route.ts"
+ },
+ {
+  "path": "/api/game-hall/assets",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/game-hall/assets/route.ts"
+ },
+ {
+  "path": "/api/game-hall/comments",
+  "methods": [
+   "DELETE",
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/game-hall/comments/route.ts"
+ },
+ {
+  "path": "/api/game-hall/games",
+  "methods": [
+   "DELETE",
+   "GET",
+   "PATCH",
+   "POST",
+   "PUT"
+  ],
+  "source": "app/api/game-hall/games/route.ts"
+ },
+ {
+  "path": "/api/game-hall/list",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/game-hall/list/route.ts"
+ },
+ {
+  "path": "/api/game-hall/state",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/game-hall/state/route.ts"
+ },
+ {
+  "path": "/api/image-generation",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/image-generation/route.ts"
+ },
+ {
+  "path": "/api/image-generation/models",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/image-generation/models/route.ts"
+ },
+ {
+  "path": "/api/image-hosting/imgbb",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/image-hosting/imgbb/route.ts"
+ },
+ {
+  "path": "/api/mixology/comments",
+  "methods": [
+   "DELETE",
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/mixology/comments/route.ts"
+ },
+ {
+  "path": "/api/mixology/cover",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/mixology/cover/route.ts"
+ },
+ {
+  "path": "/api/mixology/hall",
+  "methods": [
+   "DELETE",
+   "GET",
+   "PATCH",
+   "POST",
+   "PUT"
+  ],
+  "source": "app/api/mixology/hall/route.ts"
+ },
+ {
+  "path": "/api/mixology/hall-list",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/mixology/hall-list/route.ts"
+ },
+ {
+  "path": "/api/moderation/reports",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/moderation/reports/route.ts"
+ },
+ {
+  "path": "/api/music/netease/[...path]",
+  "methods": [
+   "GET",
+   "OPTIONS",
+   "POST"
+  ],
+  "source": "app/api/music/netease/[...path]/route.ts"
+ },
+ {
+  "path": "/api/notewall/comments",
+  "methods": [
+   "DELETE",
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/notewall/comments/route.ts"
+ },
+ {
+  "path": "/api/notewall/notes",
+  "methods": [
+   "DELETE",
+   "GET",
+   "PATCH",
+   "POST"
+  ],
+  "source": "app/api/notewall/notes/route.ts"
+ },
+ {
+  "path": "/api/oauth-callback",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/oauth-callback/route.ts"
+ },
+ {
+  "path": "/api/online/config",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/online/config/route.ts"
+ },
+ {
+  "path": "/api/online/docs",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/online/docs/route.ts"
+ },
+ {
+  "path": "/api/online/rooms",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/online/rooms/route.ts"
+ },
+ {
+  "path": "/api/push/bridge-config",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/push/bridge-config/route.ts"
+ },
+ {
+  "path": "/api/push/bridge-snapshots",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/push/bridge-snapshots/route.ts"
+ },
+ {
+  "path": "/api/push/bridge-wake",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/push/bridge-wake/route.ts"
+ },
+ {
+  "path": "/api/push/deploy-personal",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/push/deploy-personal/route.ts"
+ },
+ {
+  "path": "/api/push/jobs",
+  "methods": [
+   "DELETE",
+   "PATCH",
+   "POST"
+  ],
+  "source": "app/api/push/jobs/route.ts"
+ },
+ {
+  "path": "/api/push/outbox",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/push/outbox/route.ts"
+ },
+ {
+  "path": "/api/push/public-key",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/push/public-key/route.ts"
+ },
+ {
+  "path": "/api/push/shortcut-commands",
+  "methods": [
+   "DELETE",
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/push/shortcut-commands/route.ts"
+ },
+ {
+  "path": "/api/push/shortcut-commands/deliver",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/push/shortcut-commands/deliver/route.ts"
+ },
+ {
+  "path": "/api/push/shortcut-commands/deliver-email",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/push/shortcut-commands/deliver-email/route.ts"
+ },
+ {
+  "path": "/api/push/shortcut-email",
+  "methods": [
+   "DELETE",
+   "GET",
+   "PATCH",
+   "POST"
+  ],
+  "source": "app/api/push/shortcut-email/route.ts"
+ },
+ {
+  "path": "/api/push/status",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/push/status/route.ts"
+ },
+ {
+  "path": "/api/push/subscribe",
+  "methods": [
+   "DELETE",
+   "POST"
+  ],
+  "source": "app/api/push/subscribe/route.ts"
+ },
+ {
+  "path": "/api/push/test",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/push/test/route.ts"
+ },
+ {
+  "path": "/api/resource-hub/raw",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/resource-hub/raw/route.ts"
+ },
+ {
+  "path": "/api/supabase-admin",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/supabase-admin/route.ts"
+ },
+ {
+  "path": "/api/tool-proxy",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/tool-proxy/route.ts"
+ },
+ {
+  "path": "/api/tripo/animate",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/tripo/animate/route.ts"
+ },
+ {
+  "path": "/api/tripo/generate",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/tripo/generate/route.ts"
+ },
+ {
+  "path": "/api/tripo/status/[taskId]",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/tripo/status/[taskId]/route.ts"
+ },
+ {
+  "path": "/api/tripo/verify",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/tripo/verify/route.ts"
+ },
+ {
+  "path": "/api/verify/admin",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "source": "app/api/verify/admin/route.ts"
+ },
+ {
+  "path": "/api/verify/admin/image",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/verify/admin/image/route.ts"
+ },
+ {
+  "path": "/api/verify/status",
+  "methods": [
+   "GET"
+  ],
+  "source": "app/api/verify/status/route.ts"
+ },
+ {
+  "path": "/api/verify/submit",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/verify/submit/route.ts"
+ },
+ {
+  "path": "/api/voice/ctyun",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/voice/ctyun/route.ts"
+ },
+ {
+  "path": "/api/voice/fish-audio",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/voice/fish-audio/route.ts"
+ },
+ {
+  "path": "/api/voice/minimax-clone",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/voice/minimax-clone/route.ts"
+ },
+ {
+  "path": "/api/voice/minimax-voices",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/voice/minimax-voices/route.ts"
+ },
+ {
+  "path": "/api/weixin",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/weixin/route.ts"
+ },
+ {
+  "path": "/api/weixin/deploy-function",
+  "methods": [
+   "POST"
+  ],
+  "source": "app/api/weixin/deploy-function/route.ts"
+ }
+]

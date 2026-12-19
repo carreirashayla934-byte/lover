@@ -1,0 +1,727 @@
+// 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
+// 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220033714';
+import * as store from '../store.js?v=20261220033714';
+import { kvGet, kvSet } from '../store.js?v=20261220033714';
+const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261220033714';
+import { render as renderDataManage } from './datamanage.js?v=20261220033714';
+import { render as renderRegex } from './regex.js?v=20261220033714';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261220033714';
+import * as msgPopup from '../msg-popup.js?v=20261220033714';
+import * as preset from '../preset.js?v=20261220033714';
+import * as panels from '../feature-panels.js?v=20261220033714';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261220033714';
+import * as sound from '../sound.js?v=20261220033714';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261220033714';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261220033714';
+
+export const id = 'settings';
+export const name = '设置';
+export const iconName = 'settings';
+
+const PRESETS = [
+  { name: 'OpenAI',        baseUrl: 'https://api.openai.com/v1',      model: 'gpt-4o-mini' },
+  { name: 'DeepSeek',      baseUrl: 'https://api.deepseek.com/v1',   model: 'deepseek-chat' },
+  { name: '通义千问',      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  { name: '智谱 GLM',      baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
+  { name: 'Moonshot',      baseUrl: 'https://api.moonshot.cn/v1',    model: 'moonshot-v1-8k' },
+];
+
+export async function render(root, ctx) {
+  const win = root.parentElement;
+  const bar = root.parentElement.querySelector('.appbar');
+  const titleEl = bar.querySelector('.appbar__title');
+  const actionsEl = bar.querySelector('.appbar__actions');
+  const homeEl = bar.querySelector('.appbar__home');
+
+  const iconBtn = (name, title, onClick) => {
+    const b = el('button', { class: 'icon-btn', title });
+    b.innerHTML = icon(name);
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  function setBar(title, actions = []) {
+    titleEl.textContent = title;
+    actionsEl.innerHTML = '';
+    actions.forEach(a => actionsEl.append(a));
+  }
+  const backAction = () => [iconBtn('back', '返回', () => main())];
+  const vecReadyLocal = async () => vecReady(await getVecConfig());
+
+  // 顶栏统一规则：一个界面只保留一个退出键，铺平不叠加。
+  // 主页：显示标题 + 回桌面小房子（唯一退出键）；
+  // 普通子页：隐藏小房子，只用右上角返回（唯一退出键，回上一级）；
+  // 自带顶栏的子页（面具/正则）：整条 appbar 隐藏，用页面自己的顶栏（唯一返回键），铺满到顶部。
+  function barHome() {            // 主页：标题 + 唯一小房子
+    bar.style.display = '';
+    homeEl.style.display = '';
+    root.classList.remove('app-flat');
+    setBar(name);
+  }
+  function barSub(title) {        // 普通子页：唯一返回键
+    bar.style.display = '';
+    homeEl.style.display = 'none';
+    root.classList.remove('app-flat');
+    setBar(title, backAction());
+  }
+  function barFlat() {            // 自带顶栏子页：整条让位给页面顶栏
+    bar.style.display = 'none';
+    root.classList.add('app-flat');
+  }
+
+  function row({ id, ico, icoColor, label, value = '', arrow = true, onClick }) {
+    const b = el('button', { class: 'ios-row', id });
+    b.innerHTML = `
+      <span class="ios-row__ico ${icoColor ? 'ios-row__ico--' + icoColor : ''}">${icon(ico)}</span>
+      <span class="ios-row__label">${label}</span>
+      ${value ? `<span class="ios-row__value">${escapeHtml(value)}</span>` : ''}
+      ${arrow ? `<span class="ios-row__arrow">${icon('chevron')}</span>` : ''}`;
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+  function group(title, rows) {
+    const g = el('div', { class: 'ios-group' });
+    if (title) g.append(el('div', { class: 'ios-group__title', text: title }));
+    const card = el('div', { class: 'ios-group__card' });
+    rows.forEach(r => card.append(r));
+    g.append(card);
+    return g;
+  }
+
+  // ---------- 主页 ----------
+  async function main() {
+    win.classList.remove('win-ios'); // 设置跟随全局主题（浅/深双套）
+    root.classList.remove('app-dm');
+    root.classList.add('app-settings', 'ios-settings');
+    root.classList.remove('fc-host');
+    barHome();
+    const cfg = await getConfig();
+    const deviceName = kvGet('deviceName', '我的小手机');
+    const wallpaper = kvGet('wallpaper', 'light');
+    const isDark = wallpaper === 'dark';
+    const themeName = { light: '浅色', dark: '深色', warm: '暖色' }[wallpaper] || '浅色';
+
+    const wrap = el('div', { class: 'iset-root' });
+
+    // 顶部身份卡：动态跟随当前激活面具的头像与名字，整张卡点击进入面具子页（唯一交互）
+    // 头像只用用户上传图（webp dataURL），未上传显示人形占位——绝不裁图/emoji。
+    let activeMask = null;
+    try {
+      const masks = await storeGetAll('masks');
+      const activeId = kvGet('activeMaskId', '');
+      activeMask = masks.find(m => m.id === activeId) || masks[0] || null;
+    } catch (e) { activeMask = null; }
+    const mName = activeMask?.name || '我';
+    const mAvatar = (activeMask?.avatar && activeMask.avatar.startsWith('data:')) ? activeMask.avatar : '';
+    const mNet = activeMask?.netName || '';
+    const mAge = activeMask?.age || '';
+    const mBg = (activeMask?.bg || activeMask?.description || '').replace(/\s+/g, ' ').trim();
+    const ageText = mAge ? (/\d/.test(mAge) && !/岁/.test(mAge) ? mAge + '岁' : mAge) : '';
+    const mSub = [mNet ? '网名 ' + mNet : '', ageText].filter(Boolean).join(' · ')
+      || mBg.slice(0, 18) || '点按设置你的用户面具';
+    const card = el('button', { class: 'iset-idcard iset-idcard--dynamic', id: 'iset-mask-entry', title: '进入用户面具' });
+    card.innerHTML = `
+      <span class="iset-idcard__label">用户面具 <em>USER MASK</em></span>
+      <span class="iset-idcard__main">
+        <span class="iset-idcard__avatar${mAvatar ? '' : ' avatar--placeholder'}"${mAvatar ? ` style="background-image:url('${mAvatar}')"` : ''}>${mAvatar ? '' : icon('user')}</span>
+        <span class="iset-idcard__id">
+          <span class="iset-idcard__name">${escapeHtml(mName)}</span>
+          <span class="iset-idcard__sub">${escapeHtml(mSub)}</span>
+        </span>
+        <span class="iset-idcard__arrow">${icon('chevron')}</span>
+      </span>`;
+    card.addEventListener('click', openMasks);
+    wrap.append(card);
+
+    // 深色模式独立开关卡（素材第二行的胶囊开关）
+    const darkCard = el('div', { class: 'iset-row' });
+    darkCard.innerHTML = `
+      <span class="iset-row__ico">${icon('moon')}</span>
+      <span class="iset-row__label">深色模式</span>`;
+    const sw = el('div', { class: `iset-switch ${isDark ? 'is-on' : ''}`, id: 'iset-dark' });
+    sw.innerHTML = '<i></i>';
+    sw.addEventListener('click', async () => {
+      const next = sw.classList.contains('is-on') ? 'light' : 'dark';
+      sw.classList.toggle('is-on', next === 'dark');
+      await kvSet('wallpaper', next);
+      ctx.applyWallpaper?.(next);
+      toast(next === 'dark' ? '已切换到深色' : '已切换到浅色');
+    });
+    darkCard.append(sw);
+    wrap.append(darkCard);
+
+    // iOS 分组卡片：一张白卡内多行、细线分隔；图标黑白方块（跟随主题反色）
+    wrap.append(el('div', { class: 'iset-group__title', text: '设备' }));
+    const g1 = el('div', { class: 'iset-card' });
+    const perm = getPermission();
+    const permText = { granted: '已允许', denied: '已拒绝', default: '未开启', unsupported: '不支持' }[perm] || '未开启';
+    g1.append(
+      isetRow({ ico: 'user', label: '个人信息', value: deviceName, onClick: devicePanel }),
+      isetRow({ ico: 'sun', label: '外观主题', value: themeName, onClick: appearancePanel }),
+      isetRow({ ico: 'bell', label: '浏览器通知', value: permText, onClick: notifyPanel }),
+    );
+    wrap.append(g1);
+
+    wrap.append(el('div', { class: 'iset-group__title', text: '连接与数据' }));
+    const g2 = el('div', { class: 'iset-card' });
+    let wbCount = 0;
+    try { wbCount = (await storeGetAll('worldbooks')).filter(x => x && Array.isArray(x.entries)).length; } catch (_) {}
+    g2.append(
+      isetRow({ ico: 'memory', label: '世界书', value: wbCount ? `${wbCount} 本` : '', onClick: () => ctx.openApp('world') }),
+      isetRow({ ico: 'link', label: '模型接口', value: chatReady(cfg) ? '已连接' : '未配置', onClick: apiPanel }),
+      isetRow({ ico: 'sparkle', label: '向量记忆接口', value: (await vecReadyLocal()) ? '单开 · 已配置' : '单开 · 未配置', onClick: vecApiPanel }),
+      isetRow({ ico: 'doc', label: '提示词预设', value: preset.isOn() ? '已启用' : '已停用', onClick: presetPanel }),
+      isetRow({ ico: 'hash', label: '正则规则', value: '回复清洗', onClick: regexPanel }),
+      isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
+      isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
+        if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
+        import('../diag.js?v=20261220033714').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+      } }),
+    );
+    wrap.append(g2);
+
+    // 群聊 / 表情 / 时间 / 图片识别归到「聊天工具」（聊天里也能进），其余归总设置
+    wrap.append(el('div', { class: 'iset-group__title', text: '功能与工具' }));
+    const g3 = el('div', { class: 'iset-card' });
+    g3.append(
+      isetRow({ ico: 'grid', label: '全部功能', value: `${CENTER_ROW_COUNT} 项 · 已合并`, onClick: featureCenterPage }),
+      isetRow({ ico: 'music', label: '音效设置', value: sound.isOn() ? '已开启' : '已关闭', onClick: () => panelPage('音效设置', () => panels.soundPanel()) }),
+      isetRow({ ico: 'hash', label: '模型列表', value: '拉取 / 选用', onClick: () => panelPage('模型列表', () => panels.modelPanel(ctx)) }),
+      isetRow({ ico: 'home', label: '桌面快捷方式', value: '添加到主屏', onClick: () => panelPage('桌面快捷方式', () => panels.shortcutPanel()) }),
+      isetRow({ ico: 'sparkle', label: '新手引导', value: '四步认识', onClick: () => panelPage('新手引导', () => panels.guidePanel()) }),
+      isetRow({ ico: 'doc', label: '功能教程', value: '玩法说明', onClick: () => panelPage('功能教程', () => panels.tutorialPanel()) }),
+      isetRow({ ico: 'play', label: 'API 教程', value: '快速获取 Key', onClick: () => panelPage('API 教程', () => panels.apiTutorialPanel(ctx)) }),
+    );
+    wrap.append(g3);
+
+    wrap.append(el('div', { class: 'iset-foot', text: 'Mini Phone · 功能统一收在设置 · 数据仅保存在本机浏览器' }));
+
+    root.innerHTML = '';
+    root.append(wrap);
+  }
+
+  // iOS 分组卡内的行：细线分隔、低饱和图标色块
+  function isetRow({ id, ico, tone, label, value = '', onClick }) {
+    const b = el('button', { class: 'iset-line', id });
+    b.innerHTML = `
+      <span class="iset-row__ico ${tone ? 'iset-row__ico--' + tone : ''}">${icon(ico)}</span>
+      <span class="iset-row__label">${label}</span>
+      ${value ? `<span class="iset-row__value">${escapeHtml(value)}</span>` : ''}
+      <span class="iset-row__arrow">${icon('chevron')}</span>`;
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // ---------- 通用功能面板子页（复用 feature-panels 共享实现）----------
+  function panelPage(title, build) {
+    barSub(title);
+    root.classList.remove('app-dm');
+    root.innerHTML = '';
+    const pane = el('div', { class: 'ios-form fp-host' });
+    try { pane.append(build(ctx)); }
+    catch (e) { pane.append(el('p', { class: 'ios-hint', text: '面板加载失败：' + (e.message || e) })); }
+    root.append(pane);
+  }
+
+  // ---------- 全部功能（合并入口）----------
+  // 散落在「功能一览 / 聊天工具 / 内心档案 / 各配置弹层」的功能，统一从这里进去。
+  // dispatch 只做分派：app 走 ctx.openApp，sub/panel 走本文件已有子页与共享面板，fn 走全局入口。
+  const PANEL_MAP = {
+    sound:      ['音效设置',     () => panels.soundPanel()],
+    model:      ['模型列表',     () => panels.modelPanel(ctx)],
+    shortcut:   ['桌面快捷方式', () => panels.shortcutPanel()],
+    guide:      ['新手引导',     () => panels.guidePanel()],
+    tutorial:   ['功能教程',     () => panels.tutorialPanel()],
+    apiTutorial:['API 教程',     () => panels.apiTutorialPanel(ctx)],
+    time:       ['时间设置',     () => panels.timePanel()],
+    sticker:    ['表情包',       () => panels.stickerPanel()],
+    group:      ['群聊 / @成员', () => panels.groupPanel(ctx)],
+    vision:     ['图片识别',     () => panels.visionPanel()],
+  };
+  const SUB_MAP = { api: apiPanel, vec: vecApiPanel, preset: presetPanel, regex: regexPanel,
+    data: dataPage, notify: notifyPanel, appearance: appearancePanel, device: devicePanel };
+  function dispatchAct(act) {
+    if (!act) return;
+    try {
+      if (act.t === 'app') return ctx.openApp?.(act.v);
+      if (act.t === 'sub') return SUB_MAP[act.v]?.();
+      if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
+      if (act.t === 'fn') {
+        if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
+          : import('../diag.js?v=20261220033714').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        if (act.v === 'archive') return window.pbOpenInnerArchive?.();
+        if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
+      }
+      toast('暂不可用');
+    } catch (e) { toast('打开失败：' + (e?.message || e)); }
+  }
+  function featureCenterPage() {
+    barSub('全部功能');
+    root.classList.remove('app-dm');
+    root.classList.add('fc-host');
+    root.innerHTML = '';
+    root.append(renderFeatureCenter(dispatchAct));
+    root.scrollTop = 0;
+  }
+
+  // ---------- 浏览器通知子页 ----------
+  async function notifyPanel() {
+    barSub('浏览器通知');
+    root.classList.remove('app-dm');
+    root.innerHTML = '';
+    const pane = el('div', { class: 'ios-form' });
+
+    async function paint() {
+      const perm = getPermission();
+      const map = {
+        granted: { label: '已允许', desc: '系统通知已开启，提醒事项到点会弹出系统通知。', cls: 'is-ok' },
+        denied: { label: '已拒绝', desc: '浏览器已拒绝通知。请到浏览器/网站设置里手动允许后重试。', cls: 'is-bad' },
+        default: { label: '未开启', desc: '开启后，提醒事项到点会弹出系统通知（未开启时仍有应用内提示）。', cls: 'is-idle' },
+        unsupported: { label: '不支持', desc: '当前浏览器不支持系统通知，将只用应用内提示。', cls: 'is-bad' },
+      }[perm] || { label: '未开启', desc: '', cls: 'is-idle' };
+      pane.innerHTML = `
+        <div class="ios-group__title">通知权限</div>
+        <div class="ntf-status ${map.cls}">
+          <span class="ntf-status__ico">${icon('bell')}</span>
+          <div class="ntf-status__body">
+            <b class="ntf-status__label">${map.label}</b>
+            <span class="ntf-status__desc">${map.desc}</span>
+          </div>
+        </div>
+        <div class="ios-form__btns">
+          <button class="ios-bigbtn" id="ntf-enable"${perm === 'granted' || perm === 'unsupported' ? ' disabled' : ''}>${perm === 'denied' ? '重试申请权限' : '开启浏览器通知'}</button>
+          <button class="ios-bigbtn ios-bigbtn--ghost" id="ntf-test">发送测试通知</button>
+        </div>
+        <div class="ios-hint">系统通知由浏览器接管：手机需允许本网站通知、且页面保持可接收状态；锁屏/后台弹出取决于系统设置。</div>
+        <div class="ios-group__title">应用内消息弹窗</div>
+        <div class="iset-card">
+          <div class="iset-row">
+            <span class="iset-row__ico">${icon('chat')}</span>
+            <span class="iset-row__label">消息弹窗</span>
+            <label class="switch"><input type="checkbox" id="mp-enabled" ${msgPopup.isEnabled() ? 'checked' : ''} /><span class="switch__track"></span></label>
+          </div>
+        </div>
+        <div class="ios-hint">开启后：AI 主动来信，或你发消息后切到别的界面、回复到达时，会在屏幕顶部弹出玻璃质感横幅，点击可回到对话。正在聊天页时不弹。</div>
+        <div class="ios-form__btns">
+          <button class="ios-bigbtn ios-bigbtn--ghost" id="mp-preview">预览弹窗</button>
+        </div>`;
+      const enable = pane.querySelector('#ntf-enable');
+      if (enable) enable.addEventListener('click', async () => {
+        const p = await requestPermission();
+        toast(p === 'granted' ? '浏览器通知已开启' : (p === 'denied' ? '通知被拒绝，请在网站设置里允许' : '未获得通知权限'));
+        await paint();
+      });
+      pane.querySelector('#ntf-test').addEventListener('click', async () => {
+        await sendTestNotification();
+        await paint();
+      });
+      pane.querySelector('#mp-enabled')?.addEventListener('change', (e) => {
+        msgPopup.setEnabled(e.target.checked);
+        toast(e.target.checked ? '消息弹窗已开启' : '消息弹窗已关闭');
+      });
+      pane.querySelector('#mp-preview')?.addEventListener('click', () => {
+        if (!msgPopup.isEnabled()) { toast('请先开启消息弹窗'); return; }
+        msgPopup.preview();
+      });
+    }
+
+    await paint();
+    root.append(pane);
+  }
+
+  // ---------- 提示词预设子页 ----------
+  async function presetPanel() {
+    barSub('提示词预设');
+    root.classList.remove('app-dm');
+    root.innerHTML = '';
+    const pane = el('div', { class: 'ps-wrap' });
+
+    async function paint() {
+      const active = await preset.getActive();
+      const s = preset.summary(active);
+      const on = preset.isOn();
+      const paramChips = Object.entries(s.params).map(([k, v]) => `<span class="ps-chip">${escapeHtml(k)} <b>${escapeHtml(String(v))}</b></span>`).join('') || '<span class="ps-chip">（默认）</span>';
+      pane.innerHTML = `
+        <div class="ps-hero">
+          <div class="ps-hero__top">
+            <span class="ps-hero__ico">${icon('doc')}</span>
+            <div class="ps-hero__id">
+              <div class="ps-hero__name">${escapeHtml(s.name)}</div>
+              <div class="ps-hero__ver">${s.version ? escapeHtml(s.version) + ' · ' : ''}${s.builtIn ? '内置预设' : '自定义预设'}</div>
+            </div>
+            <span class="ps-hero__badge ${on ? 'is-on' : ''}">${on ? '已启用' : '已停用'}</span>
+          </div>
+          <div class="ps-hero__desc">${escapeHtml(s.desc || '微信体沉浸式聊天预设，让对话更贴近真实私聊。')}<br>${on ? '生成参数与微信体沉浸指令已接入聊天。' : '当前聊天不使用预设。'}</div>
+        </div>
+        <div class="ps-stats">
+          <div class="ps-stat"><div class="ps-stat__num">${s.prompts}</div><div class="ps-stat__label">提示词</div></div>
+          <div class="ps-stat"><div class="ps-stat__num">${s.groups}</div><div class="ps-stat__label">场景分组</div></div>
+          <div class="ps-stat"><div class="ps-stat__num">${on ? 'ON' : 'OFF'}</div><div class="ps-stat__label">注入状态</div></div>
+        </div>
+        <div class="ps-card">
+          <div class="ps-card__title">生成参数 <span class="ps-card__en">PARAMETERS</span></div>
+          <div class="ps-params">${paramChips}</div>
+        </div>
+        <div class="ps-card">
+          <div class="ps-card__title">预设操作 <span class="ps-card__en">ACTIONS</span></div>
+          <div class="ps-actions">
+            <button class="ps-mainbtn" id="ps-toggle">${icon(on ? 'check' : 'sparkle')}<span>${on ? '停用预设' : '启用预设'}</span></button>
+            <button class="ps-subbtn" id="ps-export">${icon('download')}<span>导出预设</span></button>
+            <button class="ps-subbtn" id="ps-import">${icon('upload')}<span>导入预设</span></button>
+            <button class="ps-subbtn" id="ps-reset">${icon('refresh')}<span>恢复内置</span></button>
+          </div>
+          <input type="file" id="ps-file" accept="application/json,.json" style="display:none" />
+        </div>
+        <div class="ps-note">预设完整保存在本机。聊天仅注入与微信私聊契合、且可安全解析的提示词片段，并套用上方生成参数；群聊/小红书/查手机等场景条目会保留在预设里，但不会注入普通聊天，以免占位宏污染输出。</div>`;
+
+      pane.querySelector('#ps-toggle').addEventListener('click', async () => {
+        preset.setOn(!on);
+        toast(on ? '预设已停用' : '预设已启用', 2200);
+        await paint();
+      });
+      pane.querySelector('#ps-export').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(active, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = el('a', { href: url, download: `预设-${s.name}-${Date.now()}.json` });
+          document.body.append(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          toast('预设已导出', 2000);
+        } catch (_) { toast('导出失败', 2000); }
+      });
+      const fileInput = pane.querySelector('#ps-file');
+      pane.querySelector('#ps-import').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        try {
+          const text = await f.text();
+          const obj = preset.parsePreset(text);
+          await preset.activate(obj);
+          toast('预设已导入并启用', 2400);
+          if (!preset.isOn()) preset.setOn(true);
+          await paint();
+        } catch (err) { toast('导入失败：' + (err.message || err), 3200); }
+        fileInput.value = '';
+      });
+      pane.querySelector('#ps-reset').addEventListener('click', async () => {
+        const ok = await ctx.confirm('恢复内置预设？', '当前导入的预设会被内置预设替换。', { okText: '恢复' });
+        if (!ok) return;
+        await preset.resetBuiltin();
+        toast('已恢复内置预设', 2200);
+        await paint();
+      });
+    }
+
+    await paint();
+    root.append(pane);
+  }
+
+  // ---------- 模型接口子页 ----------
+  async function apiPanel() {
+    barSub('模型接口');
+    root.classList.remove('app-dm');
+    const cfg = await getConfig();
+    root.innerHTML = '';
+
+    // ===== Token 花费查看（借鉴逻辑控制台 Bento 风格）=====
+    const tkCard = el('div', { class: 'tk-card' });
+    async function refreshTokenCard() {
+      const stats = await getUsageStats();
+      const price = resolvePrice(cfg.model);
+      const cost = estimateCost(cfg.model, stats.total.prompt, stats.total.completion);
+      const fmtN = (n) => Number(n || 0).toLocaleString('en-US');
+      const costTxt = cost ? `$${cost.usd < 0.01 && cost.usd > 0 ? cost.usd.toFixed(4) : cost.usd.toFixed(2)}` : '—';
+      const models = Object.keys(stats.byModel || {});
+      const priceTxt = price
+        ? `输入 $${price.input}/1M · 输出 $${price.output}/1M`
+        : '当前模型暂无参考单价';
+      tkCard.innerHTML = `
+        <div class="tk-head">
+          <div class="tk-head__left">
+            <span class="tk-kicker">TOKEN USAGE</span>
+            <span class="tk-title">Token 花费</span>
+          </div>
+          <div class="tk-head__ops">
+            <button class="tk-mini" data-act="refresh" title="刷新">${icon('sparkle')}</button>
+            <button class="tk-mini tk-mini--danger" data-act="clear" title="清空统计">${icon('trash')}</button>
+          </div>
+        </div>
+        <div class="tk-bento">
+          <div class="tk-cell tk-cell--in"><span class="tk-cell__en">INPUT</span><b class="tk-cell__num">${fmtN(stats.total.prompt)}</b><span class="tk-cell__label">输入 token</span></div>
+          <div class="tk-cell tk-cell--out"><span class="tk-cell__en">OUTPUT</span><b class="tk-cell__num">${fmtN(stats.total.completion)}</b><span class="tk-cell__label">输出 token</span></div>
+          <div class="tk-cell tk-cell--cost"><span class="tk-cell__en">EST. COST</span><b class="tk-cell__num">${costTxt}</b><span class="tk-cell__label">估算费用 USD</span></div>
+        </div>
+        <div class="tk-meta">
+          <span class="tk-meta__model">当前模型 <b>${escapeHtml(cfg.model || '未配置')}</b></span>
+          <span class="tk-meta__price">${priceTxt}</span>
+        </div>
+        <div class="tk-foot">
+          <span>${stats.total.calls || 0} 次请求 · ${models.length} 种模型</span>
+          <span>${price ? '参考单价·仅供估算' : '未录入单价则不计费'}</span>
+        </div>`;
+      tkCard.querySelector('[data-act="refresh"]').addEventListener('click', refreshTokenCard);
+      tkCard.querySelector('[data-act="clear"]').addEventListener('click', async () => {
+        const ok = await ctx.confirm('清空 token 统计？', '累计的输入/输出 token 与请求数会归零，不影响聊天记录。', { okText: '清空', danger: true });
+        if (ok) { await clearUsageStats(); await refreshTokenCard(); toast('已清空统计'); }
+      });
+    }
+    await refreshTokenCard();
+    root.append(tkCard);
+
+    const pane = el('div', { class: 'ios-form' });
+    pane.innerHTML = `
+      <div class="ios-group__title">服务商预设</div>
+      <div class="ios-presets" id="f-presets">${PRESETS.map(p => `<button class="ios-preset" data-b="${escapeHtml(p.baseUrl)}" data-m="${escapeHtml(p.model)}">${p.name}</button>`).join('')}</div>
+      <div class="ios-group__title">接口参数</div>
+      <label class="ios-field"><span>接口地址 Base URL</span><input class="ios-input" id="f-base" placeholder="https://api.openai.com/v1" value="${escapeHtml(cfg.baseUrl)}" /></label>
+      <label class="ios-field"><span>API Key</span><input class="ios-input" id="f-key" type="password" placeholder="sk-..." value="${escapeHtml(cfg.apiKey)}" /></label>
+      <label class="ios-field"><span>模型名称</span><input class="ios-input" id="f-model" placeholder="gpt-4o-mini" value="${escapeHtml(cfg.model)}" /></label>
+      <label class="ios-field"><span>系统提示词</span><textarea class="ios-input ios-textarea" id="f-sys" placeholder="设定助手的人设">${escapeHtml(cfg.systemPrompt)}</textarea></label>
+      <label class="ios-field"><span>温度 (temperature)</span><input class="ios-input" id="f-temp" type="number" min="0" max="2" step="0.1" value="${cfg.temperature}" /></label>
+      <div class="ios-form__btns">
+        <button class="ios-bigbtn" id="f-save">保存配置</button>
+        <button class="ios-bigbtn ios-bigbtn--ghost" id="f-test">测试连接</button>
+      </div>
+      <div class="ios-hint">配置仅保存在本机浏览器，不会上传。OpenAI 兼容格式。Token 用量仅在接口真实返回 usage 时统计。</div>`;
+    root.append(pane);
+
+    // ===== 所有消耗 Token 的功能，集中列在 API 地址页 =====
+    const tokenFuncs = el('div', { class: 'tk-func-card' });
+    tokenFuncs.innerHTML = `
+      <div class="tk-func-head"><span class="tk-kicker">TOKEN COST BY FEATURE</span><span class="tk-title">会消耗 Token 的功能</span></div>
+      <p class="tk-func-lead">下列功能都会发起请求、计入用量统计。聊天类走上面的主接口（输入 = 系统提示 + 人设 + 世界书 + 记忆 + 最近聊天）；向量记忆走「向量记忆接口」里单独配置的 Embedding 接口。</p>
+      <div class="tk-func-list">
+        <div class="tk-func-row"><span class="tk-func-ico">chat</span><div><b>聊天回复</b><small>每发一条消息生成一次，分段条数越多输出 token 越多</small></div><em>高</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>重新回复</b><small>长按 AI 气泡重新生成，等同一次聊天回复</small></div><em>高</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>调取情绪 / 字数</b><small>聊天设置里分析当前对话，额外一次请求</small></div><em>中</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>测试连接</b><small>本页「测试连接」按钮，一次极短请求</small></div><em>低</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">translate</span><div><b>双语翻译</b><small>开启自动翻译后，每条外文回复/用户输入各一次请求</small></div><em>中</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>主动发信息</b><small>长时间不回复时角色主动来信，每次一条</small></div><em>中</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>焦虑连发</b><small>刚回复完没回，连发 2-3 条追问</small></div><em>中</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>角色状态块</b><small>聊天设置开启后，每轮回复附带 8 行状态（随聊天回复，不单独计费）</small></div><em>附</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>自动总结 / 记忆</b><small>长对话触发摘要时一次请求（走主聊天接口）</small></div><em>中</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">sparkle</span><div><b>向量记忆 / Embedding</b><small>单开接口：新记忆/导入记忆向量化、重建索引时请求，只计输入 token</small></div><em>低</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">sparkle</span><div><b>语义检索（每次聊天）</b><small>开启向量检索后，每发一条消息都会 embed 一次你的输入用于相似度召回（单开接口，只计输入 token）；关闭检索则无此消耗</small></div><em>低</em></div>
+        <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>模型列表 / 图片识别</b><small>拉取模型为列目录请求（通常不计 token）；图片识别随发送消息增加图像 token</small></div><em>低</em></div>
+      </div>
+      <div class="tk-func-foot">实际消耗以接口返回的 usage 为准；上方「Token 花费」统计的是累计真实用量。想省 token：关闭不用的翻译 / 主动发信息 / 焦虑连发，或调小「上下文条数」；向量接口相关用量在「设置 → 向量记忆接口」的统计与上方累计中均可查看。</div>`;
+    root.append(tokenFuncs);
+
+    pane.querySelectorAll('.ios-preset').forEach(b => b.addEventListener('click', () => {
+      pane.querySelector('#f-base').value = b.dataset.b;
+      pane.querySelector('#f-model').value = b.dataset.m;
+      toast(`已填入 ${b.textContent.trim()}，再填 API Key 即可`);
+    }));
+    const collect = () => ({
+      baseUrl: pane.querySelector('#f-base').value.trim(),
+      apiKey: pane.querySelector('#f-key').value.trim(),
+      model: pane.querySelector('#f-model').value.trim(),
+      systemPrompt: pane.querySelector('#f-sys').value.trim(),
+      temperature: parseFloat(pane.querySelector('#f-temp').value) || 0.7,
+    });
+    pane.querySelector('#f-save').addEventListener('click', async () => {
+      const c = collect();
+      await setConfig(c); cfg.model = c.model; await refreshTokenCard();
+      toast('配置已保存'); ctx.emit?.('config-changed');
+    });
+    pane.querySelector('#f-test').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; const c = collect();
+      if (!chatReady(c)) { toast('请先填完地址、Key 和模型'); return; }
+      await setConfig(c);
+      btn.disabled = true; btn.textContent = '测试中…';
+      try {
+        let got = '';
+        await streamChat([{ role: 'user', content: '只回复两个字：收到' }], t => { got += t; }, new AbortController().signal);
+        toast(got ? `连接成功：${got.slice(0, 20)}` : '连接成功（无返回内容）', 3600);
+      } catch (err) { toast('测试失败：' + err.message, 4000); }
+      finally { btn.disabled = false; btn.textContent = '测试连接'; cfg.model = c.model; await refreshTokenCard(); }
+    });
+  }
+
+  // ---------- 向量记忆接口子页（单开，独立于主聊天 API）----------
+  async function vecApiPanel() {
+    barSub('向量记忆接口');
+    root.classList.remove('app-dm');
+    const vc = await getVecConfig();
+
+    async function paintStats() {
+      let st = { on: false, ready: false, total: 0, vectorized: 0 };
+      try { st = await vectorStats(); } catch (_) {}
+      const pct = st.total ? Math.round(st.vectorized / st.total * 100) : 0;
+      return `
+        <div class="tk-card vmem-stat">
+          <div class="tk-head">
+            <div class="tk-head__left">
+              <span class="tk-kicker">VECTOR MEMORY</span>
+              <span class="tk-title">向量记忆状态</span>
+            </div>
+          </div>
+          <div class="vmem-stat__grid">
+            <div class="tk-cell"><span class="tk-cell__en">INDEX</span><b class="tk-cell__num">${st.vectorized}/${st.total}</b><span class="tk-cell__label">已向量化 / 记忆</span></div>
+            <div class="tk-cell"><span class="tk-cell__en">SEMANTIC</span><b class="tk-cell__num">${st.on ? 'ON' : 'OFF'}</b><span class="tk-cell__label">语义检索</span></div>
+            <div class="tk-cell"><span class="tk-cell__en">COVER</span><b class="tk-cell__num">${pct}%</b><span class="tk-cell__label">覆盖率</span></div>
+          </div>
+          <div class="tk-meta"><span>${st.ready ? '接口已就绪' : '接口未配置'}</span><span>自动总结的新记忆会即时向量化</span></div>
+          ${st.dimMismatch ? `<div class="vmem-warn">⚠ 检测到 ${st.mismatchCount || ''} 条向量的模型/维度与当前接口不一致，语义检索可能失效。请点击下方「重建全部记忆向量」。</div>` : ''}
+        </div>`;
+    }
+
+    async function rerender() {
+      root.innerHTML = '';
+      const statBox = el('div');
+      statBox.innerHTML = await paintStats();
+      root.append(statBox);
+
+      const pane = el('div', { class: 'ios-form' });
+      pane.innerHTML = `
+        <div class="ios-group__title">说明</div>
+        <div class="ios-hint" style="margin:0 0 8px">向量记忆使用独立的 Embedding 接口（与主聊天模型分开）。开启后，自动总结 / 手动新增的记忆会转成向量存到本地，聊天时按语义相似度召回相关记忆。未配置时自动回退关键词检索。</div>
+        <div class="ios-group__title">接口参数（单开）</div>
+        <div class="ios-presets">
+          <button class="ios-preset" data-b="https://api.openai.com/v1" data-m="text-embedding-3-small">OpenAI · text-embedding-3-small</button>
+          <button class="ios-preset" data-b="https://api.openai.com/v1" data-m="text-embedding-3-large">OpenAI · text-embedding-3-large</button>
+          <button class="ios-preset" data-b="https://dashscope.aliyuncs.com/compatible-mode/v1" data-m="text-embedding-v3">通义 · text-embedding-v3</button>
+        </div>
+        <label class="ios-field"><span>接口地址 Base URL</span><input class="ios-input" id="v-base" placeholder="https://api.openai.com/v1" value="${escapeHtml(vc.vecBaseUrl)}" /></label>
+        <label class="ios-field"><span>API Key</span><input class="ios-input" id="v-key" type="password" placeholder="sk-..." value="${escapeHtml(vc.vecApiKey)}" /></label>
+        <label class="ios-field"><span>Embedding 模型</span><input class="ios-input" id="v-model" placeholder="text-embedding-3-small" value="${escapeHtml(vc.vecModel)}" /></label>
+        <label class="ios-field"><span>向量维度（0 = 模型默认）</span><input class="ios-input" id="v-dim" type="number" min="0" value="${Number(vc.vecDim)||0}" /></label>
+        <label class="ios-field" style="flex-direction:row;align-items:center;justify-content:space-between">
+          <span>启用向量语义检索</span>
+          <button class="mscope__check ${vc.vecOn?'on':''}" id="v-on" style="border-radius:8px;flex:0 0 auto">${icon('check')}</button>
+        </label>
+        <div class="ios-form__btns">
+          <button class="ios-bigbtn" id="v-save">保存配置</button>
+          <button class="ios-bigbtn ios-bigbtn--ghost" id="v-test">测试连接</button>
+        </div>
+        <div class="ios-group__title" style="margin-top:22px">向量索引</div>
+        <button class="ios-bigbtn ios-bigbtn--ghost" id="v-rebuild">重建全部记忆向量</button>
+        <div class="ios-hint">记忆增删或接口更换后，重建一次可让语义检索覆盖全部记忆。重建会消耗 embedding token（计入用量统计）。</div>`;
+      root.append(pane);
+
+      pane.querySelectorAll('.ios-preset').forEach(b => b.addEventListener('click', () => {
+        pane.querySelector('#v-base').value = b.dataset.b;
+        pane.querySelector('#v-model').value = b.dataset.m;
+        toast(`已填入 ${b.textContent.trim()}`);
+      }));
+      let vecOn = !!vc.vecOn;
+      pane.querySelector('#v-on').addEventListener('click', e => {
+        vecOn = !vecOn;
+        e.currentTarget.classList.toggle('on', vecOn);
+      });
+      const collect = () => ({
+        vecBaseUrl: pane.querySelector('#v-base').value.trim(),
+        vecApiKey: pane.querySelector('#v-key').value.trim(),
+        vecModel: pane.querySelector('#v-model').value.trim(),
+        vecDim: parseInt(pane.querySelector('#v-dim').value, 10) || 0,
+        vecOn,
+      });
+      pane.querySelector('#v-save').addEventListener('click', async () => {
+        const c = collect();
+        await setVecConfig(c);
+        Object.assign(vc, c);
+        toast('向量记忆配置已保存');
+        ctx.emit?.('config-changed');
+        await rerender();
+      });
+      pane.querySelector('#v-test').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        await setVecConfig(collect()); // 先存再测
+        btn.disabled = true; btn.textContent = '测试中…';
+        try {
+          const r = await testVector();
+          toast(`连接成功：维度 ${r.dim} · 耗时 ${r.ms}ms`, 3600);
+        } catch (err) { toast('测试失败：' + err.message, 4000); }
+        finally { btn.disabled = false; btn.textContent = '测试连接'; }
+      });
+      pane.querySelector('#v-rebuild').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const c = collect();
+        await setVecConfig({ ...c, vecOn: true }); // 重建需要启用
+        Object.assign(vc, c, { vecOn: true });
+        if (!vecReady(vc)) { toast('请先填好地址、Key 和模型'); return; }
+        btn.disabled = true; btn.textContent = '重建中…';
+        try {
+          const n = await rebuildVectors(null, (done, total) => { btn.textContent = `重建 ${done}/${total}…`; });
+          toast(`已向量化 ${n} 条记忆`, 3600);
+          await rerender();
+        } catch (err) { toast('重建失败：' + err.message, 4000); }
+        finally { btn.disabled = false; btn.textContent = '重建全部记忆向量'; }
+      });
+    }
+    await rerender();
+  }
+
+  // ---------- 正则规则子页（酒馆风格正则组，独立模块实现） ----------
+  async function regexPanel() {
+    barFlat();
+    root.classList.remove('app-dm');
+    await renderRegex(root, ctx, main);
+  }
+
+  // ---------- 外观子页 ----------
+  function appearancePanel() {
+    barSub('外观');
+    root.classList.remove('app-dm');
+    const wallpaper = kvGet('wallpaper', 'light');
+    const pane = el('div', { class: 'ios-form' });
+    pane.innerHTML = `
+      <div class="ios-group__title">壁纸主题</div>
+      <div class="ios-group__card ios-theme-list">
+        ${[['light','浅色','#e9eaee'],['dark','深色','#1c1c1e'],['warm','暖色','#efe7dc']].map(([v,label,c])=>`
+          <button class="ios-theme-row ${wallpaper===v?'on':''}" data-wp="${v}">
+            <span class="ios-theme-dot" style="background:${c}"></span><span>${label}</span>
+            <span class="ios-theme-check">${icon('check')}</span>
+          </button>`).join('')}
+      </div>
+      <div class="ios-hint">切换主题会立即生效</div>`;
+    root.innerHTML = ''; root.append(pane);
+    pane.querySelectorAll('.ios-theme-row').forEach(b => b.addEventListener('click', async () => {
+      await kvSet('wallpaper', b.dataset.wp);
+      ctx.applyWallpaper?.(b.dataset.wp);
+      pane.querySelectorAll('.ios-theme-row').forEach(x => x.classList.toggle('on', x === b));
+      toast('壁纸已切换');
+    }));
+  }
+
+  // ---------- 用户面具子页（从顶部身份卡进入） ----------
+  async function openMasks() {
+    // 面具页自带顶栏：整条 appbar 让位，只留页面自己一个返回键，铺平到顶
+    barFlat();
+    root.classList.remove('app-dm');
+    try {
+      const { render: renderMasks } = await import('./masks.js?v=20261220033714');
+      await renderMasks(root, ctx, () => main());
+    } catch (e) {
+      toast('面具页加载失败：' + (e.message || e));
+    }
+  }
+
+  // ---------- 设备名子页 ----------
+  function devicePanel() {
+    barSub('设备名称');
+    root.classList.remove('app-dm');
+    const deviceName = kvGet('deviceName', '我的小手机');
+    const pane = el('div', { class: 'ios-form' });
+    pane.innerHTML = `
+      <div class="ios-group__title">设备</div>
+      <label class="ios-field"><span>设备名称</span><input class="ios-input" id="d-name" value="${escapeHtml(deviceName)}" /></label>
+      <div class="ios-form__btns"><button class="ios-bigbtn" id="d-save">保存名称</button></div>`;
+    root.innerHTML = ''; root.append(pane);
+    pane.querySelector('#d-save').addEventListener('click', async () => {
+      await kvSet('deviceName', pane.querySelector('#d-name').value.trim() || '我的小手机');
+      toast('名称已保存'); main();
+    });
+  }
+
+  // ---------- 数据管理子页（固定深色 iOS 作用域） ----------
+  async function dataPage() {
+    win.classList.add('win-ios');
+    barSub('数据管理');
+    await renderDataManage(root, ctx, () => main());
+  }
+
+  await main();
+}

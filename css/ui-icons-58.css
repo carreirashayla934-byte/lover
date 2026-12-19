@@ -1,0 +1,12 @@
+/* 58 Icons · 反着来版：只作用于 svg.ui58。
+   主色跟随容器 currentColor（深色自动反相），辅灰由 opacity 调出，对应设计稿 --gray/#c9c9cf、--ink/#1e1e22。 */
+svg.ui58 {
+  fill: none;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+svg.ui58 .g  { stroke: currentColor; opacity: .34; }
+svg.ui58 .k  { stroke: currentColor; }
+svg.ui58 .kf { fill: currentColor; stroke: none; }

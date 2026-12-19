@@ -1,0 +1,271 @@
+/* ===== 开机动画容器：用户星空图铺满全屏（含顶部），流星由壁纸自带 ===== */
+/* 照 Mio：舞台 inset:0，开机层背景 #000，系统区露出的那截由 chrome.js 染同色盖过。 */
+.booting { position: fixed; inset: 0; z-index: 100; background: #000000; display: flex; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease; }
+.booting.is-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+/* 用户提供的星空背景图：cover 铺满整个屏幕（含顶部安全区），最底层 */
+.booting__bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; object-fit: cover; object-position: center; display: block; }
+.booting .Qixian-lmg-widget { width: 100% !important; position: relative; z-index: 2; }
+.booting__enter { position: absolute; bottom: calc(34px + var(--safe-bottom)); left: 0; right: 0; text-align: center; z-index: 20; color: rgba(255,255,255,.72); font-size: 12px; letter-spacing: 3px; text-shadow: 0 1px 8px rgba(0,0,0,.6); animation: booting-hint 2.2s ease-in-out infinite; pointer-events: none; }
+/* 开屏底部文案：与月相组件 caption 同一节奏渐显，位置在「轻点进入」上方。 */
+.booting__quote {
+  /* 与第三张画框同坐标系：left/width 对齐画框，top 落在它底边稍下 */
+  position: absolute; left: 14.1%; width: 50%; top: 96%;
+  text-align: center; z-index: 20; pointer-events: none;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+  color: rgba(246,246,246,.86); font-size: 11px; font-weight: 300;
+  letter-spacing: .12em; line-height: 1.55;
+  text-shadow: 0 0 9px rgba(255,255,255,.3);
+  opacity: 0; transform: translate3d(0,10px,0);
+  animation: booting-quote-in .85s cubic-bezier(.22,1,.36,1) 1.08s forwards;
+}
+@keyframes booting-quote-in { to { opacity: 1; transform: translate3d(0,0,0); } }
+@keyframes booting-hint { 0%,100% { opacity: .35; } 50% { opacity: .9; } }
+
+
+/* ========== 0. 自定义中英文字体声明 ========== */
+
+
+
+/* ========== 1. 舞台与无底色超大化全局容器 ========== */
+.Qixian-lmg-widget,
+.Qixian-lmg-widget * {
+  box-sizing: border-box !important;
+}
+.Qixian-lmg-widget {
+  width: 100% !important;
+  max-width: 1760px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  color: rgba(248, 248, 248, 0.9) !important;
+  background: transparent !important;
+  font-family: "QixianSourceHanSerifLight", "Noto Serif SC", "Songti SC", serif !important;
+  isolation: isolate !important;
+  overflow: visible !important;
+}
+.Qixian-lmg-stage {
+  position: relative !important;
+  width: min(100%, 1720px) !important;
+  aspect-ratio: 1000 / 960 !important;
+  margin: 0 auto !important;
+  overflow: visible !important;
+  background: transparent !important;
+  transform: translateZ(0) !important;
+}
+
+/* ========== 2. 预加载加速隐藏槽 ========== */
+.Qixian-lmg-preload {
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ========== 3. 纯 GPU 合成动画的图像容器（零模糊重绘、严格等距） ========== */
+.Qixian-lmg-frame {
+  position: absolute !important;
+  width: 50% !important;
+  aspect-ratio: 1.95 / 1 !important;
+  z-index: 2 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow:
+    0 0 0 0.75px rgba(255, 255, 255, 0.76),
+    0 0 5px rgba(255, 255, 255, 0.52),
+    inset 0 0 2.5px rgba(255, 255, 255, 0.4) !important;
+  opacity: 0 !important;
+  transform: translate3d(0, 18px, 0) scale3d(0.982, 0.982, 1) !important;
+  backface-visibility: hidden !important;
+  transition:
+    opacity 0.82s cubic-bezier(0.22, 1, 0.36, 1) var(--qixian-frame-delay, 0s),
+    transform 0.82s cubic-bezier(0.22, 1, 0.36, 1) var(--qixian-frame-delay, 0s) !important;
+  will-change: opacity, transform !important;
+}
+.Qixian-lmg-widget.Qixian-is-visible .Qixian-lmg-frame {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1) !important;
+}
+
+.Qixian-lmg-picture {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  overflow: hidden !important;
+  background: #0a0a0c !important;
+  border: none !important;
+}
+.Qixian-lmg-picture img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  filter: grayscale(1) contrast(1.08) brightness(1.03) !important;
+  opacity: 0.97 !important;
+  transform: translateZ(0) !important;
+}
+
+/* ========== 4. 纤细微米级单画布边缘星尘层 ========== */
+.Qixian-lmg-dust-canvas {
+  position: absolute !important;
+  left: -14px !important;
+  top: -14px !important;
+  width: calc(100% + 28px) !important;
+  height: calc(100% + 28px) !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+  animation: Qixian-canvas-breathe 4.6s ease-in-out infinite alternate !important;
+  will-change: opacity !important;
+}
+
+/* 三张图片严格等距（上下垂直间距同为 3.15%） */
+.Qixian-lmg-frame--one {
+  left: 10.3% !important;
+  top: 7.8% !important;
+  --qixian-frame-delay: 0.08s !important;
+}
+.Qixian-lmg-frame--one img {
+  object-position: 50% 52% !important;
+}
+.Qixian-lmg-frame--two {
+  left: 39.6% !important;
+  top: 37.66% !important;
+  --qixian-frame-delay: 0.42s !important;
+}
+.Qixian-lmg-frame--two img {
+  object-position: 65% 48% !important;
+}
+.Qixian-lmg-frame--three {
+  left: 14.1% !important;
+  top: 67.52% !important;
+  --qixian-frame-delay: 0.76s !important;
+}
+.Qixian-lmg-frame--three img {
+  object-position: 50% 53% !important;
+}
+
+/* ========== 5. 专属中英文字体排版与轻量渐显 ========== */
+.Qixian-lmg-label {
+  position: absolute !important;
+  z-index: 6 !important;
+  display: block !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-family: "QixianVeteranTypewriter", "Courier New", serif !important;
+  font-size: clamp(13px, 1.45vw, 20px) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.19em !important;
+  line-height: 1 !important;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.35) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transform: translate3d(0, 8px, 0) !important;
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--qixian-text-delay, 0.3s),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--qixian-text-delay, 0.3s) !important;
+  will-change: opacity, transform !important;
+}
+.Qixian-lmg-label--star {
+  left: 69.5% !important;
+  top: 14.0% !important;
+  --qixian-text-delay: 0.32s !important;
+}
+.Qixian-lmg-label--moon {
+  left: 19.2% !important;
+  top: 40.9% !important;
+  --qixian-text-delay: 0.68s !important;
+}
+.Qixian-lmg-caption {
+  position: absolute !important;
+  z-index: 6 !important;
+  left: 68.2% !important;
+  top: 77.6% !important;
+  width: 31% !important;
+  color: rgba(246, 246, 246, 0.86) !important;
+  font-family: "QixianSourceHanSerifLight", "Noto Serif SC", "Songti SC", serif !important;
+  font-size: clamp(12px, 1.25vw, 17px) !important;
+  font-weight: 300 !important;
+  letter-spacing: 0.16em !important;
+  line-height: 1.9 !important;
+  text-shadow: 0 0 9px rgba(255, 255, 255, 0.3) !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transform: translate3d(0, 10px, 0) !important;
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.08s,
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.08s !important;
+  will-change: opacity, transform !important;
+}
+.Qixian-lmg-widget.Qixian-is-visible .Qixian-lmg-label,
+.Qixian-lmg-widget.Qixian-is-visible .Qixian-lmg-caption {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) !important;
+}
+
+/* ========== 6. 高帧率丝滑月相图层 ========== */
+.Qixian-lmg-moons {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 5 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+.Qixian-moon-reveal {
+  opacity: 0 !important;
+  transform: scale(0.45) !important;
+  transform-box: fill-box !important;
+  transform-origin: center center !important;
+  transition:
+    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--qixian-moon-delay, 0s),
+    transform 0.6s cubic-bezier(0.22, 1.08, 0.36, 1) var(--qixian-moon-delay, 0s) !important;
+  will-change: opacity, transform !important;
+}
+.Qixian-lmg-widget.Qixian-is-visible .Qixian-moon-reveal {
+  opacity: 1 !important;
+  transform: scale(1) !important;
+}
+
+.Qixian-moon-halo {
+  fill: url(#Qixian-moon-aura) !important;
+  pointer-events: none !important;
+}
+.Qixian-moon-earthshine {
+  fill: none !important;
+  stroke: rgba(255, 255, 255, 0.19) !important;
+  stroke-width: 0.8 !important;
+}
+.Qixian-moon-lit {
+  fill: url(#Qixian-moon-surface) !important;
+}
+.Qixian-moon-rim {
+  fill: none !important;
+  stroke: rgba(255, 255, 255, 0.9) !important;
+  stroke-width: 0.72 !important;
+  opacity: 0.82 !important;
+}
+.Qixian-moon-crater {
+  fill: rgba(175, 175, 180, 0.24) !important;
+}
+
+@keyframes Qixian-canvas-breathe {
+  0% { opacity: 0.84; }
+  100% { opacity: 1; }
+}
+@media (max-width: 600px) {
+  .Qixian-lmg-stage {
+    width: 100% !important;
+  }
+  .Qixian-lmg-label {
+    font-size: 12px !important;
+    letter-spacing: 0.13em !important;
+  }
+  .Qixian-lmg-caption {
+    font-size: 10.5px !important;
+    letter-spacing: 0.08em !important;
+    width: 31.5% !important;
+  }
+}

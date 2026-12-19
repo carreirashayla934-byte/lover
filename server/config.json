@@ -1,0 +1,8 @@
+{
+  "upstream": "",
+  "apiKey": "",
+  "models": ["default"],
+  "pushEnabled": false,
+  "vapidPublicKey": "",
+  "_说明": "upstream 填真实后端域名（如 https://your-host），未填时所有 /api/* 走本地 JSON 等价；apiKey 用于转发鉴权。"
+}
