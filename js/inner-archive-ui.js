@@ -1,8 +1,8 @@
 // js/inner-archive-ui.js
 // 「内心档案」弹层：沿用小手机现有 cs-fav-sheet / 圆角令牌风格的新 UI，
 // 不改任何已有界面，只在三点聊天设置里新增一行入口。
-import { el, icon, toast } from './ui.js?v=20261220054000';
-import * as store from './store.js?v=20261220054000';
+import { el, icon, toast } from './ui.js?v=20261220060000';
+import * as store from './store.js?v=20261220060000';
 
 const A = () => window.__pbInner;   // 延迟取，避免模块执行顺序早于 initInnerLogic
 
@@ -166,7 +166,7 @@ function paintChain(body) {
   // 预填当前状态（异步补，不挡面板渲染）
   (async () => {
     try {
-      const { getState } = await import('./character-state.js?v=20261220054000');
+      const { getState } = await import('./character-state.js?v=20261220060000');
       const st = await getState(state.roleId);
       if (!st) return;
       for (const k of ['affection', 'anxiety', 'possession', 'desire']) {

@@ -1,27 +1,27 @@
 // 消息 App：完整 Pocket · Chats & Echo 设计稿（果冻导航切 Chats/Echo 两视图）+ 聊天详情页。
 // 无四 tab 栏；数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
 // 数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
-import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261220054000';
-import * as store from '../store.js?v=20261220054000';
-import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261220054000';
+import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261220060000';
+import * as store from '../store.js?v=20261220060000';
+import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261220060000';
 // AI 回复按 Mio 逻辑：AI 在 JSON.messages 里自己决定分几条 → 一次性取全文 → 逐条入库/播放。
 // 所有气泡文本统一走 splitBubbleLines 规范化：一条气泡永远只有一行。
-import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261220054000';
+import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261220060000';
 
 // 全局唯一的规范化入口：任何来源的气泡文本都先拆成单行数组。
 // 幂等，可在每个渲染/入库边界重复调用，保证「时时刻刻」都是一条气泡一行。
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261220054000';
-import * as proactive from '../proactive.js?v=20261220054000';
-import * as characterState from '../character-state.js?v=20261220054000';
-import { buildRoundRule, applyTimeRules } from '../state-round.js?v=20261220054000';
-import { glyphForIcon } from '../app-icons.js?v=20261220054000';
-import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261220054000';
-import * as chatPrefs from '../chat-prefs.js?v=20261220054000';
-import * as anxiety from '../anxiety.js?v=20261220054000';
-import * as msgPopup from '../msg-popup.js?v=20261220054000';
-import * as panels from '../feature-panels.js?v=20261220054000';
-import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261220054000';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261220060000';
+import * as proactive from '../proactive.js?v=20261220060000';
+import * as characterState from '../character-state.js?v=20261220060000';
+import { buildRoundRule, applyTimeRules } from '../state-round.js?v=20261220060000';
+import { glyphForIcon } from '../app-icons.js?v=20261220060000';
+import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261220060000';
+import * as chatPrefs from '../chat-prefs.js?v=20261220060000';
+import * as anxiety from '../anxiety.js?v=20261220060000';
+import * as msgPopup from '../msg-popup.js?v=20261220060000';
+import * as panels from '../feature-panels.js?v=20261220060000';
+import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261220060000';
 
 export const id = 'chat';
 export const name = '消息';
@@ -194,7 +194,7 @@ async function resolveMsgAvatar(me, personaId = '') {
   const own = me.avatar || '';
   if (!store.kvGet('msgAvatarUseMask', false)) return own;
   try {
-    const { resolveActiveMask } = await import('../mask-engine.js?v=20261220054000');
+    const { resolveActiveMask } = await import('../mask-engine.js?v=20261220060000');
     const p = personaId || (await store.getAll('personas')).find(x => x.active)?.id || '';
     const mask = await resolveActiveMask(p);
     const src = mask?.avatar || '';
@@ -1330,6 +1330,7 @@ export function render(root, ctx) {
       <div class="status"><span class="sub" id="pc-subtitle">POCKET COMPANION OS</span></div>
 
       <div class="view on" id="pc-view-chats">
+        <div id="pc-fr" class="pc-fr"></div>
         <div class="menu" id="pc-menu" role="menu">
           <button data-act="read">Mark all as read</button>
           <button data-act="clear">Clear search</button>
@@ -1533,7 +1534,7 @@ export function render(root, ctx) {
       $('pc-count').textContent = `${list.length} CHAT${list.length === 1 ? '' : 'S'} · ${un} UNREAD`;
       $('pc-dock-sub').textContent = `${un ? un + ' unread' : 'all read'} · ${pcNow()}`;
       $('pc-clear').classList.toggle('on', !!S.query);
-      updateTabs(); renderStack(); renderStatus(); renderStrip();
+      updateTabs(); renderStack(); renderStatus(); renderStrip(); renderFR().catch(() => {});
     }
 
     // ===== Echo 视图（真实 moments 数据）=====
@@ -1547,7 +1548,18 @@ export function render(root, ctx) {
     const mediaSVG = (kind) => kind === 'wave'
       ? `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f0f0f3"/><g stroke="#cfcfd5" stroke-width="1.4" fill="none"><path d="M24 96c30-44 60-44 90 0s60 44 90 0 60-44 90 0 60 44 66 0"/><path d="M24 116c30-30 60-30 90 0s60 30 90 0 60-30 90 0 60 30 66 0"/></g><circle cx="180" cy="96" r="26" fill="#1f1f23"/><circle cx="180" cy="96" r="8" fill="#f0f0f3"/></svg>`
       : `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f1f1f4"/><circle cx="272" cy="54" r="34" fill="#e2e2e6"/><circle cx="286" cy="46" r="28" fill="#f1f1f4"/><path d="M0 142c70-16 128-18 196-4 54 10 102 8 164-8v50H0z" fill="#e6e6ea"/><path d="M0 154c82-10 154-8 232 2 46 6 86 4 128-4v28H0z" fill="#dcdce1"/><line x1="48" y1="32" x2="48" y2="86" stroke="#c8c8ce" stroke-width="1.5"/><circle cx="48" cy="90" r="2.5" fill="#232326"/></svg>`;
-    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261220054000');
+    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261220060000');
+    // 好友申请：被删的角色发来的验证消息，通过就把 TA 的对话加回来
+    async function renderFR() {
+      const box = $('pc-fr'); if (!box) return;
+      const F = await import('../system/friend-request.js?v=20261220060000');
+      const pend = (await F.listRequests()).filter(r => r.status === 'pending');
+      const pm = Object.fromEntries(((await store.getAll('personas')) || []).map(x => [x.id, x]));
+      box.innerHTML = pend.map(r => { const per = pm[r.characterId] || {}; return `<div class="pc-fr__card">
+        ${avHtml(per.avatar || '', per.name || r.name || '?', 'g3')}
+        <div class="pc-fr__t"><b>${escapeHtml(per.name || r.name || 'TA')} 申请添加你为好友</b><small>${escapeHtml(r.text || '')}</small></div>
+        <button class="pc-fr__no" data-fr="no" data-id="${escapeHtml(r.id)}">拒绝</button><button class="pc-fr__ok" data-fr="ok" data-id="${escapeHtml(r.id)}" data-pid="${escapeHtml(r.characterId)}">通过</button></div>`; }).join('');
+    }
     async function renderEcho() {
       const feed = $('pc-echo-feed'); if (!feed) return;
       const openBox = feed.querySelector('.echo-comment-input[style*="flex"]')?.closest('.echo-card')?.dataset.eid || '';
@@ -2209,6 +2221,7 @@ export function render(root, ctx) {
         if (S.tab === 'echo' && p.isConnected && !p.querySelector('.echo-comment-input input:focus')) renderEcho();
       }, sig));
       window.addEventListener('pc-open-echo', () => { if (p.isConnected) switchMainTab('echo'); }, sig);
+      window.addEventListener('yyk-friend-request', () => { if (p.isConnected) renderFR().catch(() => {}); }, sig);
       // 弹卡片开着时 Escape 只收卡片，不冒泡到全局「返回桌面」
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || !$('pcg-pop')?.classList.contains('on')) return;
@@ -2289,6 +2302,13 @@ export function render(root, ctx) {
           else if (a === 'pick') { pcgGid = pcg.dataset.id; $('pcg-out').hidden = true; await openGroupRoom(pcgGid); }
           return;
         }
+        const frb = e.target.closest('[data-fr]');
+        if (frb) {
+          const F = await import('../system/friend-request.js?v=20261220060000');
+          if (frb.dataset.fr === 'ok') { await F.handleAcceptFriendRequest(frb.dataset.pid); chats = sortChats(await store.getAll('chats')); pcToast('已通过'); }
+          else { await F.rejectFriendRequest(frb.dataset.id); pcToast('已拒绝'); }
+          renderChats(); return;
+        }
         // Echo 动作
         const ea = e.target.closest('[data-echo]');
         if (ea) {
@@ -2340,7 +2360,9 @@ export function render(root, ctx) {
           if (a === 'mute') { S2.muted[c.id] = !S2.muted[c.id]; savePc(); renderChats(); pcToast(S2.muted[c.id] ? '已静音' : '已取消静音'); }
           if (a === 'delete') {
             const ok = await ctx.confirm('删除对话？', `「${c.title}」的消息会一并删除。`, { okText: '删除', danger: true });
-            if (ok) { for (const m of allMsgs.filter(m => m.chatId === c.id)) await store.del('messages', m.id); await store.del('chats', c.id); chats = chats.filter(x => x.id !== c.id); renderChats(); pcToast('已删除 ' + c.title); }
+            if (ok) { for (const m of allMsgs.filter(m => m.chatId === c.id)) await store.del('messages', m.id); await store.del('chats', c.id); chats = chats.filter(x => x.id !== c.id); renderChats(); pcToast('已删除 ' + c.title);
+              // 被删的那个人过一会儿会发来好友申请（按 TA 的人设写验证消息）
+              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261220060000').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
           }
           return;
         }
@@ -2817,7 +2839,7 @@ export function render(root, ctx) {
         // 世界书分段注入：扫描最新消息 + 最近 6 条聊天记录，按角色过滤绑定
         let world = null;
         try {
-          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261220054000');
+          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261220060000');
           const recentTexts = history.slice(-7, -1).map(m => String(m.content || ''));
           const seg = await buildWorldSegments({ text: userTypedText, recentTexts, personaId: pidOfActive });
           if (seg.before || seg.after) world = seg;
@@ -2969,7 +2991,7 @@ export function render(root, ctx) {
         // 贯通：本周日程 + TA 最近的日记 + 最近的朋友圈，让聊天里的 TA 记得这些事
         try {
           const linked = [];
-          const C = await import('../system/calendar-system.js?v=20261220054000');
+          const C = await import('../system/calendar-system.js?v=20261220060000');
           const sched = await C.formatCalendarScheduleForPrompt(undefined, pidOfActive);
           if (sched) linked.push(sched);
           const diaries = ((await store.getAll('diaryEntries')) || []).filter(d => d.characterId === pidOfActive)
@@ -2983,7 +3005,7 @@ export function render(root, ctx) {
         // 用户面具注入（user 侧，告诉 AI「我是谁」）——按顺序：system 已就位，面具插在聊天记录前
         let maskCtx = '';
         try {
-          const { buildMaskContext } = await import('../mask-engine.js?v=20261220054000');
+          const { buildMaskContext } = await import('../mask-engine.js?v=20261220060000');
           maskCtx = await buildMaskContext(pidOfActive);
         } catch (_) {}
         if (maskCtx) history.unshift({ role: 'user', content: maskCtx });
@@ -2994,7 +3016,7 @@ export function render(root, ctx) {
           if (CE) {
             const prepared = CE.prepareMessagesForApi(history, { visionLimit: 6 });
             const built = CE.buildChatPromptMessages({ system: world || '', history: prepared, opts: { visionLimit: 6 } });
-            const bi = await import('../chat-prefs.js?v=20261220054000');
+            const bi = await import('../chat-prefs.js?v=20261220060000');
             if (bi?.getChatPrefs?.()?.bilingual) history.unshift({ role: 'system', content: CE.buildChatBilingualInstruction() });
             window.pbSystem.lastRound = { ...(window.pbSystem.lastRound || {}),
               chatEngine: { prepared: prepared.length, built: built.length, engine: 'chat-engine' } };
@@ -3038,7 +3060,7 @@ export function render(root, ctx) {
         maybeAutoSummarize(pidOfActive, userTypedText, cleaned);
         // 正则后处理：AI 回复后本地清洗（去标签/去思考链等，走用户设置页规则）
         try {
-          const { applyRegexes } = await import('../mask-engine.js?v=20261220054000');
+          const { applyRegexes } = await import('../mask-engine.js?v=20261220060000');
           cleaned = await applyRegexes(cleaned);
         } catch (_) {}
         // 正则分派：[2]AI输出 环节单独再跑一遍，剧情模式下 [状态栏]/[内心] 原样保留
@@ -3643,7 +3665,7 @@ export function render(root, ctx) {
       const human = p ? soloPersonaText(p) : '';
       ok('人设正文进 system', human && sys.includes(String(p.description || '').slice(0, 8)) ? '命中描述' : (human ? '未命中描述' : '（无人设正文）'), true);
       let maskCtx = '';
-      try { const M = await import('../mask-engine.js?v=20261220054000'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
+      try { const M = await import('../mask-engine.js?v=20261220060000'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
       ok('用户面具注入', maskCtx ? maskCtx.length + ' 字' : '（空）', true);
       const snap = window.__pbInner?.buildStatePrompt?.(pid) || window.pbSystem?.chain?.buildStatePrompt?.(pid) || '';
       ok('状态链快照', snap ? snap.length + ' 字' : '（空）', true);
@@ -4212,8 +4234,18 @@ export function render(root, ctx) {
         <label class="field"><span class="field__label">备注（可选）</span>
           <input class="input" id="xf-note" placeholder="例如：今天的奶茶" /></label>
       </div>
+      <div class="xf-wallet"><span>零钱</span><b id="xf-bal">—</b><button data-act="topup">充值</button></div>
       <div class="modal-row"><button class="btn-cancel" data-act="cancel">取消</button><button class="modal-ok" data-act="ok">转账</button></div>`;
     mask.append(sheet); p.append(mask);
+    // 钱包贯通：转账从零钱扣，流水进 walletTransactions
+    let W = null;
+    const showBal = () => { if (W) sheet.querySelector('#xf-bal').textContent = W.formatWalletAmount(W.getWalletBalance(W.loadWalletState()), 'CNY'); };
+    import('../system/wallet.js?v=20261220060000').then(m => { W = m; showBal(); }).catch(() => {});
+    sheet.querySelector('[data-act="topup"]').addEventListener('click', async () => {
+      const v = parseFloat(prompt('充值金额（¥）', '200') || '');
+      if (!W || !isFinite(v) || v <= 0) return;
+      await W.creditWalletBalance(v, '零钱充值', '', '余额'); showBal(); toast(`已充值 ¥${v.toFixed(2)}`);
+    });
     const close = () => mask.remove();
     mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
     sheet.querySelector('[data-act="cancel"]').addEventListener('click', close);
@@ -4221,8 +4253,9 @@ export function render(root, ctx) {
       const amt = parseFloat(sheet.querySelector('#xf-amt').value);
       const note = sheet.querySelector('#xf-note').value.trim();
       if (!isFinite(amt) || amt <= 0) { toast('请输入有效金额'); return; }
+      if (W) { const r = await W.payWithWalletBalance({ amount: amt, title: `转账给 ${chat.title || 'TA'}`, detail: note }); if (!r.ok) { toast(r.error === '余额不足' ? '零钱不足，先充值' : r.error); return; } }
       close();
-      const rec = { id: store.uid(), chatId, role: 'user', content: '[转账]', type: 'transfer',
+      const rec = { id: store.uid(), chatId, role: 'user', content: `[转账 ¥${amt.toFixed(2)}${note ? ' 备注：' + note : ''}]`, type: 'transfer',
         extra: { amount: amt, note }, createdAt: Date.now() };
       await store.put('messages', rec);
       const wrap = chatPage.querySelector('#chatWrap');
@@ -4321,7 +4354,7 @@ export function render(root, ctx) {
     const shell = p.closest('.app-shell');
     if (shell) shell.classList.add('is-masking');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261220054000');
+      const { render: renderMasks } = await import('./masks.js?v=20261220060000');
       await renderMasks(p, ctx, () => renderProfile());
     } catch (e) {
       if (shell) shell.classList.remove('is-masking');
@@ -4359,7 +4392,7 @@ export function render(root, ctx) {
     // 当前用户面具（点击进面具管理页）
     let mask = null;
     try {
-      const { resolveActiveMask } = await import('../mask-engine.js?v=20261220054000');
+      const { resolveActiveMask } = await import('../mask-engine.js?v=20261220060000');
       const activeP = (await store.getAll('personas')).find(p => p.active);
       mask = await resolveActiveMask(activeP?.id || '');
     } catch (_) {}
@@ -4558,7 +4591,7 @@ export function render(root, ctx) {
   let autoSummarizing = false;
   async function maybeAutoSummarize(pid, userText, aiText) {
     try {
-      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261220054000');
+      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261220060000');
       const cfg = await getMemConfig();
       if (!cfg.memAuto) return;
       const n = (store.kvGet('memTurnCount', 0) || 0) + 1;
@@ -4621,7 +4654,7 @@ export function render(root, ctx) {
     const maskRow = shell.querySelector('.profile-row[data-act="mask"]');
     if (maskRow) {
       try {
-        const { resolveActiveMask } = await import('../mask-engine.js?v=20261220054000');
+        const { resolveActiveMask } = await import('../mask-engine.js?v=20261220060000');
         const activeP = (await store.getAll('personas')).find(x => x.active);
         const mask = await resolveActiveMask(activeP?.id || '');
         const n = maskRow.querySelector('.val');
