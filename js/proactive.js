@@ -3,10 +3,10 @@
 // 配置存 IndexedDB（store.kv 的 proactiveConfigs 表，每个角色独立一份）。
 // 与「焦虑连发」互斥：触发前与播放前都检查焦虑连发是否正在运行（本工程暂无该模块，
 // 预留 anxiety-state 事件 / kv.anxietyRunningUntil 接口，不实现焦虑连发本身）。
-import * as store from './store.js?v=20261220052000';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261220052000';
-import { anxietyBoost } from './character-state.js?v=20261220052000';
-import { splitBubbleLines } from './bubble-reply.js?v=20261220052000';
+import * as store from './store.js?v=20261220054000';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261220054000';
+import { anxietyBoost } from './character-state.js?v=20261220054000';
+import { splitBubbleLines } from './bubble-reply.js?v=20261220054000';
 
 const CHECK_MS = 60 * 1000;          // 每分钟检查一次
 const CFG_KEY = 'proactiveConfigs';  // { [roleId]: config }
@@ -170,8 +170,9 @@ async function generate(chat, persona, minutes, cfg) {
   // 最近 30 条聊天记录作为上下文
   const history = all.slice(-30).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '') }));
   const name = persona?.name || chat.title || '对方';
-  const desc = [persona?.description, persona?.persona, persona?.prompt, persona?.bg]
-    .filter(Boolean).join('\n').slice(0, 1200);
+  let desc = '';
+  try { const { buildPersonaBlock } = await import('./apps/persona.js?v=20261220054000'); desc = buildPersonaBlock(persona).slice(0, 3000); } catch (_) {}
+  if (!desc) desc = [persona?.description, persona?.persona, persona?.prompt, persona?.bg].filter(Boolean).join('\n').slice(0, 1200);
   const system = `你是「${name}」，正在一部小手机里和用户私聊。${desc ? '\n角色人设：\n' + desc : ''}\n只输出会发出的消息本身，不要解释、不要引号、不要前缀。可以用 /// 分隔 2-3 条连续短消息。`;
   const prompt = proactivePrompt(name, minutes, persona, cfg.consecutiveUnanswered || 0);
   let raw = '';

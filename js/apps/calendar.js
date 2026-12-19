@@ -1,7 +1,7 @@
 // 日历 App —— 对方「日历」：月视图，聚合纪念日/提醒/手记/通话/摘要。
-import { el, icon } from '../ui.js?v=20261220052000';
-import * as store from '../store.js?v=20261220052000';
-import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast } from './sys-common.js?v=20261220052000';
+import { el, icon } from '../ui.js?v=20261220054000';
+import * as store from '../store.js?v=20261220054000';
+import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast, pickRole, roster } from './sys-common.js?v=20261220054000';
 
 export const id = 'calendar';
 export const name = '日历';
@@ -14,13 +14,19 @@ export async function render(root, ctx) {
   const cur = new Date(); let y = cur.getFullYear(), m = cur.getMonth(), sel = dayKey(Date.now());
   addBtn(root, 'plus', '加个日子', () => addEvent());
   const gen = addBtn(root, 'sparkle', '生成 TA 本周日程', async () => {
-    const ps = (await store.getAll('personas')) || []; const p = ps.find(x => x.active);
-    if (!p) { toast('先在人设卡激活一个角色'); return; }
-    gen.disabled = true; toast('正在安排 TA 这周的日程…');
+    const pick = await pickRole('给谁排这周的日程？', root);
+    if (!pick) { if (!(await roster()).length) toast('先在 Chats 里加个联系人'); return; }
+    const targets = pick === 'all' ? await roster() : [pick];
+    gen.disabled = true; toast('正在安排这周的日程…');
     try {
-      const C = await import('../system/calendar-system.js?v=20261220052000');
-      const r = await C.generateWeeklyCalendarSchedule(C.getWeekStartIso(), { characterName: p.name || '角色' });
-      toast(r.ai ? `排好了 ${r.items.length} 项` : '没连上 API，只放了一条示例');
+      const C = await import('../system/calendar-system.js?v=20261220054000');
+      let n = 0, noApi = false;
+      for (const p of targets) {
+        const r = await C.generateWeeklyCalendarSchedule(C.getWeekStartIso(), { characterName: p.name || '角色', characterId: p.id });
+        if (r.skipped === 'no-api') { noApi = true; break; }
+        n += r.items.length;
+      }
+      toast(noApi ? '先在设置里连上 API' : `排好了 ${n} 项`);
     } catch (_) { toast('生成失败'); }
     gen.disabled = false; paint();
   });
@@ -36,10 +42,11 @@ export async function render(root, ctx) {
     for (const c of (await store.getAll('callSessions')) || []) push(c.createdAt, '通话 ' + Math.round((c.duration || 0) / 60) + ' 分', '通话');
     for (const d of (await store.getAll('memoryDigests')) || []) push(d.createdAt, '记忆摘要', '摘要');
     for (const e of await events()) push(e.date, e.text, '纪念日');
-    // TA 的周日程（calendarItems，聊天里也会注入「本周日程」）
+    // 每个角色的周日程（calendarItems，聊天里按角色注入「本周日程」）
+    const pmap = Object.fromEntries(((await store.getAll('personas')) || []).map(p => [p.id, p]));
     for (const it of (await store.getAll('calendarItems')) || []) {
       if (!it.date) continue;
-      const k = it.date; (out[k] ||= []).push({ label: `${it.start || ''}${it.end ? '–' + it.end : ''} ${it.emoji || ''}${it.title || ''}`.trim(), kind: it.owner === '我' ? '我们' : 'TA 日程', t: it.start || '' });
+      const k = it.date; (out[k] ||= []).push({ label: `${it.start || ''}${it.end ? '–' + it.end : ''} ${it.emoji || ''}${it.title || ''}`.trim(), kind: it.owner === '我' ? ('和' + (pmap[it.characterId]?.name || 'TA')) : ((pmap[it.characterId]?.name || it.owner || 'TA') + ' 的日程'), t: it.start || '' });
     }
     Object.values(out).forEach(a => a.sort((x, y) => (x.t || '99').localeCompare(y.t || '99')));
     return out;

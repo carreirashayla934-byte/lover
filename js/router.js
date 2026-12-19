@@ -1,6 +1,6 @@
 // 轻量视图路由：打开 / 关闭 App，返回桌面，管理窗口栈。
-import { getApp } from './registry.js?v=20261220052000';
-import { $ } from './ui.js?v=20261220052000';
+import { getApp } from './registry.js?v=20261220054000';
+import { $ } from './ui.js?v=20261220054000';
 
 const windows = () => $('#windows');
 const desktop = () => $('#desktop');

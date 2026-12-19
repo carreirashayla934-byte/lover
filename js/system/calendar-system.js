@@ -1,6 +1,6 @@
 // js/system/calendar-system.js —— 对方 calendar-engine / storage / utils 口径
 // 周计划：AI 生成一周日程（标记块 → 解析 → 归一），保留手动编辑；时间轴视图默认 8:00–24:00。
-import { uid, now, put, all, del, byIndex, cleanText, emit } from './base.js?v=20261220052000';
+import { uid, now, put, all, del, byIndex, cleanText, emit } from './base.js?v=20261220054000';
 export const CALENDAR_HOUR_START = 8, CALENDAR_HOUR_END = 24;
 export const CALENDAR_COLOR_KEYS = ['blue','green','orange','pink','purple','gray'];
 export const CALENDAR_DAYS_PER_PAGE_OPTIONS = [3, 5, 7];
@@ -31,11 +31,12 @@ export function normalizeGeneratedScheduleItems(raw) {
     owner: x.owner || '角色', generated: true, createdAt: now(),
   })).filter(x => x.start && x.end && isCalendarTimeRangeAllowed(x.start, x.end));
 }
-export async function replaceCalendarWeekItems(weekStart, items) {
+export async function replaceCalendarWeekItems(weekStart, items, characterId = '') {
   const old = (await byIndex('calendarItems', 'weekStart', weekStart)) || [];
-  for (const o of old) if (o.generated) await del('calendarItems', o.id);
+  // 多 AI：只替换这个角色自己的生成日程，不动别人的
+  for (const o of old) if (o.generated && (o.characterId || '') === (characterId || '')) await del('calendarItems', o.id);
   for (const i of items) await put('calendarItems', i);
-  emit('yyk-calendar-changed', { weekStart, count: items.length });
+  emit('yyk-calendar-changed', { weekStart, count: items.length, characterId, owner: items[0]?.owner || '' });
   return items;
 }
 export async function upsertCalendarScheduleItem(item) {
@@ -49,26 +50,34 @@ export async function loadCalendarWeekPlan(weekStart) {
 export function formatCalendarScheduleItemForPrompt(i) {
   return `${i.date} ${i.start}-${i.end} ${i.emoji || ''}${i.title}（${i.owner || '角色'}）`;
 }
-export async function formatCalendarScheduleForPrompt(weekStart = getWeekStartIso()) {
-  const rows = await loadCalendarWeekPlan(weekStart);
+export async function formatCalendarScheduleForPrompt(weekStart = getWeekStartIso(), characterId = '') {
+  let rows = await loadCalendarWeekPlan(weekStart);
+  if (characterId) rows = rows.filter(r => !r.characterId || r.characterId === characterId);
   return rows.length ? `【本周日程】\n` + rows.map(formatCalendarScheduleItemForPrompt).join('\n') : '';
 }
-export async function generateWeeklyCalendarSchedule(weekStart = getWeekStartIso(), { characterName = '角色' } = {}) {
+export async function generateWeeklyCalendarSchedule(weekStart = getWeekStartIso(), { characterName = '角色', characterId = '' } = {}) {
   const dates = getWeekDates(weekStart);
   const system = [
     '【周日程生成】为角色生成一周可执行的日程。只输出严格 JSON 数组，每项含 date/start/end/title/emoji/color/owner。',
     'date 必须是 YYYY-MM-DD，时间在 08:00–24:00 之间且 end>start，title 简体中文不超过 20 字；不要把日程写成叙事。',
-    `可用日期：${dates.join('、')}；角色：${characterName}；owner 填「${characterName}」或「我」。`,
+    `可用日期：${dates.join('、')}；角色：${characterName}；owner 填「${characterName}」（自己的事）或「我」（和她一起的约定）。`,
+    '日程要符合下面这个人的职业、作息和性格。',
   ].join('\n');
+  let personaText = '';
+  try {
+    const store = await import('../store.js?v=20261220054000');
+    const p = characterId ? await store.get('personas', characterId) : null;
+    if (p) { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261220054000'); personaText = buildPersonaBlock(p); characterName = p.name || characterName; }
+  } catch (_) {}
   let raw = '';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220052000');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220054000');
     const cfg = await getConfig();
-    if (chatReady(cfg)) raw = await completeChat([{ role: 'user', content: '生成本周日程' }], { temperature: .8, maxTokens: 1200, system });
+    if (chatReady(cfg)) raw = await completeChat([{ role: 'user', content: '生成本周日程' }], { temperature: .8, maxTokens: 1200, system: [personaText, system].filter(Boolean).join('\n\n') });
   } catch (_) {}
   let items = normalizeGeneratedScheduleItems(raw);
-  if (!items.length) items = [{ date: dates[0], start: '09:00', end: '10:30', title: '安静地待一会儿', emoji: '☕', color: 'blue', owner: characterName, generated: true, id: uid('cal'), weekStart, createdAt: now() }];
-  items = items.map(x => ({ ...x, weekStart }));
-  await replaceCalendarWeekItems(weekStart, items);
+  if (!items.length) return { items: [], ai: false, skipped: raw ? 'parse' : 'no-api' };   // 不写占位日程
+  items = items.map(x => ({ ...x, weekStart, characterId, owner: x.owner === '我' ? '我' : characterName }));
+  await replaceCalendarWeekItems(weekStart, items, characterId);
   return { items, ai: !!raw };
 }

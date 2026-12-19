@@ -1,8 +1,8 @@
 // 手记 App —— 对方「手记」：日记体归档，支持用 API 自动总结一次对话。
-import { el, icon } from '../ui.js?v=20261220052000';
-import * as store from '../store.js?v=20261220052000';
-import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast } from './sys-common.js?v=20261220052000';
-import { runSummary } from '../auto-summary.js?v=20261220052000';
+import { el, icon } from '../ui.js?v=20261220054000';
+import * as store from '../store.js?v=20261220054000';
+import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast, pickRole, roster } from './sys-common.js?v=20261220054000';
+import { runSummary } from '../auto-summary.js?v=20261220054000';
 
 export const id = 'journal';
 export const name = '手记';
@@ -34,22 +34,28 @@ export async function render(root, ctx) {
   async function list() { return tab === 'role' ? roleList() : mineList(); }
 
   // TA 的日记：后台每 30 分钟按人设 + 最近聊天写一篇（diaryEntries），这里统一展示
+  let who = '';   // 筛选：'' = 所有角色
   async function roleList() {
-    const D = await import('../system/diary-entry.js?v=20261220052000');
-    const ps = (await store.getAll('personas')) || [];
-    const active = ps.find(p => p.active);
-    const pm = Object.fromEntries(ps.map(p => [p.id, p]));
-    const rows = await D.listDiaryEntries();
-    root.innerHTML = tabsHtml() + `<div class="jr-gen"><div><b>${esc(active?.name || '还没有激活角色')}</b><span>${active ? '每 30 分钟会按最近的聊天自己写一篇' : '去人设卡激活一个角色'}</span></div><button class="btn btn--primary" id="jr-now" ${active ? '' : 'disabled'}>让 TA 现在写</button></div>`;
+    const D = await import('../system/diary-entry.js?v=20261220054000');
+    const ppl = await roster();
+    const pm = Object.fromEntries(((await store.getAll('personas')) || []).map(p => [p.id, p]));
+    const rows = (await D.listDiaryEntries()).filter(r => !who || r.characterId === who);
+    const chips = ppl.length > 1 ? `<div class="jr-who"><button class="${who ? '' : 'on'}" data-who="">全部</button>${ppl.map(p => `<button class="${who === p.id ? 'on' : ''}" data-who="${esc(p.id)}">${esc(p.name || '未命名')}</button>`).join('')}</div>` : '';
+    root.innerHTML = tabsHtml() + `<div class="jr-gen"><div><b>${ppl.length ? (ppl.length > 1 ? ppl.length + ' 个人的日记本' : esc(ppl[0].name)) : '还没有角色'}</b><span>${ppl.length ? '每 30 分钟轮到最久没写的那个人' : '先在 Chats 里加个联系人'}</span></div><button class="btn btn--primary" id="jr-now" ${ppl.length ? '' : 'disabled'}>让 TA 现在写</button></div>` + chips;
     wireTabs();
+    root.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => { who = b.dataset.who; list(); }));
     root.querySelector('#jr-now')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget; btn.disabled = true; btn.textContent = '正在写…';
-      const r = await D.generateDiaryEntryForCharacter(active.id);
-      if (r?.skipped === 'no-api') toast('先在设置里连上 API');
-      else if (r?.skipped) toast('TA 正在写，稍等');
+      const btn = e.currentTarget;
+      const pick = who ? pm[who] : await pickRole('谁来写？', root);
+      if (!pick) return;
+      const targets = pick === 'all' ? ppl : [pick];
+      btn.disabled = true; btn.textContent = '正在写…';
+      let noApi = false;
+      for (const t of targets) { const r = await D.generateDiaryEntryForCharacter(t.id); if (r?.skipped === 'no-api') { noApi = true; break; } }
+      if (noApi) toast('先在设置里连上 API');
       list();
     });
-    if (!rows.length) { root.insertAdjacentHTML('beforeend', '<div class="sy-hint" style="margin-top:18px">TA 还没写过日记</div>'); return; }
+    if (!rows.length) { root.insertAdjacentHTML('beforeend', '<div class="sy-hint" style="margin-top:18px">还没有日记</div>'); return; }
     const groups = {};
     rows.forEach(n => (groups[dayKey(n.createdAt)] ||= []).push(n));
     for (const k of Object.keys(groups).sort().reverse()) {

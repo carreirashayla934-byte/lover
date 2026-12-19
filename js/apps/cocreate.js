@@ -1,6 +1,6 @@
 // 共同创作 —— 对照 float-yyk/components/cocreate/cocreate-app.tsx
-import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220052000';
-import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220052000';
+import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220054000';
+import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220054000';
 export const id = 'cocreate'; export const name = '共同创作'; export const iconName = 'edit';
 const AID = 'cocreate';
 const SEED = [{title:'雨夜开局',body:'我们一人一段，把这晚写完。',meta:'进行中'}];
@@ -30,7 +30,7 @@ export async function render(root, ctx){
   }
   async function generate(cur){
     const sys='【共同创作】用第一人称写一句 40 字内的短内容，不要旁白、不要解释系统。主题：'+cur.title;
-    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220052000');
+    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220054000');
       return (await generateForApp({system:sys,userText:cur.title,expect:'text'})).raw||''; }
     catch(_){ return '我把它记下来了。'; }
   }

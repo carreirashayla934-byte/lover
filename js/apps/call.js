@@ -1,6 +1,6 @@
 // 通话：拨号盘 + 通话记录（本地模拟，存 kv）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220052000';
-import * as store from '../store.js?v=20261220052000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220054000';
+import * as store from '../store.js?v=20261220054000';
 
 export const id = 'call';
 export const name = '通话';
@@ -17,6 +17,7 @@ export async function render(root, ctx) {
     <div class="card card--flush" style="padding:0">
       <div class="call-screen-num" id="call-num">输入号码</div>
     </div>
+    <div class="call-quick" id="call-quick"></div>
     <div class="call-pad" id="call-pad"></div>
     <div class="row" style="gap:10px;margin-top:18px">
       <button class="btn btn--primary" id="call-dial" style="flex:1">${icon('phone')} 拨打</button>
@@ -52,17 +53,23 @@ export async function render(root, ctx) {
     liveT.textContent = String(Math.floor(sec / 60)).padStart(2,'0') + ':' + String(sec % 60).padStart(2,'0');
     live.timer = setTimeout(tickT, 1000);
   };
+  // 多 AI：拨的号码 = 哪个角色的电话码，就是打给谁；通话中以 live.roleId 为准
+  const digits = (x) => String(x || '').replace(/\D/g, '');
+  const roleByNum = async (n) => {
+    try { const ps = (await store.getAll('personas')) || []; return ps.find(p => p.phoneCode && digits(p.phoneCode) === digits(n)) || null; } catch (_) { return null; }
+  };
   const activeRole = async () => {
+    if (live?.roleId) return live.roleId;
     try { const ps = (await store.getAll('personas')) || []; return (ps.find(p => p.active) || ps[0])?.id || ''; } catch (_) { return ''; }
   };
   const hangUp = async () => {
     if (!live) return;
     clearTimeout(live.timer);
     const sec = Math.floor((Date.now() - live.at) / 1000);
-    const roleId = await activeRole();
+    const roleId = live.roleId || await activeRole();
     let values = [], mono = '';
     try {
-      const CS = await import('../character-state.js?v=20261220052000');
+      const CS = await import('../character-state.js?v=20261220054000');
       const st = await CS.getState(roleId);
       if (st) {
         values = [['好感度','affection'],['焦虑值','anxiety'],['占有欲','possession'],['性欲值','desire']]
@@ -78,7 +85,7 @@ export async function render(root, ctx) {
     } catch (_) {}
     // v12：按 yyk 源码的通话屏，挂断落 callSessions 并折一句 [内心] 进心声流
     try {
-      const CS = await import('../system/call-screens.js?v=20261220052000');
+      const CS = await import('../system/call-screens.js?v=20261220054000');
       if (!CS.activeCall()) CS.startCall({ type: 'voice', roleId, initiator: 'user' });
       await CS.endCall({ innerMonologue: mono,
         stateText: values.map(v => v.name + ' ' + Math.round(v.value)).join(' · '), durationSec: sec });
@@ -89,6 +96,16 @@ export async function render(root, ctx) {
     renderLogs();
   };
   root.querySelector('#call-hang')?.addEventListener('click', hangUp);
+  // 联系人快拨：Chats 里每个角色一颗胶囊，点一下填入 TA 的电话码
+  (async () => {
+    try {
+      const { listRoster } = await import('../system/app-engine.js?v=20261220054000');
+      const ppl = (await listRoster()).filter(p => p.phoneCode);
+      const q = root.querySelector('#call-quick'); if (!q || !ppl.length) return;
+      q.innerHTML = ppl.map(p => `<button data-num="${escapeHtml(digits(p.phoneCode))}">${icon('user')}<span>${escapeHtml(p.name || '')}</span></button>`).join('');
+      q.querySelectorAll('[data-num]').forEach(b => b.addEventListener('click', () => { num = b.dataset.num; updateNum(); }));
+    } catch (_) {}
+  })();
   root.querySelector('#call-dial').addEventListener('click', async () => {
     if (!num) { toast('请先输入号码'); return; }
     if (live) { toast('已在通话中'); return; }
@@ -96,10 +113,11 @@ export async function render(root, ctx) {
     if (logs.length > 20) logs.length = 20;
     await store.kvSet('callLogs', logs);
     window.pbAppThought?.('call', `拨了 ${num}`, '', { num });
-    try { const CS = await import('../system/call-screens.js?v=20261220052000');
-      CS.startCall({ type: 'voice', roleId: await activeRole(), initiator: 'user' }); } catch (_) {}
-    live = { num, at: Date.now(), timer: null };
-    liveNum.textContent = num; liveBox.style.display = ''; liveT.textContent = '00:00'; tickT();
+    const callee = await roleByNum(num);
+    try { const CS = await import('../system/call-screens.js?v=20261220054000');
+      CS.startCall({ type: 'voice', roleId: callee?.id || await activeRole(), initiator: 'user' }); } catch (_) {}
+    live = { num, at: Date.now(), timer: null, roleId: callee?.id || '' };
+    liveNum.textContent = callee ? `${callee.name} · ${num}` : num; liveBox.style.display = ''; liveT.textContent = '00:00'; tickT();
     toast(`正在呼叫 ${num}`);
     num = ''; updateNum(); renderLogs();
   });

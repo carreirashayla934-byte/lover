@@ -1,8 +1,8 @@
 // 手记条目定时生成（对照 diary-entry-engine / timer-service / generating-tracker / diary-entry-utils）
-import { uid, now, kvGet, kvSet, put, all, cleanText, emit } from './base.js?v=20261220052000';
+import { uid, now, kvGet, kvSet, put, all, cleanText, emit } from './base.js?v=20261220054000';
 let timer=null, _generating=false;
 async function recentMsgs(characterId) {
-  try { const store = await import('../store.js?v=20261220052000');
+  try { const store = await import('../store.js?v=20261220054000');
     const chats = ((await store.getAll('chats'))||[]).filter(c=>c.personaId===characterId).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
     if (!chats[0]) return [];
     const ms = (await store.getByIndex('messages','chatId',chats[0].id))||[];
@@ -12,7 +12,7 @@ async function recentMsgs(characterId) {
 export const DIARY_ENTRY_TYPES = ['随手记','今天','关于她','夜里'];
 export const isGenerating = () => _generating;
 export function previewDiaryEntryPromptPayload(characterId, msgs=[]) {
-  return { characterId, system:'【手记】用你（上面人设里的角色）的第一人称写一条 120 字内的私人日记，写今天和她之间的事与自己的感受；不写旁白、不写数值、不要标题。',
+  return { characterId, system:'【手记】用你（上面人设里的角色）的第一人称写一条 120 字内的私人日记，写今天自己的事、和她之间的事与自己的感受；不写旁白、不写数值、不要标题。',
     userText:(msgs||[]).slice(-8).map(m=>m.content||'').join('\n').slice(-600), expect:'text', len: 0 };
 }
 /** generateDiaryEntryForCharacter：真发 API；失败静默本地降级，不阻塞。 */
@@ -22,8 +22,8 @@ export async function generateDiaryEntryForCharacter(characterId, { title='', ms
   let text='';
   if (!msgs) msgs = await recentMsgs(characterId);
   const payload = previewDiaryEntryPromptPayload(characterId, msgs);
-  try { const { generateForApp } = await import('./app-engine.js?v=20261220052000');
-    text = cleanText((await generateForApp({ system:payload.system, userText:payload.userText||'写一条', expect:'text' })).raw||''); }
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220054000');
+    text = cleanText((await generateForApp({ roleId: characterId, system:payload.system, userText:payload.userText||'写一条', expect:'text' })).raw||''); }
   catch (_) {}
   // 没连上 API 时不写占位日记（定时器每半小时跑，占位会刷屏）
   if (!text) { _generating=false; emit('yyk-diary-generating', { characterId, on:false }); return { skipped:'no-api' }; }
@@ -37,8 +37,14 @@ export async function generateDiaryEntryForCharacter(characterId, { title='', ms
 }
 export function startDiaryTimer(intervalMs=30*60000) {
   stopDiaryTimer();
-  timer=setInterval(async()=>{ try { const ps=(await all('personas'))||[]; const p=ps.find(x=>x.active)||ps[0];
-    if (p) await generateDiaryEntryForCharacter(p.id, { auto:true }); } catch(_){} }, intervalMs);
+  // 多 AI：每次轮到「最久没写日记」的那个角色
+  timer=setInterval(async()=>{ try {
+    const { listRoster } = await import('./app-engine.js?v=20261220054000');
+    const ppl = await listRoster(); if (!ppl.length) return;
+    const rows = (await all('diaryEntries'))||[];
+    const last = (id) => Math.max(0, ...rows.filter(r=>r.characterId===id).map(r=>r.createdAt||0));
+    const p = ppl.slice().sort((a,b)=>last(a.id)-last(b.id))[0];
+    await generateDiaryEntryForCharacter(p.id, { auto:true }); } catch(_){} }, intervalMs);
   emit('yyk-diary-timer', { started:true, intervalMs }); return timer;
 }
 export function stopDiaryTimer(){ if(timer)clearInterval(timer); timer=null; return true; }

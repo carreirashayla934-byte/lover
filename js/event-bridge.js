@@ -1,7 +1,8 @@
 // 事件贯通层：体系里各引擎派发的 yyk-* 事件（角色发朋友圈 / 评论 / 写日记 / 排日程 / 好友申请）
 // 原来没人监听。这里统一接住：弹玻璃横幅（复用 msg-popup 样式）+ 桌面图标角标，点横幅直达对应 App。
-import * as store from './store.js?v=20261220052000';
-import { icon, escapeHtml as esc } from './ui.js?v=20261220052000';
+import * as store from './store.js?v=20261220054000';
+import { icon, escapeHtml as esc } from './ui.js?v=20261220054000';
+import { closeApp } from './router.js?v=20261220054000';
 
 const BADGE_KEY = 'appBadges';
 const DURATION = 4200;
@@ -87,17 +88,61 @@ async function notify({ appId, title, text, roleId = '' }) {
   const timer = setTimeout(close, DURATION);
 }
 
-async function activeName() {
-  try { const ps = (await store.getAll('personas')) || []; return ps.find(p => p.active)?.name || 'TA'; } catch (_) { return 'TA'; }
+async function nameOf(id) {
+  try { if (id) { const p = await store.get('personas', id); if (p?.name) return p.name; } } catch (_) {}
+  return 'TA';
 }
 
 const HANDLERS = {
   'yyk-moment-post': (d) => (d.roleId || (d.author && d.author !== '我')) && notify({ appId: 'echo', title: `${d.author || 'TA'} 发了一条回声`, text: d.text || d.content || '', roleId: d.roleId }),
-  'yyk-moment-comment': (d) => notify({ appId: 'echo', title: d.likeOnly ? `${d.author || 'TA'} 赞了你的回声` : `${d.author || 'TA'} 评论了你`, text: d.text || '♥', roleId: d.roleId }),
-  'yyk-moment-reply': (d) => notify({ appId: 'echo', title: `${d.author || 'TA'} 回复了你`, text: d.text || '', roleId: d.roleId }),
-  'yyk-diary-entry': async (d) => notify({ appId: 'journal', title: `${await activeName()} 写了一篇日记`, text: d.content || '', roleId: d.characterId }),
-  'yyk-calendar-changed': async (d) => { if (d.count) notify({ appId: 'calendar', title: `${await activeName()} 排好了这周的日程`, text: `共 ${d.count} 项，去日历看看` }); },
+  'yyk-moment-comment': (d) => { if (d.likeOnly) { if (!isOnTop('echo')) bump('echo'); return; } notify({ appId: 'echo', title: d.toUser ? `${d.author || 'TA'} 评论了你` : `${d.author || 'TA'} 在回声里评论了`, text: d.text || '', roleId: d.roleId }); },
+  'yyk-moment-reply': (d) => notify({ appId: 'echo', title: d.toUser ? `${d.author || 'TA'} 回复了你` : `${d.author || 'TA'} 回了一句`, text: d.text || '', roleId: d.roleId }),
+  'yyk-diary-entry': async (d) => notify({ appId: 'journal', title: `${await nameOf(d.characterId)} 写了一篇日记`, text: d.content || '', roleId: d.characterId }),
+  'yyk-calendar-changed': async (d) => { if (d.count) notify({ appId: 'calendar', roleId: d.characterId, title: `${d.owner || await nameOf(d.characterId)} 排好了这周的日程`, text: `共 ${d.count} 项，去日历看看` }); },
 };
+
+// ===== 多 AI 对象切换：这些 App 都是「看某一个人」的，标题栏放一颗胶囊显示是谁，点了换人 =====
+const ROLE_APPS = new Set(['phoneinspect', 'presence', 'shop', 'reading', 'stickywall', 'drawing', 'gamehall', 'blackmarket',
+  'xiaohongshu', 'mixology', 'mapapp', 'interview', 'cocreate', 'storyapp', 'vnapp', 'resourcehub', 'realitybridge']);
+async function ensureRoleCtx() {
+  const cur = window.pbSystemCtx || {};
+  try {
+    const { listRoster } = await import('./system/app-engine.js?v=20261220054000');
+    const ppl = await listRoster();
+    if (cur.roleId && ppl.some(p => p.id === cur.roleId)) return cur;
+    const p = ppl.find(x => x.active) || ppl[0];
+    if (!p) return cur;
+    const chats = (await store.getAll('chats')) || [];
+    const c = chats.filter(x => x.personaId === p.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    window.pbSystemCtx = { ...cur, roleId: p.id, sessionId: c?.id || '', personaName: p.name || '' };
+  } catch (_) {}
+  return window.pbSystemCtx;
+}
+async function addRolePill(win) {
+  const id = win.dataset.app;
+  if (!ROLE_APPS.has(id) || win.querySelector('.role-pill')) return;
+  const ctx = await ensureRoleCtx();
+  const { listRoster } = await import('./system/app-engine.js?v=20261220054000');
+  const ppl = await listRoster();
+  if (!ppl.length) return;
+  const me = ppl.find(p => p.id === ctx.roleId) || ppl[0];
+  const bar = win.querySelector('.appbar'); if (!bar) return;
+  const pill = document.createElement('button');
+  pill.className = 'role-pill';
+  pill.innerHTML = `${icon('user')}<span>${esc(me.name || 'TA')}</span>${ppl.length > 1 ? '<i>⌄</i>' : ''}`;
+  bar.querySelector('.appbar__title')?.after(pill);
+  if (ppl.length < 2) return;
+  pill.addEventListener('click', async () => {
+    const { pickRole } = await import('./apps/sys-common.js?v=20261220054000');
+    const p = await pickRole('看谁的？', win);
+    if (!p || p === 'all') return;
+    const chats = (await store.getAll('chats')) || [];
+    const c = chats.filter(x => x.personaId === p.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    window.pbSystemCtx = { ...(window.pbSystemCtx || {}), roleId: p.id, sessionId: c?.id || '', personaName: p.name || '' };
+    closeApp(id);
+    setTimeout(() => openAppFn?.(id), 360);
+  });
+}
 
 export function initEventBridge(openApp) {
   if (typeof openApp === 'function') openAppFn = openApp;
@@ -109,11 +154,12 @@ export function initEventBridge(openApp) {
     let repaint = false;
     for (const m of muts) for (const n of m.addedNodes) {
       if (n.nodeType !== 1) continue;
-      if (n.matches?.('.window[data-app]')) clear(n.dataset.app);
+      if (n.matches?.('.window[data-app]')) { clear(n.dataset.app); addRolePill(n).catch(() => {}); }
       if (n.matches?.('.app-icon') || n.querySelector?.('.app-icon')) repaint = true;
     }
     if (repaint) paintBadges();
   });
   mo.observe(document.body, { childList: true, subtree: true });
   paintBadges();
+  ensureRoleCtx().catch(() => {});
 }

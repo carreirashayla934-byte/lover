@@ -1,9 +1,9 @@
 // 人设卡：TARGET ARCHIVES 档案板。当前激活的人设作为 system prompt 注入聊天。
 // 视觉：拍立得角色卡散落叠放 + 档案纸/胶带/便利贴；世界=persona.world 分组；深浅两套走令牌。
 // 编辑页：按「人设档案模板」6 大分区逐字段填写，支持「AI 提取」从外部原文归类填入（不改写）。
-import { uniquePhoneCode, formatPhoneCode } from '../phone-code.js?v=20261220052000';
-import { el, icon, toast, escapeHtml, confirmDialog } from '../ui.js?v=20261220052000';
-import * as store from '../store.js?v=20261220052000';
+import { uniquePhoneCode, formatPhoneCode } from '../phone-code.js?v=20261220054000';
+import { el, icon, toast, escapeHtml, confirmDialog } from '../ui.js?v=20261220054000';
+import * as store from '../store.js?v=20261220054000';
 
 export const id = 'persona';
 export const name = '人设卡';
@@ -80,28 +80,34 @@ function fieldsOf(item) {
   return f;
 }
 
+/** 任意一个角色的人设块（多 AI：每个角色用自己的人设说话） */
+export function buildPersonaBlock(p) {
+  if (!p) return '';
+  const f = p.fields || {};
+  const head = `【人设】${p.name || ''}\n${p.description || ''}`.trimEnd();
+  const lines = [];
+  FIELD_GROUPS.forEach(g => {
+    const items = [];
+    g.fields.forEach(fd => {
+      if (fd.k === 'cnName' || fd.k === 'summary') return; // 已在 head
+      const v = f[fd.k];
+      if (v) items.push(`${fd.label}：${v}`);
+    });
+    if (items.length) lines.push(`〔${g.title}〕\n${items.join('\n')}`);
+  });
+  return head + (lines.length ? '\n\n' + lines.join('\n\n') : '');
+}
+
+/** world.roleId 指定「这次是谁在说话」；没指定才退回人设卡里激活的那个。 */
 export async function buildSystemPrompt(cfgPrompt = '', world = null) {
   const personas = await store.getAll('personas');
-  const active = personas.find(p => p.active);
+  const roleId = world && world.roleId;
+  const active = (roleId && personas.find(p => p.id === roleId)) || personas.find(p => p.active);
   const parts = [];
   if (cfgPrompt) parts.push(cfgPrompt);
   // 世界书 · 角色设定前
   if (world && world.before) parts.push(world.before);
-  if (active) {
-    const f = active.fields || {};
-    const head = `【人设】${active.name || ''}\n${active.description || ''}`.trimEnd();
-    const lines = [];
-    FIELD_GROUPS.forEach(g => {
-      const items = [];
-      g.fields.forEach(fd => {
-        if (fd.k === 'cnName' || fd.k === 'summary') return; // 已在 head
-        const v = f[fd.k];
-        if (v) items.push(`${fd.label}：${v}`);
-      });
-      if (items.length) lines.push(`〔${g.title}〕\n${items.join('\n')}`);
-    });
-    parts.push(head + (lines.length ? '\n\n' + lines.join('\n\n') : ''));
-  }
+  if (active) parts.push(buildPersonaBlock(active));
   // 世界书 · 角色设定后
   if (world && world.after) parts.push(world.after);
   return parts.join('\n\n');
@@ -663,7 +669,7 @@ export async function render(root, ctx) {
       aiBtn.classList.add('is-busy');
       aiBtn.querySelector('span').textContent = '提取中…';
       try {
-        const { completeChat } = await import('../api.js?v=20261220052000');
+        const { completeChat } = await import('../api.js?v=20261220054000');
         const out = await completeChat([{ role: 'user', content: raw }], { system, temperature: 0.2, maxTokens: 4000 });
         const mm = out.match(/\{[\s\S]*\}/);
         if (!mm) throw new Error('AI 返回格式无法解析');

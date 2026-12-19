@@ -1,5 +1,5 @@
 // 好友申请引擎（对照 float-yyk/lib/friend-request-engine.ts + friend-request-storage.ts）
-import { uid, now, put, all, del, cleanText, kvGet, kvSet, emit } from './base.js?v=20261220052000';
+import { uid, now, put, all, del, cleanText, kvGet, kvSet, emit } from './base.js?v=20261220054000';
 export const PENDING_REPLY_PREFIX = 'pending_friend_reply_';
 const PREFIX = PENDING_REPLY_PREFIX;
 /** 删好友反应：角色发来一段碎碎念，落成待回复条目。 */

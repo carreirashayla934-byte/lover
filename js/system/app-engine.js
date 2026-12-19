@@ -1,8 +1,8 @@
 // js/system/app-engine.js —— 对方 llm-prompt-assembler 口径的统一 App 生成入口
 // 各 App 引擎（shopping/reading/diary-entry/checkphone/moments/dwelling/notewall/xiaohongshu）
 // 都走 assemblePromptPayload：清洗器 + 短期时间轴 + 核心/长期记忆 + 宏引擎 + 世界书 + 正则分派。
-import { cleanText } from './base.js?v=20261220052000';
-import { buildTimelineContext } from './timeline.js?v=20261220052000';
+import { cleanText } from './base.js?v=20261220054000';
+import { buildTimelineContext } from './timeline.js?v=20261220054000';
 export function assemblePromptPayload({ system = '', userText = '', chatId = '', timeline = '', coreMemory = '', longMemory = '', worldbook = '', macros = '', scopes = {} } = {}) {
   const parts = [];
   if (system) parts.push(system);
@@ -17,29 +17,42 @@ export async function buildAppPayload({ system = '', userText = '', chatId = '',
   const tl = await buildTimelineContext({ chatId, maxChars: 2600 });
   return assemblePromptPayload({ system, userText, chatId, timeline: tl.text, coreMemory, longMemory, worldbook, macros });
 }
-/** 当前激活角色 + 它的会话：所有 App 生成都以「这个人」的身份说话（贯通人设卡 / 记忆 / 时间轴）。 */
-export async function activeRoleContext() {
+/** 多 AI 名单：Chats 里有对话的角色（没有就退回全部人设卡角色）。 */
+export async function listRoster() {
   try {
-    const store = await import('../store.js?v=20261220052000');
+    const store = await import('../store.js?v=20261220054000');
     const ps = (await store.getAll('personas')) || [];
-    const p = ps.find(x => x.active) || null;
+    const chats = ((await store.getAll('chats')) || []).filter(c => !c.mock && c.personaId);
+    const ids = new Set(chats.map(c => c.personaId));
+    const inChats = ps.filter(p => ids.has(p.id));
+    return inChats.length ? inChats : ps;
+  } catch (_) { return []; }
+}
+/** 某个角色（默认激活的那个）+ 它自己的会话。 */
+export async function roleContext(roleId = '') {
+  try {
+    const store = await import('../store.js?v=20261220054000');
+    const ps = (await store.getAll('personas')) || [];
+    const p = (roleId && ps.find(x => x.id === roleId)) || ps.find(x => x.active) || null;
     const chats = (await store.getAll('chats')) || [];
     const chat = p ? (chats.filter(c => c.personaId === p.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null) : null;
     return { persona: p, chatId: chat?.id || '' };
   } catch (_) { return { persona: null, chatId: '' }; }
 }
-export async function generateForApp({ system = '', userText = '', chatId = '', expect = 'json', withPersona = true } = {}) {
+export const activeRoleContext = () => roleContext('');
+export async function generateForApp({ system = '', userText = '', chatId = '', expect = 'json', withPersona = true, roleId = '' } = {}) {
   let personaText = '', coreMemory = '';
   if (withPersona) {
-    const ctx = await activeRoleContext();
+    const ctx = await roleContext(roleId || window.pbSystemCtx?.roleId || '');
     if (!chatId) chatId = ctx.chatId;
-    try { const { buildSystemPrompt } = await import('../apps/persona.js?v=20261220052000'); personaText = await buildSystemPrompt(''); } catch (_) {}
+    try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261220054000'); personaText = buildPersonaBlock(ctx.persona); } catch (_) {}
     try { if (ctx.persona) coreMemory = (await window.pbSystem?.memory?.formatInjection?.(ctx.persona.id)) || ''; } catch (_) {}
+    if (ctx.persona) personaText += `\n\n你就是「${ctx.persona.name}」，下面所有内容都用你自己的第一人称、你的说话方式。`;
   }
   const payload = await buildAppPayload({ system: [personaText, system].filter(Boolean).join('\n\n'), userText, chatId, coreMemory });
   let raw = '';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220052000');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220054000');
     const cfg = await getConfig();
     if (chatReady(cfg)) raw = await completeChat([{ role: 'user', content: payload.userText || '（继续）' }],
       { temperature: .82, maxTokens: 1400, system: payload.system });

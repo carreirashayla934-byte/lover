@@ -1,6 +1,6 @@
 // 地图 —— 对照 float-yyk/components/map/map-app.tsx
-import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220052000';
-import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220052000';
+import { fmt, esc, sec, line, chip, toast } from './sys-common.js?v=20261220054000';
+import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261220054000';
 export const id = 'mapapp'; export const name = '地图'; export const iconName = 'home';
 const AID = 'mapapp';
 const SEED = [{title:'常去的那条街',body:'下雨天会绕远一点走。',meta:'地点'}];
@@ -30,7 +30,7 @@ export async function render(root, ctx){
   }
   async function generate(cur){
     const sys='【地图】用第一人称写一句 40 字内的短内容，不要旁白、不要解释系统。主题：'+cur.title;
-    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220052000');
+    try{ const { generateForApp }=await import('../system/app-engine.js?v=20261220054000');
       return (await generateForApp({system:sys,userText:cur.title,expect:'text'})).raw||''; }
     catch(_){ return '我把它记下来了。'; }
   }
