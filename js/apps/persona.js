@@ -12,6 +12,8 @@ export const iconName = 'user';
 const DEFAULT_WORLD = '默认世界';
 const WORLD_KEY = 'mp:personaWorld';
 const WORLDS_KEY = 'mp:personaWorlds';
+const LAYOUT_KEY = 'personaLayout';   // 档案板卡片位置（按世界）
+const VIEW_KEY = 'personaView';       // board 散落 / list 列表
 
 // ===== 档案模板字段结构（来自角色档案填写模板；6 大分区，含中英对照与子维度提示） =====
 const FIELD_GROUPS = [
@@ -112,16 +114,6 @@ export async function render(root, ctx) {
 
   let editing = false;             // 整理模式：显示删除角标
   let world = store.kvGet(WORLD_KEY, DEFAULT_WORLD) || DEFAULT_WORLD;
-  // 卡片散落位（相对画布百分比）：居中大卡 + 周围环绕。每项 {l,t,rot,scale,z}
-  const SPOTS = [
-    { l: 32, t: 30, rot: -2, scale: 1.12, z: 30 },  // 主卡（激活/第一张）居中偏大
-    { l: 3,  t: 14, rot: -13, scale: .9, z: 12 },   // 左上
-    { l: 62, t: 12, rot: 11, scale: .92, z: 11 },   // 右上
-    { l: 6,  t: 55, rot: -8, scale: .95, z: 14 },   // 左下
-    { l: 60, t: 54, rot: 9, scale: .93, z: 13 },    // 右下
-    { l: 34, t: 68, rot: 3, scale: .88, z: 10 },    // 正下
-  ];
-
   async function allPersonas() {
     return (await store.getAll('personas')).sort((a, b) => b.updatedAt - a.updatedAt);
   }
@@ -133,89 +125,203 @@ export async function render(root, ctx) {
     return [...set];
   }
 
+  // ===== 档案板：可拖动的拍立得卡 =====
+  // 位置按世界分别记在 kv：{ [world]: { [personaId]: { x(0~1 宽度比例), y(px), r(旋转), z(层级) } } }
+  // 新角色自动落到不重叠的空位；长按卡片 0.28 秒拿起即可拖动，松手记住位置；轻点打开编辑。
+  const CARD_W = 124, CARD_H = 196, ROW_H = 214;
+  let view = store.kvGet(VIEW_KEY, 'board') || 'board';
+
+  function loadLayout() {
+    const all = store.kvGet(LAYOUT_KEY, {}) || {};
+    return { all, cur: all[world] || {} };
+  }
+  function saveLayout(cur) {
+    const all = store.kvGet(LAYOUT_KEY, {}) || {};
+    all[world] = cur;
+    store.kvSet(LAYOUT_KEY, all);
+  }
+  function hashRot(id) {
+    let h = 0; const s = String(id || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return ((Math.abs(h) % 11) - 5) * 1.1;   // -5.5° ~ 5.5°
+  }
+  // 自动排位：两列（宽屏三列）错落排布，偶数列下沉半格，像散在桌上但互不遮挡
+  function autoSlot(i, W, id) {
+    const cols = W >= 440 ? 3 : 2;
+    const colW = W / cols;
+    const col = i % cols, row = Math.floor(i / cols);
+    const x = col * colW + (colW - CARD_W) / 2 + (col % 2 ? 6 : -6);
+    const y = 14 + row * ROW_H + (col % 2 ? 34 : 0);
+    return { x: Math.max(0, x) / W, y, r: hashRot(id), z: 10 + i };
+  }
+  function overlaps(a, b, W) {
+    const ax = a.x * W, bx = b.x * W;
+    const ox = Math.min(ax + CARD_W, bx + CARD_W) - Math.max(ax, bx);
+    const oy = Math.min(a.y + CARD_H, b.y + CARD_H) - Math.max(a.y, b.y);
+    return ox > CARD_W * .35 && oy > CARD_H * .35;
+  }
+  function firstFreeSlot(taken, W, id) {
+    for (let i = 0; i < 400; i++) {
+      const s = autoSlot(i, W, id);
+      if (!taken.some(t => overlaps(s, t, W))) return s;
+    }
+    return autoSlot(taken.length, W, id);
+  }
+
+  function cardHTML(p) {
+    const avatar = (p.avatar && p.avatar.startsWith('data:'))
+      ? `<div class="tac-photo" style="background-image:url('${escapeHtml(p.avatar)}')"></div>`
+      : `<div class="tac-photo tac-photo--ph">${icon('user')}</div>`;
+    const ref = 'REF:' + String(p.id || p.createdAt || Date.now()).replace(/\D/g, '').slice(-3).padStart(3, '0');
+    return `
+      <span class="tac-tape"></span>
+      ${p.active ? '<span class="tac-asset">ACTIVE</span>' : ''}
+      ${p.npc ? '<span class="tac-npcflag">NPC</span>' : ''}
+      <button class="tac-more" title="编辑">${icon('dots')}</button>
+      ${editing ? `<button class="tac-del" title="删除">${icon('close')}</button>` : ''}
+      ${avatar}
+      <div class="tac-name">${escapeHtml(p.name || '未命名')}</div>
+      <div class="tac-ref">${ref}</div>
+      <div class="tac-barcode"></div>`;
+  }
+
+  function wireCardButtons(card, p) {
+    card.querySelector('.tac-more')?.addEventListener('click', (e) => { e.stopPropagation(); editor(p); });
+    card.querySelector('.tac-del')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const ok = await ctx.confirm('删除档案？', `「${p.name || '未命名'}」删除后无法恢复。`, { okText: '删除', danger: true });
+      if (!ok) return;
+      await store.del('personas', p.id);
+      const { cur } = loadLayout(); delete cur[p.id]; saveLayout(cur);
+      toast('已删除');
+      ctx.emit?.('persona-changed');
+      board();
+    });
+  }
+
+  // 长按拿起 → 拖动 → 松手落位；短按 = 打开编辑；滑动 = 正常滚动档案板
+  function makeDraggable(card, p, boardEl, scroller, layout, W, onDrop) {
+    let timer = 0, lifted = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false, pid = null;
+    const cancelTimer = () => { clearTimeout(timer); timer = 0; };
+    const blockScroll = (e) => { if (lifted) e.preventDefault(); };
+    card.addEventListener('touchmove', blockScroll, { passive: false });
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || e.target.closest('button')) return;
+      sx = e.clientX; sy = e.clientY; moved = false; pid = e.pointerId;
+      const pos = layout[p.id];
+      ox = pos.x * W; oy = pos.y;
+      cancelTimer();
+      timer = setTimeout(() => {
+        lifted = true;
+        try { card.setPointerCapture(pid); } catch (_) {}
+        const maxZ = Math.max(10, ...Object.values(layout).map(v => v.z || 0));
+        layout[p.id].z = maxZ + 1;
+        card.style.zIndex = String(maxZ + 1);
+        card.classList.add('is-lifted');
+        boardEl.classList.add('is-dragging');
+        navigator.vibrate?.(8);
+      }, e.pointerType === 'mouse' ? 120 : 280);
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!lifted) {
+        if (Math.hypot(dx, dy) > 8) { moved = true; cancelTimer(); }
+        return;
+      }
+      e.preventDefault();
+      moved = true;
+      const maxX = W - CARD_W;
+      const nx = Math.min(maxX, Math.max(0, ox + dx));
+      const ny = Math.max(0, oy + dy + (scroller.scrollTop - (card._st0 ?? (card._st0 = scroller.scrollTop))));
+      layout[p.id].x = nx / W; layout[p.id].y = ny;
+      card.style.left = nx + 'px'; card.style.top = ny + 'px';
+      // 靠近上下边缘时自动滚动，拖到很下面也行
+      const r = scroller.getBoundingClientRect();
+      if (e.clientY > r.bottom - 70) scroller.scrollTop += 10;
+      else if (e.clientY < r.top + 50) scroller.scrollTop -= 10;
+      const need = ny + CARD_H + 140;
+      if (need > boardEl.offsetHeight) boardEl.style.height = need + 'px';
+    });
+
+    const end = () => {
+      cancelTimer();
+      if (lifted) {
+        lifted = false; card._st0 = undefined;
+        card.classList.remove('is-lifted');
+        boardEl.classList.remove('is-dragging');
+        onDrop();
+        return;
+      }
+      if (!moved && !editing) editor(p);
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', () => { cancelTimer(); if (lifted) end(); });
+    card.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
   async function board() {
     const all = await allPersonas();
     const worlds = worldsOf(all);
     if (!worlds.includes(world)) world = worlds[0];
     const items = all.filter(p => (p.world || DEFAULT_WORLD) === world);
+    const prevScroll = root.querySelector('.tac-scroll')?.scrollTop || 0;
 
     root.innerHTML = '';
-    const wrap = el('div', { class: 'tac-root' });
+    const wrap = el('div', { class: 'tac-root' + (editing ? ' is-editing-mode' : '') });
 
     // 顶部导航
     const top = el('div', { class: 'tac-top' });
     const back = el('button', { class: 'tac-rnd', title: '回到桌面' });
     back.innerHTML = icon('back');
     back.addEventListener('click', () => ctx.goHome());
-    const edit = el('button', { class: 'tac-rnd', title: '整理档案' });
-    edit.innerHTML = icon('edit');
-    edit.addEventListener('click', () => { editing = !editing; toast(editing ? '整理模式：点卡片左上角删除' : '已退出整理'); board(); });
+    const edit = el('button', { class: 'tac-rnd' + (editing ? ' is-on' : ''), title: '整理档案' });
+    edit.innerHTML = editing ? icon('check') : icon('edit');
+    edit.addEventListener('click', () => { editing = !editing; toast(editing ? '整理模式：点卡片左上角 × 删除' : '已退出整理'); board(); });
     top.append(back, el('div', { class: 'tac-title', text: 'Target Archives' }), edit);
     wrap.append(top);
 
-    // 世界行
+    // 世界行：世界胶囊 + 新建世界 + 视图切换
     const wrow = el('div', { class: 'tac-worldrow' });
     const wpill = el('button', { class: 'tac-worldpill' });
-    wpill.innerHTML = `${escapeHtml(world)} <span class="tac-wcount">${items.length}</span> ${icon('link')}`;
+    wpill.innerHTML = `${escapeHtml(world)} <span class="tac-wcount">${items.length}</span> ${icon('chevron')}`;
     wpill.addEventListener('click', worldPicker);
     const wadd = el('button', { class: 'tac-worldadd', title: '新建世界' });
     wadd.innerHTML = icon('plus');
     wadd.addEventListener('click', () => newWorld());
-    wrow.append(wpill, wadd);
+    const seg = el('div', { class: 'tac-seg' });
+    [['board', '散落'], ['list', '列表']].forEach(([k, label]) => {
+      const b = el('button', { class: 'tac-seg__b' + (view === k ? ' on' : ''), text: label });
+      b.addEventListener('click', () => { if (view === k) return; view = k; store.kvSet(VIEW_KEY, k); board(); });
+      seg.append(b);
+    });
+    wrow.append(wpill, wadd, seg);
     wrap.append(wrow);
 
-    // 档案板画布
-    const boardEl = el('div', { class: 'tac-board' });
-    boardEl.append(decorDocs());
-
-    if (!items.length) {
-      const empty = el('div', { class: 'tac-empty' });
-      empty.innerHTML = `${icon('user')}<div class="tac-empty__t">这个世界还没有档案</div><div class="tac-empty__s">点下方 CREATE 或 NPC 建一个角色</div>`;
-      boardEl.append(empty);
-    } else {
-      const ordered = [...items].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
-      ordered.forEach((p, i) => {
-        const spot = SPOTS[i % SPOTS.length];
-        const card = el('div', { class: 'tac-photo-card' + (p.active ? ' is-active-card' : '') + (editing ? ' is-editing' : '') });
-        card.style.left = spot.l + '%';
-        card.style.top = spot.t + '%';
-        card.style.transform = `translate(-50%,-50%) rotate(${spot.rot}deg) scale(${spot.scale})`;
-        card.style.zIndex = String(spot.z + Math.floor(i / SPOTS.length) * 40);
-        const active = p.active ? '<span class="tac-asset">01 ASSET</span>' : '';
-        const avatar = (p.avatar && p.avatar.startsWith('data:'))
-          ? `<div class="tac-photo" style="background-image:url('${escapeHtml(p.avatar)}')"></div>`
-          : `<div class="tac-photo tac-photo--ph">${icon('user')}</div>`;
-        const ref = 'REF:' + String(p.id || p.createdAt || Date.now()).replace(/\D/g, '').slice(-3).padStart(3, '0');
-        card.innerHTML = `
-          <span class="tac-tape"></span>
-          ${active}
-          <span class="tac-more" title="编辑">${icon('dots')}</span>
-          ${editing ? `<button class="tac-del" title="删除">${icon('trash')}</button>` : ''}
-          ${avatar}
-          <div class="tac-name">${escapeHtml(p.name || '未命名')}</div>
-          <div class="tac-ref">${ref}</div>
-          <div class="tac-barcode"></div>`;
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('.tac-del')) return;
-          if (editing) return;
-          editor(p);
-        });
-        const more = card.querySelector('.tac-more');
-        if (more) more.addEventListener('click', (e) => { e.stopPropagation(); editor(p); });
-        const del = card.querySelector('.tac-del');
-        if (del) del.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const ok = await ctx.confirm('删除档案？', `「${p.name || '未命名'}」删除后无法恢复。`, { okText: '删除', danger: true });
-          if (!ok) return;
-          await store.del('personas', p.id);
-          toast('已删除');
-          ctx.emit?.('persona-changed');
-          board();
-        });
-        boardEl.append(card);
+    // 提示条 + 一键整理（只在散落视图）
+    if (view === 'board' && items.length) {
+      const hint = el('div', { class: 'tac-hint' });
+      hint.innerHTML = `<span>长按卡片可拖动，位置会记住</span>`;
+      const tidy = el('button', { class: 'tac-hint__btn', text: '自动排列' });
+      tidy.addEventListener('click', () => {
+        const { cur } = loadLayout();
+        items.forEach(p => delete cur[p.id]);
+        saveLayout(cur);
+        toast('已重新排列');
+        board();
       });
+      hint.append(tidy);
+      wrap.append(hint);
     }
-    wrap.append(boardEl);
+
+    // 可滚动的档案区
+    const scroller = el('div', { class: 'tac-scroll' });
+    const boardEl = el('div', { class: 'tac-board tac-board--' + view });
+    scroller.append(boardEl);
+    wrap.append(scroller);
+
+    const ordered = [...items].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || (a.createdAt || 0) - (b.createdAt || 0));
 
     // 底部工具栏
     const tools = el('div', { class: 'tac-toolbar' });
@@ -232,25 +338,73 @@ export async function render(root, ctx) {
     );
     wrap.append(tools);
     root.append(wrap);
-  }
 
-  // 角落装饰：档案纸 + 便利贴（纯视觉，不可交互，散落在卡片周围）
-  function decorDocs() {
-    const box = el('div', { class: 'tac-decor' });
-    box.innerHTML = `
-      <div class="tac-docpaper" style="position:absolute;top:3%;left:1%;transform:rotate(-13deg)">
-        <b>COORDINATES</b><br>[89, N, 17...]<br>SUBJECT: Anomalous<br><div class="tac-barcode"></div>
-      </div>
-      <div class="tac-docpaper" style="position:absolute;top:6%;right:0;transform:rotate(11deg)">
-        <b>TRUTH · REF:383</b><br>entity detected.<br>subjects must<br><div class="tac-barcode"></div>
-      </div>
-      <div class="tac-note" style="position:absolute;top:44%;right:1%;transform:rotate(-8deg)">
-        <b>REMINDER:</b><br>Check logs.<br>Verify target.
-      </div>
-      <div class="tac-docpaper" style="position:absolute;bottom:2%;left:2%;transform:rotate(7deg)">
-        <b>FILE // 383</b><br>classified.<br>do not disclose<br><div class="tac-barcode"></div>
-      </div>`;
-    return box;
+    if (!items.length) {
+      const empty = el('div', { class: 'tac-empty' });
+      empty.innerHTML = `${icon('user')}<div class="tac-empty__t">这个世界还没有档案</div><div class="tac-empty__s">点下方 CREATE 或 NPC 建一个角色</div>`;
+      boardEl.append(empty);
+      return;
+    }
+
+    if (view === 'list') {
+      ordered.forEach(p => {
+        const card = el('div', { class: 'tac-photo-card tac-photo-card--list' + (p.active ? ' is-active-card' : '') + (editing ? ' is-editing' : '') });
+        card.innerHTML = cardHTML(p);
+        card.addEventListener('click', (e) => { if (e.target.closest('button') || editing) return; editor(p); });
+        wireCardButtons(card, p);
+        boardEl.append(card);
+      });
+      scroller.scrollTop = prevScroll;
+      return;
+    }
+
+    // 散落视图：已存位置优先，新角色找空位
+    const W = Math.max(CARD_W + 10, boardEl.clientWidth || scroller.clientWidth || 358);
+    const { cur } = loadLayout();
+    const taken = ordered.filter(p => cur[p.id]).map(p => cur[p.id]);
+    const hadLayout = taken.length > 0;
+    let fresh = null, changed = false, freshCount = 0;
+    ordered.forEach(p => {
+      if (!cur[p.id]) {
+        const s = firstFreeSlot(taken, W, p.id);
+        s.z = Math.max(10, ...taken.map(t => t.z || 0)) + 1;
+        cur[p.id] = s; taken.push(s); changed = true;
+        freshCount++;
+        if (!fresh || (p.createdAt || 0) > (fresh.createdAt || 0)) fresh = p;
+      }
+    });
+    if (changed) saveLayout(cur);
+
+    let maxBottom = 0;
+    const nodes = {};
+    ordered.forEach(p => {
+      const pos = cur[p.id];
+      const x = Math.min(W - CARD_W, Math.max(0, pos.x * W));
+      const card = el('div', { class: 'tac-photo-card' + (p.active ? ' is-active-card' : '') + (editing ? ' is-editing' : '') });
+      card.style.left = x + 'px';
+      card.style.top = pos.y + 'px';
+      card.style.setProperty('--rot', (pos.r || 0) + 'deg');
+      card.style.zIndex = String(pos.z || 10);
+      card.innerHTML = cardHTML(p);
+      wireCardButtons(card, p);
+      makeDraggable(card, p, boardEl, scroller, cur, W, () => saveLayout(cur));
+      boardEl.append(card);
+      nodes[p.id] = card;
+      maxBottom = Math.max(maxBottom, pos.y + CARD_H);
+    });
+    boardEl.style.height = Math.max(scroller.clientHeight, maxBottom + 130) + 'px';
+    scroller.scrollTop = prevScroll;
+
+    // 刚新建 / 导入的角色：滚到它并闪一下
+    if (fresh && hadLayout && freshCount <= 3 && nodes[fresh.id]) {
+      const n = nodes[fresh.id];
+      n.classList.add('is-new');
+      requestAnimationFrame(() => {
+        const target = cur[fresh.id].y - scroller.clientHeight / 2 + CARD_H / 2;
+        scroller.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+      });
+      setTimeout(() => n.classList.remove('is-new'), 1600);
+    }
   }
 
   // 世界切换弹层

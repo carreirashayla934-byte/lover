@@ -1,0 +1,74 @@
+/* ============================================================
+   人设卡 · 档案板 v2（黑白极简 · UI素材会2.0 语言）
+   覆盖 apps.css 里旧的 .tac-* 档案板样式：可拖动卡片 + 可滚动画布 + 散落/列表两种视图
+   ============================================================ */
+.tac-root {
+  --tac-tape: rgba(20,20,20,.10);
+  --tac-r: 18px;
+  height: 100%; min-height: 0; overflow: hidden;
+  padding-bottom: 0;
+}
+.theme-dark .tac-root { --tac-tape: rgba(255,255,255,.14); }
+
+/* 顶部 */
+.tac-rnd { background: var(--tac-paper); border: 1px solid var(--tac-line); color: var(--tac-ink); box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+.tac-rnd.is-on { background: var(--tac-ink); color: var(--tac-page); border-color: var(--tac-ink); }
+.tac-title { font-family: inherit; font-weight: 800; letter-spacing: 3px; font-size: 15px; color: var(--tac-ink); text-shadow: none; }
+
+/* 世界行 */
+.tac-worldrow { gap: 8px; margin: 14px 2px 8px; }
+.tac-worldpill { padding: 9px 14px; font-size: 14px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tac-worldpill svg { width: 13px; height: 13px; transform: rotate(90deg); }
+.tac-worldadd { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--tac-line); background: var(--tac-paper); color: var(--tac-ink); }
+.tac-worldadd svg { width: 18px; height: 18px; }
+.tac-seg { margin-left: auto; display: inline-flex; background: var(--tac-chip); border-radius: 999px; padding: 3px; gap: 2px; }
+.tac-seg__b { border: 0; background: transparent; color: var(--tac-mute); font: inherit; font-size: 12.5px; font-weight: 650; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.tac-seg__b.on { background: var(--tac-ink); color: var(--tac-page); }
+
+/* 提示条 */
+.tac-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 2px 8px; padding: 8px 8px 8px 14px; border: 1px solid var(--tac-line); border-radius: 999px; background: var(--tac-paper); font-size: 12px; color: var(--tac-mute); }
+.tac-hint__btn { border: 0; background: var(--tac-ink); color: var(--tac-page); font: inherit; font-size: 12px; font-weight: 650; padding: 6px 12px; border-radius: 999px; cursor: pointer; flex: 0 0 auto; }
+
+/* 可滚动画布 */
+.tac-scroll { position: relative; z-index: 1; isolation: isolate; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px calc(110px + var(--safe-bottom)); overscroll-behavior: contain; }
+.tac-board { margin-top: 4px; min-height: 0; overflow: visible; flex: none;
+  background-image: radial-gradient(var(--tac-line) 1px, transparent 1px); background-size: 18px 18px; border-radius: 22px; }
+.tac-board.is-dragging { cursor: grabbing; }
+.tac-board--list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 12px 2px 8px; background: none; }
+
+/* 卡片 */
+.tac-photo-card {
+  position: absolute; width: 124px; box-sizing: border-box;
+  background: var(--tac-paper); border: 1px solid var(--tac-line); border-radius: var(--tac-r);
+  padding: 10px 10px 12px; box-shadow: 0 8px 22px rgba(0,0,0,.08), 0 1px 3px rgba(0,0,0,.05);
+  transform: rotate(var(--rot, 0deg)); transition: transform .18s, box-shadow .18s;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tac-photo-card.is-active-card { border-color: var(--tac-ink); box-shadow: 0 12px 28px rgba(0,0,0,.16), 0 0 0 1px var(--tac-ink); }
+.tac-photo-card.is-lifted { transform: rotate(0deg) scale(1.07); box-shadow: 0 22px 44px rgba(0,0,0,.24); transition: transform .14s, box-shadow .14s; cursor: grabbing; }
+.tac-photo-card.is-new { animation: tacPop 1.4s ease; }
+@keyframes tacPop { 0%{ box-shadow: 0 0 0 0 rgba(0,0,0,.35);} 40%{ box-shadow: 0 0 0 10px rgba(0,0,0,0);} 100%{ box-shadow: 0 8px 22px rgba(0,0,0,.08);} }
+.tac-photo-card--list { position: relative; width: auto; transform: none; touch-action: auto; }
+
+.tac-photo { border-radius: 12px; aspect-ratio: 1 / 1.05; }
+.tac-photo--ph { background: var(--tac-chip); }
+.tac-photo--ph svg { width: 38px; height: 38px; opacity: .4; }
+.tac-tape { top: -8px; width: 48px; height: 16px; border-radius: 3px; background: var(--tac-tape); box-shadow: none; backdrop-filter: blur(2px); }
+.tac-name { margin-top: 9px; font-size: 14px; font-weight: 700; color: var(--tac-ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tac-ref { margin-top: 2px; text-align: center; font-size: 8.5px; font-family: 'Courier New', monospace; color: var(--tac-mute); letter-spacing: 1px; }
+.tac-photo-card .tac-barcode { height: 12px; width: auto; margin: 6px 8px 0; opacity: .55; }
+.tac-asset { left: 10px; top: 16px; transform: none; border-radius: 999px; padding: 3px 8px; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; font-family: inherit; }
+.tac-npcflag { z-index: 3; right: auto; left: 10px; top: 16px; bottom: auto; background: var(--tac-paper); border-radius: 999px; }
+.is-active-card .tac-npcflag { top: 38px; }
+.tac-more { z-index: 3; top: 15px; right: 15px; width: 24px; height: 24px; background: var(--tac-paper); border: 1px solid var(--tac-line); color: var(--tac-ink); }
+.tac-del { background: var(--tac-ink); color: var(--tac-page); top: -9px; left: -9px; width: 28px; height: 28px; }
+.tac-del svg { width: 14px; height: 14px; }
+.is-editing-mode .tac-photo-card { animation: tacWiggle .5s ease-in-out infinite alternate; }
+@keyframes tacWiggle { from { transform: rotate(calc(var(--rot,0deg) - .8deg)); } to { transform: rotate(calc(var(--rot,0deg) + .8deg)); } }
+.is-editing-mode .tac-photo-card--list { animation: none; }
+
+/* 空状态 */
+.tac-empty { position: relative; inset: auto; min-height: 360px; }
+
+/* 底部工具栏 */
+.tac-toolbar { z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
