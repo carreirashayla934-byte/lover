@@ -22,6 +22,12 @@
 - `js/api.js` 调模型；`js/system/prompt-assembler.js` 拼提示词；`js/system/app-engine.js` 的 `generateForApp` 给各 App 生成内容
 - `js/system/*` 跨 App 的系统能力（音乐播放 music-player、好友申请、日记、一起听、zip…）
 - `js/yyk-engines/*` 后台引擎；`js/event-bridge.js` 横幅与桌面角标
+- `js/apps/chat.js` 消息 App 主体（讯息列表 renderMsg、单聊 showThread、加号菜单/转账/图片）；拆出去的部分在 `js/apps/chat/`：
+  - `view-base.js` 贴底滚动、键盘适配、时间格式、头像
+  - `settings-panel.js` 「···」聊天设置的 DOM 和接线
+  - `solo-settings.js` 单聊设置 + 测试与诊断（`createSoloSettings(D)` 注入依赖）
+  - `profile-page.js` Myself 个人页（`createProfilePage(D)`）
+  - `segments.js` AI 分段气泡播放、翻译条、会话排序
 - `css/` 按 App 分文件；新组件优先用 tokens 变量
 
 ## 硬规则
@@ -33,7 +39,7 @@
 6. **版本戳**：改了任何 js/css，全局替换 `?v=YYYYMMDDHHMMSS`（`grep -rl` + `sed`），不然手机缓存不更新。
 7. **iOS 注意**：文件选择器 `accept` 要带扩展名（.mp3 .m4a…）；File 存 IndexedDB 前先 `arrayBuffer()` 再包成 Blob；下载优先走 `navigator.share`。
 8. **音乐 App** 用自己那套细线图标（music.js 里的 MI），不跟全局图标包。
-9. 文件太长（chat.js 已近 4700 行）就按功能拆，拆完检查原功能。
+9. 文件太长就按功能拆，拆完检查原功能。闭包里的代码拆出去用 `createX(D)` 传依赖，被拆出的函数在原处留一个同名转发函数（避免先用后定义）。拆完用 eslint `no-undef` 查一遍漏掉的变量。
 10. 改完先 `node --check`，再用 playwright 跑对应测试截图看一眼。
 
 ## 备份

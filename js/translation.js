@@ -2,8 +2,8 @@
 // 模式A：用户中文 → 目标语言 → 以目标语言发送（气泡显示外语、灰字显示原文）
 // 模式B：角色外语 → 后台译中文 → 存 message.translation → 气泡下灰字补上，可点击切换
 // 防失控：5 秒超时 / 失败一律不阻塞；缓存走 IndexedDB translations 仓库。
-import { kvGet, kvSet, get as dbGet, put as dbPut } from './store.js?v=20261220175500';
-import { getConfig, chatReady } from './api.js?v=20261220175500';
+import { kvGet, kvSet, get as dbGet, put as dbPut } from './store.js?v=20261220184500';
+import { getConfig, chatReady } from './api.js?v=20261220184500';
 
 // ---------- 配置 ----------
 export const LANG_OPTIONS = [
@@ -179,6 +179,6 @@ export async function translateRoleReply(text) {
 
 // 供设置页/测试读取缓存命中统计
 export async function translationCacheSize() {
-  try { const { getAll } = await import('./store.js?v=20261220175500'); return (await getAll('translations')).length; }
+  try { const { getAll } = await import('./store.js?v=20261220184500'); return (await getAll('translations')).length; }
   catch (_) { return 0; }
 }
