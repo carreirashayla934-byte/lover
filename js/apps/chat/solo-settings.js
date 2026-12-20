@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261220220000';
-import * as store from '../../store.js?v=20261220220000';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261220220000';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261220220000';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261220220000';
-import * as proactive from '../../proactive.js?v=20261220220000';
-import * as characterState from '../../character-state.js?v=20261220220000';
-import { formatPhoneCode } from '../../phone-code.js?v=20261220220000';
-import * as chatPrefs from '../../chat-prefs.js?v=20261220220000';
-import * as anxiety from '../../anxiety.js?v=20261220220000';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261220233000';
+import * as store from '../../store.js?v=20261220233000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261220233000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261220233000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261220233000';
+import * as proactive from '../../proactive.js?v=20261220233000';
+import * as characterState from '../../character-state.js?v=20261220233000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261220233000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261220233000';
+import * as anxiety from '../../anxiety.js?v=20261220233000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -55,6 +55,7 @@ export function createSoloSettings(D) {
       { k: 'stateDefaultOpen', label: '默认展开状态栏', type: 'sw' },
       { k: 'stateShowValues', label: '显示具体数值', type: 'sw', desc: '关=只看情绪和内心独白', on: 1 },
       { k: 'stateRoleCard', label: '本角色显示状态卡', type: 'sw', on: 1 },
+      { k: 'schedule', label: '状态与作息', type: 'nav', desc: '在线 / 忙碌 / 离线，或按起床睡觉时间自动；群聊按这个决定 TA 在不在' },
     ]},
     { title: '主动发信息', items: [
       { k: 'proactiveGlobal', label: '主动发信息总开关', type: 'sw' },
@@ -72,27 +73,10 @@ export function createSoloSettings(D) {
       { k: 'deleteFriend', label: '删除好友', type: 'danger', desc: '对方将从联系人列表消失' },
       { k: 'deleteChat', label: '删除会话', type: 'danger', desc: '线上与线下记录一并删除' },
     ]},
-    { title: '测试与诊断', items: [
-      { k: 'testAll', label: '一键跑全部测试', type: 'nav', desc: '主链路 / 特效 / 长图 / 数据，汇总一份自检结果' },
-      { k: 'testPipe', label: '测试：主链路钩子', type: 'nav', desc: '插件 transform 瀑布 · 时间轴 · 转发协议' },
-      { k: 'testFx', label: '测试：全屏特效', type: 'nav', desc: '规则命中 · 内置 5 种 · 骰子 · 逐个试播' },
-      { k: 'testShot', label: '测试：聊天长图与转发', type: 'nav', desc: '生成 PNG 长图 · compose 转发卡片' },
-      { k: 'testData', label: '测试：本地数据自检', type: 'nav', desc: 'DB 版本 · 12 张新表 · 灌入/清理测试数据' },
-      { k: 'testOffline', label: '测试：切到线下模式', type: 'sw', desc: '真改 offlineMode，预览与聊天页同步' },
-      { k: 'testSafeMode', label: '测试：插件安全模式', type: 'sw', desc: '开启后只读 event，不执行 transform' },
-    ]},
-    { title: '单聊人物测试', items: [
-      { k: 'testPersonaAll', label: '一键人物测试', type: 'nav', desc: '只测当前对话这一个人 · 汇总可复制报告' },
-      { k: 'testPersonaCardInfo', label: '测试：当前人物卡', type: 'nav', desc: '本会话绑定的人设卡逐字段自检' },
-      { k: 'testPersonaInjection', label: '测试：人设注入本轮请求', type: 'nav', desc: '人设 / 面具 / 状态快照 / 记忆 是否真生效' },
-      { k: 'testPersonaVoice', label: '测试：试发一轮', type: 'nav', desc: '用当前人物发一句，跑完整解析链，不落库' },
-      { k: 'testPersonaStateNow', label: '测试：当前人物状态', type: 'nav', desc: '此刻数值 · 状态链 · 心声流' },
-      { k: 'testPersonaCard', label: '本角色状态卡显隐', type: 'sw', desc: '真改 statePanelVisibility，点头像可见' },
-    ]},
   ];
   // MONO / HALFTONE 版分组英文小标：只作用于视觉，不改分组与条目语义
   const SOLO_EN = ['FUNCTION','AI','LOOK & FEEL','CHARACTER STATE','PROACTIVE',
-    'PROMPT & STYLE','SESSION','TEST & DIAGNOSE','SOLO CHARACTER'];
+    'PROMPT & STYLE','SESSION'];
   const soloKey = (cid, k) => 'soloSet:' + cid + ':' + k;
   const soloFlat = () => SOLO_SECTIONS.flatMap(s => s.items);
 
@@ -269,346 +253,20 @@ export function createSoloSettings(D) {
   const soloSaveBtn = (label = '保存') => `<button class="ui-btn ui-btn-success" data-solo-save>${label}</button>`;
   const soloToast = (t, err = false) => toast(t, 2200, err ? 'error' : undefined);
 
-  // ===== 测试与诊断：几个能直接点、真跑主链路的测试项 =====
-  // 不摆设：每个测试项都调真实模块，结果逐项显示；测试数据用固定 id，可一键清理。
-  const SOLO_TEST_TABLES = ['chatPlugins','pluginLogs','bubbleColorHistory','drawingBoards','retryVersions',
-    'forwardedChats','calendarItems','widgetInstances','blackMarketTheaters','blackMarketScenes','gameHallGames','gameHallComments'];
-  const SOLO_TEST_MSG_IDS = ['solo_test_msg_1','solo_test_msg_2'];
-
-  function soloTestOut(page, rows, extra = '') {
-    const box = page.querySelector('[data-solo-test-out]');
-    if (!box) return;
-    const pass = rows.filter(r => r.ok !== false).length;
-    box.innerHTML = `<div class="solo-test-sum ${pass === rows.length ? 'ok' : ''}">${pass}/${rows.length} 项通过</div>` +
-      rows.map(r => `<div class="solo-test-row ${r.ok === false ? 'bad' : ''}"><span>${escapeHtml(r.k)}</span><b>${escapeHtml(String(r.v))}</b></div>`).join('') + extra;
-  }
-  const soloTestShell = (hint) => `<span class="menu-desc">${escapeHtml(hint)}</span>
-    <div data-solo-test-out class="solo-test-out"></div>
-    <div class="solo-btn-row"><button class="ui-btn" data-solo-rerun>重跑</button></div>`;
-
-  /** 测试：主链路钩子（插件 transform 瀑布 / 时间轴 / 转发协议 / 特效提示）。只读，不写数据。 */
-  async function soloRunPipe(chat) {
-    const S = window.pbSystem, cid = chat.id, rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    try {
-      const P = S?.plugin;
-      const a = await P?.runChatPluginTransform?.('userBeforeSend', { text: '测试输入', chatId: cid });
-      ok('userBeforeSend', a?.text || '—', a?.text === '测试输入');
-      const b = await P?.runChatPluginTransform?.('promptSystem', { system: '测试系统' });
-      ok('promptSystem', b?.system || '—', b?.system === '测试系统');
-      const c = await P?.runChatPluginTransform?.('llmRequest', { messages: [{ role: 'user', content: '测试输入' }], system: '测试系统' });
-      ok('llmRequest', (c?.messages || []).length + ' 条', Array.isArray(c?.messages));
-      const d = await P?.runChatPluginTransform?.('llmResponse', { text: '测试回复' });
-      ok('llmResponse', d?.text || '—', d?.text === '测试回复');
-      P?.emitChatPluginEvent?.('messageReceived', { chatId: cid, content: '测试回复' });
-      ok('event 广播', 'chatOpened / messageReceived', true);
-    } catch (e) { ok('插件 hook', '异常：' + (e?.message || e), false); }
-    try {
-      const tl = await S?.timeline?.buildTimelineContext?.({ chatId: cid, maxChars: 1200 });
-      ok('统一时间轴', (tl?.count ?? 0) + ' 条 / ' + (tl?.text || '').length + ' 字', !!tl);
-    } catch (e) { ok('统一时间轴', '异常', false); }
-    try {
-      const frag = S?.plugin?.buildChatPluginPromptFragments?.() || '';
-      ok('插件提示词片段', frag ? frag.length + ' 字' : '（空）', true);
-      const hint = S?.fx?.buildScreenEffectPromptHint?.() || '';
-      ok('特效提示词 hint', hint ? hint.length + ' 字' : '（空）', true);
-      const msgs = [{ content: '<chatForwarding>旧协议</chatForwarding> 正文' }];
-      S?.forward?.refreshChatForwardProtocol?.(msgs);
-      ok('转发协议刷新', msgs[0].content.includes('mode=history') ? '已替换' : '未替换', msgs[0].content.includes('mode=history'));
-      ok('转发工具定义', (S?.forward?.CHAT_FORWARD_TOOL_DEFINITIONS || []).length + ' 个', true);
-    } catch (e) { ok('转发/特效契约', '异常', false); }
-    return rows;
-  }
-
-  /** 测试：全屏特效（规则命中 / 5 个内置 / 骰子 / 逐个试播）。 */
-  async function soloRunFx() {
-    const F = window.pbSystem?.fx, rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    try {
-      const hit = F?.matchChatScreenEffectRule?.('今天生日呀');
-      ok('表情雨触发词', (hit?.emojis || []).join('') || '未命中', hit?.type === 'emoji_rain');
-      const bi = F?.BUILTIN_SCREEN_EFFECTS || [];
-      let enabled = 0;
-      for (const x of bi) if (F?.parseBuiltinEffect?.('[特效:' + x.label + ']')) enabled++;
-      ok('内置特效标签', enabled + '/' + bi.length + ' 可用', enabled === bi.length);
-      const face = F?.rollChatDiceFace?.();
-      ok('骰子', F?.formatChatDiceResultMessage?.(face) || '—', face >= 1 && face <= 6);
-      ok('提示词 hint', (F?.buildScreenEffectPromptHint?.() || '').slice(0, 18) + '…', true);
-    } catch (e) { ok('特效', '异常：' + (e?.message || e), false); }
-    return rows;
-  }
-
-  /** 测试：聊天长图 + 转发卡片（渲染不落库；卡片落一条可清理的测试数据）。 */
-  async function soloRunShot(chat, { write = true } = {}) {
-    const S = window.pbSystem, rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    let shot = null, cap = null;
-    try {
-      let msgs = (await store.getByIndex('messages', 'chatId', chat.id)) || [];
-      if (!msgs.length) msgs = [{ role: 'user', content: '测试一句', createdAt: Date.now() }];
-      const recs = msgs.slice(-6).map(m => ({ role: m.role, speaker: m.role === 'user' ? '我' : (chat.title || '角色'), content: m.content || '', createdAt: m.createdAt }));
-      shot = await S?.screenshot?.renderChatScreenshot?.(recs, 'self');
-      ok('长图渲染', shot ? shot.width + '×' + shot.height + ' PNG' : '—', shot?.dataUrl?.startsWith('data:image/png'));
-      const flip = S?.screenshot?.projectChatScreenshot?.(recs, 'other') || [];
-      ok('双视角投影', flip.length + ' 行 / 右侧翻转', flip.length === recs.length);
-    } catch (e) { ok('聊天截图', '异常', false); }
-    try {
-      cap = write
-        ? await S?.forward?.captureForwardedChat?.({ title: '测试转发', mode: 'compose',
-            entries: [{ speaker: chat.title || '角色', text: '这是一条测试卡片' }, { speaker: '我', text: '嗯呢' }] })
-        : { title: '测试转发', entries: [{ speaker: chat.title || '角色', text: '这是一条测试卡片' }, { speaker: '我', text: '嗯呢' }] };
-      ok('转发卡片', (cap?.entries || []).length + ' 条', (cap?.entries || []).length === 2);
-      ok('转发提示词', (S?.forward?.forwardedChatPrompt?.(cap) || '').includes('chatForwardingCard') ? '已生成' : '—', true);
-    } catch (e) { ok('转发卡片', '异常', false); }
-    return { rows, shot, cap };
-  }
-
-  /** 测试：本地数据自检（DB 版本 / 12 张新表 / 偏好 / 状态区 / 插件 / 错误日志）。 */
-  async function soloRunData(chat) {
-    const S = window.pbSystem, rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    try {
-      const db = await store.openDB();
-      ok('IndexedDB 版本', 'v' + (db?.version ?? '?'), db?.version >= 11);
-      const counts = [];
-      for (const t of SOLO_TEST_TABLES) { let n = 0; try { n = ((await store.getAll(t)) || []).length; } catch (_) {} counts.push(n); }
-      ok('新增表', SOLO_TEST_TABLES.length + ' 张 / 共 ' + counts.reduce((a,b)=>a+b,0) + ' 条', counts.length === SOLO_TEST_TABLES.length);
-      const p = chatPrefs.getChatPrefs(chat.id);
-      ok('chatPrefs 字段', Object.keys(p).length + ' 个', Object.keys(p).length >= 20);
-      ok('状态区模式', S?.plugin ? (window.__pbInner?.getRegionConfig?.(chat.id)?.mode || 'native') : '?', true);
-      const plugs = S?.plugin?.loadChatPlugins?.() || [];
-      ok('已装插件', plugs.length + ' 个', true);
-      const logs = (await S?.plugin?.loadChatPluginErrors?.()) || [];
-      ok('插件错误日志', logs.length + ' 条', true);
-      ok('构建戳', document.documentElement.dataset.build || '—', true);
-      ok('实时渲染总线', window.pbLive ? '已挂' : '未挂', !!window.pbLive);
-      ok('宏引擎占位符', (window.pbPromptAssembler?.MACROS || []).length + ' 个', true);
-    } catch (e) { ok('数据自检', '异常：' + (e?.message || e), false); }
-    return rows;
-  }
-
-  async function soloSeedTestData(chat) {
-    const cid = chat.id, now = Date.now();
-    await store.put('messages', { id: SOLO_TEST_MSG_IDS[0], chatId: cid, role: 'assistant', content: '【测试】这条是自检灌入的消息', createdAt: now - 1000 });
-    await store.put('messages', { id: SOLO_TEST_MSG_IDS[1], chatId: cid, role: 'user', content: '【测试】看到了', createdAt: now });
-    window.dispatchEvent(new CustomEvent('chat-message-changed', { detail: { chatId: cid } }));
-    try { window.pbLive?.touch?.('solo-test', { chatId: cid, seed: true }); } catch (_) {}
-    return 2;
-  }
-  async function soloClearTestData(chat) {
-    let n = 0;
-    for (const id of SOLO_TEST_MSG_IDS) { try { await store.del('messages', id); n++; } catch (_) {} }
-    try {
-      const all = (await store.getAll('forwardedChats')) || [];
-      for (const r of all) if (r.title === '测试转发') { await store.del('forwardedChats', r.id); n++; }
-    } catch (_) {}
-    window.dispatchEvent(new CustomEvent('chat-message-changed', { detail: { chatId: chat.id } }));
-    return n;
-  }
-
-  function soloTestSub(chat, k, title, hint, run, wireExtra) {
-    return soloSubPage(chat, title, soloTestShell(hint), async (page) => {
-      const draw = async () => { const r = await run(); soloTestOut(page, r.rows || r, r.extra || ''); try { wireExtra?.(page, r); } catch (_) {} };
-      page.querySelector('[data-solo-rerun]')?.addEventListener('click', draw);
-      await draw();
-    });
-  }
-
-  // ===== 单聊人物测试：只针对「当前对话绑定的那一个角色」，不盘点全库、不建新人物 =====
-  const soloPid = (chat) => chat?.personaId || '';
-  const soloPersonaText = (p) => [p?.description, p?.personality, p?.speaking, p?.backstory]
-    .filter(Boolean).map(String).join('\n');
-
-  /** 当前人物卡：只读逐字段自检，不列全库总数。 */
-  async function soloRunPersonaCard(chat) {
-    const rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    try {
-      const pid = soloPid(chat);
-      ok('本会话绑定', pid ? pid : '未绑定人设卡', true);
-      const p = pid ? await store.get('personas', pid) : null;
-      ok('角色名', p?.name || '—', !!p?.name);
-      const f = (x) => { const s = String(p?.[x] || '').trim(); return s ? s.length + ' 字' : '（空）'; };
-      ok('一句话描述', f('description'), true);
-      ok('性格', f('personality'), true);
-      ok('说话方式', f('speaking'), true);
-      ok('背景故事', f('backstory'), true);
-      ok('人设文本合计', soloPersonaText(p).length + ' 字', true);
-      ok('头像', p?.avatar ? (String(p.avatar).startsWith('data:') ? '内嵌图' : 'URL') : '（首字母色块）', true);
-      ok('电话码', p?.phoneCode ? formatPhoneCode(p.phoneCode) : '（空）', true);
-      ok('专属面具', p?.maskId || '跟随全局', true);
-      ok('是否激活', p?.active ? '是' : '否', true);
-      ok('会话标题', chat.title || '', (chat.title || '') === (p?.name || chat.title || ''));
-    } catch (e) { ok('当前人物卡', '异常：' + (e?.message || e), false); }
-    return rows;
-  }
-
-  /** 人设是否真进本轮请求：getConfig 的 system（buildSystemPrompt）+ 面具 + 状态快照。 */
-  async function soloRunPersonaInjection(chat) {
-    const rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    try {
-      const pid = soloPid(chat), p = pid ? await store.get('personas', pid) : null;
-      let sys = '';
-      try { sys = (await getConfig()).systemPrompt || ''; } catch (_) {}
-      const hitName = !!p?.name && sys.includes(p.name);
-      ok('system 注入', sys ? sys.length + ' 字' : '（空）', !!sys);
-      ok('人设名进 system', hitName ? '命中「' + p.name + '」' : (p?.name ? '未命中（可能未激活）' : '无角色名'), hitName);
-      const human = p ? soloPersonaText(p) : '';
-      ok('人设正文进 system', human && sys.includes(String(p.description || '').slice(0, 8)) ? '命中描述' : (human ? '未命中描述' : '（无人设正文）'), true);
-      let maskCtx = '';
-      try { const M = await import('../mask-engine.js?v=20261220220000'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
-      ok('用户面具注入', maskCtx ? maskCtx.length + ' 字' : '（空）', true);
-      const snap = window.__pbInner?.buildStatePrompt?.(pid) || window.pbSystem?.chain?.buildStatePrompt?.(pid) || '';
-      ok('状态链快照', snap ? snap.length + ' 字' : '（空）', true);
-      const mem = (await window.pbSystem?.memory?.formatInjection?.(pid)) || '';
-      ok('记忆注入', mem ? mem.length + ' 字' : '（空）', true);
-      const prefs = chatPrefs.getChatPrefs(chat.id);
-      ok('本会话偏好', Object.keys(prefs).length + ' 字段', true);
-      const total = [sys, maskCtx, snap, mem].filter(Boolean).join('\n\n').length;
-      ok('本轮请求预览', total + ' 字', total > 0);
-    } catch (e) { ok('人设注入', '异常：' + (e?.message || e), false); }
-    return rows;
-  }
-
-  /** 试发一轮（不落库）：用当前人物的 system 真发一句，跑完整解析链，只展示结果。 */
-  async function soloRunPersonaVoice(chat) {
-    const rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    const TEST_LINE = '嗯，刚看到你发的消息';
-    let raw = '', source = '';
-    try {
-      let ready = false;
-      try { ready = chatReady(await getConfig()); } catch (_) {}
-      if (ready) {
-        // system 由 completeChatOnce 内部的 getConfig 组装（正好验证当前人物是否真生效），不重复注入
-        try { raw = await completeChatOnce([{ role: 'user', content: TEST_LINE }], null, null); source = '真实请求'; }
-        catch (_) { source = '请求失败·本地样例'; }
-      } else source = '未配 API·本地样例';
-      if (!raw) raw = '{"messages":["别光嗯，说点什么"],"thought":"我其实在等她先开口"}\n<状态>\n好感度：36/100（+3）\n焦虑值：8/100\n占有欲：12/100\n性欲值：15/100\n当前情绪：松弛了一点，又有点期待\n内心独白：「她一凑近，我心跳就乱了拍」\n最近变动：她主动回了消息\n</状态>';
-      ok('测试句', TEST_LINE, true);
-      ok('来源', source, true);
-      const ex = characterState.extractState(raw);
-      ok('剥状态块', ex?.text ? ex.text.length + ' 字可见文本' : '—', !!ex?.text);
-      const pid = soloPid(chat);
-      const parsed = characterState.parseStateBlock(ex?.block, pid, null);
-      ok('状态块解析', parsed ? `好感 ${parsed.affection} / 焦虑 ${parsed.anxiety}` : '未输出状态块', !!parsed);
-      ok('内心独白', parsed?.monologue || '—', !!(parsed?.monologue || '').trim());
-      ok('表层 / 深层', `${parsed?.surfaceEmotion || '—'} / ${parsed?.deepEmotion || '—'}`,
-        !!parsed && (parsed.surfaceEmotion || '') !== (parsed.deepEmotion || ''));
-      const pr = parseAIReply(ex?.text || '');
-      const segs = normalizeSegments(pr.messages);
-      ok('气泡分段', segs.length + ' 条：' + segs.join(' / ').slice(0, 40), segs.length > 0);
-      const thought = String(pr.thought || '').trim();
-      ok('AI 心声', thought || '（本轮无心声）', true);
-      ok('心声≠独白', thought && parsed?.monologue ? (thought !== parsed.monologue ? '不同' : '相同') : '—',
-        !thought || !parsed?.monologue || thought !== parsed.monologue);
-      const panel = characterState.renderStatePanel(parsed || {}, { thought });
-      ok('面板渲染', panel?.querySelector('.sp-card') ? panel.querySelectorAll('.meter').length + ' 条计量条' : '—',
-        !!panel?.querySelector('.sp-card'));
-      ok('未落库', 'messages / characterStates 均未写入', true);
-    } catch (e) { ok('试发一轮', '异常：' + (e?.message || e), false); }
-    return rows;
-  }
-
-  /** 当前人物此刻的真实状态：状态面板 + 状态链 + 心声流。 */
-  async function soloRunPersonaStateNow(chat) {
-    const rows = [];
-    const ok = (k, v, pass = true) => rows.push({ k, v, ok: pass });
-    try {
-      const pid = soloPid(chat) || chat.id;
-      const st = await characterState.getState(pid);
-      ok('状态记录', st ? '已存在' : '（暂无，发一轮后生成）', true);
-      if (st) {
-        ok('四项数值', `${st.affection ?? 0} / ${st.anxiety ?? 0} / ${st.desire ?? 0} / ${st.possession ?? 0}`, true);
-        ok('表层情绪', st.surfaceEmotion || '—', true);
-        ok('深层情绪', st.deepEmotion || '—', true);
-        ok('内心独白', st.monologue || '—', true);
-        ok('最近变动', st.changeNote || st.lastDelta || '—', true);
-      }
-      const chain = (await store.getByIndex('stateChains', 'roleId', pid)) || [];
-      ok('状态链轮次', chain.length + ' 轮', true);
-      const thoughts = window.__pbInner?.listAppThoughts?.({ roleId: pid, limit: 50 }) || [];
-      ok('心声流', thoughts.length + ' 条', true);
-      ok('最近心声', thoughts[0]?.text || thoughts[0]?.content || '（空）', true);
-      ok('状态卡显隐', characterState.isRoleVisible(pid) ? '显示' : '隐藏', true);
-      ok('状态区模式', window.__pbInner?.getRegionConfig?.(chat.id)?.mode || 'native', true);
-    } catch (e) { ok('当前人物状态', '异常：' + (e?.message || e), false); }
-    return rows;
-  }
-
   async function openSoloNav(chat, k) {
     const cid = chat.id, p = chatPrefs.getChatPrefs(cid);
     const title = soloFlat().find(x => x.k === k)?.label || k;
-    // ---- 测试与诊断子页 ----
-    // ---- 单聊人物测试子页（全部只针对当前对话绑定的那一个角色） ----
-    if (k === 'testPersonaCardInfo') return soloTestSub(chat, k, title, '只读：本会话绑定的这一张人设卡，逐字段自检', () => soloRunPersonaCard(chat));
-    if (k === 'testPersonaInjection') return soloTestSub(chat, k, title, '人设 / 面具 / 状态快照 / 记忆 是否真进本轮请求', () => soloRunPersonaInjection(chat));
-    if (k === 'testPersonaVoice') return soloTestSub(chat, k, title, '用当前人物真发一句测试话，跑完整解析链；不写消息、不写状态', () => soloRunPersonaVoice(chat));
-    if (k === 'testPersonaStateNow') return soloTestSub(chat, k, title, '当前人物此刻的状态 / 状态链 / 心声流', () => soloRunPersonaStateNow(chat));
-    if (k === 'testPersonaAll') return soloTestSub(chat, k, title, '一键跑 4 组单聊人物测试，汇总成可复制的报告（整轮只读）', async () => {
-      const groups = [];
-      try { groups.push(['当前人物卡', await soloRunPersonaCard(chat)]); } catch (_) {}
-      try { groups.push(['人设注入', await soloRunPersonaInjection(chat)]); } catch (_) {}
-      try { groups.push(['试发一轮', await soloRunPersonaVoice(chat)]); } catch (_) {}
-      try { groups.push(['此刻状态', await soloRunPersonaStateNow(chat)]); } catch (_) {}
-      const rows = groups.flatMap(([g, rs]) => rs.map(r => ({ ...r, k: g + ' · ' + r.k })));
-      window.__soloPersonaReport = { build: document.documentElement.dataset.build, at: Date.now(),
-        chatId: chat.id, personaId: soloPid(chat),
-        pass: rows.filter(r => r.ok !== false).length, total: rows.length, rows };
-      return { rows, extra: `<div class="solo-btn-row"><button class="ui-btn" data-solo-preport>复制人物报告</button></div>` };
-    }, (page) => {
-      page.querySelector('[data-solo-preport]')?.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(JSON.stringify(window.__soloPersonaReport, null, 2)); soloToast('报告已复制'); }
-        catch (_) { soloToast('复制失败', true); }
+    if (k === 'schedule') {
+      const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
+      if (!per) { toast('这段对话没绑定角色'); return; }
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261220233000');
+      return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
+        page.querySelector('[data-solo-save]').addEventListener('click', async () => {
+          await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
+          soloToast('已保存'); openSoloSettings(chat);
+        });
       });
-    });
-
-    if (k === 'testPipe') return soloTestSub(chat, k, title, '只读测试：插件 transform 瀑布 → 统一时间轴 → 转发协议 → 特效提示词', () => soloRunPipe(chat));
-    if (k === 'testFx') return soloTestSub(chat, k, title, '触发词 / 内置特效标签 / 骰子 / 逐个试播', async () => {
-      const rows = await soloRunFx();
-      return { rows, extra: `<div class="solo-btn-row"><button class="ui-btn ui-btn-success" data-solo-fxall>逐个试播 5 种</button></div>` };
-    }, (page) => {
-      page.querySelector('[data-solo-fxall]')?.addEventListener('click', () => {
-        const F = window.pbSystem?.fx;
-        (F?.BUILTIN_SCREEN_EFFECTS || []).forEach((x, i) => setTimeout(() => F?.playScreenEffect?.(page, x.id), i * 420));
-        soloToast('逐个试播中');
-      });
-    });
-    if (k === 'testShot') return soloTestSub(chat, k, title, '渲染 PNG 长图 + compose 转发卡片（会写一条可清理的测试卡片）', async () => {
-      const r = await soloRunShot(chat);
-      const img = r.shot?.dataUrl ? `<img class="solo-shot" src="${r.shot.dataUrl}" alt="聊天长图"><a class="ui-btn ui-btn-success" download="测试长图.png" href="${r.shot.dataUrl}">下载长图</a>` : '';
-      r.extra = `<div class="solo-shot-wrap">${img}</div><div class="solo-btn-row"><button class="ui-btn" data-solo-clean>清理测试卡片</button></div>`;
-      return r;
-    }, (page) => {
-      page.querySelector('[data-solo-clean]')?.addEventListener('click', async () => {
-        const n = await soloClearTestData(chat); soloToast('已清理 ' + n + ' 条');
-      });
-    });
-    if (k === 'testData') return soloTestSub(chat, k, title, 'DB 版本 / 12 张新表 / 偏好 / 插件；测试数据固定 id，可随时清掉', async () => {
-      const rows = await soloRunData(chat);
-      return { rows, extra: `<div class="solo-btn-row"><button class="ui-btn ui-btn-success" data-solo-seed>灌 2 条测试消息</button><button class="ui-btn" data-solo-clean>清理测试数据</button></div>` };
-    }, (page) => {
-      page.querySelector('[data-solo-seed]')?.addEventListener('click', async () => { await soloSeedTestData(chat); soloToast('已灌入 2 条'); });
-      page.querySelector('[data-solo-clean]')?.addEventListener('click', async () => { const n = await soloClearTestData(chat); soloToast('已清理 ' + n + ' 条'); });
-    });
-    if (k === 'testAll') return soloTestSub(chat, k, title, '一键跑 4 组测试，汇总成一份可复制的自检报告', async () => {
-      const groups = [];
-      try { groups.push(['主链路', await soloRunPipe(chat)]); } catch (_) {}
-      try { groups.push(['特效', await soloRunFx()]); } catch (_) {}
-      try { const r = await soloRunShot(chat, { write: false }); groups.push(['长图与转发', r.rows]); } catch (_) {}
-      try { groups.push(['数据自检', await soloRunData(chat)]); } catch (_) {}
-      const rows = groups.flatMap(([g, rs]) => rs.map(r => ({ ...r, k: g + ' · ' + r.k })));
-      window.__soloTestReport = { build: document.documentElement.dataset.build, at: Date.now(),
-        pass: rows.filter(r => r.ok !== false).length, total: rows.length, rows };
-      return { rows, extra: `<div class="solo-btn-row"><button class="ui-btn" data-solo-report>复制自检报告</button></div>` };
-    }, (page) => {
-      page.querySelector('[data-solo-report]')?.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(JSON.stringify(window.__soloTestReport, null, 2)); soloToast('报告已复制'); }
-        catch (_) { soloToast('复制失败', true); }
-      });
-    });
-
+    }
     if (k === 'innerArchive') { try { window.pbOpenInnerArchive?.(); } catch (_) {} return; }
     if (k === 'search') {
       return soloSubPage(chat, title, `<input class="ui-input" data-solo-q placeholder="输入关键词"><div data-solo-results class="solo-results"></div>`, (page) => {
@@ -785,9 +443,6 @@ export function createSoloSettings(D) {
     body.dataset.beauty = chatPrefs.getChatPrefs(chat.id).beautyPreset || 'frosted';
     const bits = ['BOUND · POCKET OS'];
     if (soloSwState(chat, 'pin')) bits.push('PINNED');
-    if (soloSwState(chat, 'testOffline')) bits.push('OFFLINE MODE');
-    if (soloSwState(chat, 'testSafeMode')) bits.push('SAFE MODE');
-    if (soloSwState(chat, 'testPersonaCard')) bits.push('STATE CARD');
     body.innerHTML = `<div class="mono-title" data-solo-exit role="button" aria-label="聊天设置 · 点此退出"><div><h1>聊天设置</h1><small>CHAT SETTINGS / 01</small></div><span class="mk">«</span></div>
       <div class="chat-settings-profile">
         <div class="chat-settings-avatar"><svg viewBox="0 0 24 24"><path d="M5 6.6h14a1.8 1.8 0 0 1 1.8 1.8v7.2A1.8 1.8 0 0 1 19 17.4h-7l-3.2 2.4v-2.4H5a1.8 1.8 0 0 1-1.8-1.8V8.4A1.8 1.8 0 0 1 5 6.6z"/><path d="M8.6 11.4h6.8M8.6 14h4"/></svg></div>

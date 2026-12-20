@@ -3,46 +3,45 @@
 // 顺序对应文档截图里的功能标配：消息/朋友圈/相册/通话/音乐/备忘/名片/记忆/人设卡/世界书/设置
 // 外加必须的「提醒事项」。
 
-import * as chat from './apps/chat.js?v=20261220220000';
-import * as album from './apps/album.js?v=20261220220000';
-import * as call from './apps/call.js?v=20261220220000';
-import * as music from './apps/music.js?v=20261220220000';
-import * as notes from './apps/notes.js?v=20261220220000';
-import * as namecard from './apps/namecard.js?v=20261220220000';
-import * as memory from './apps/memory.js?v=20261220220000';
-import * as persona from './apps/persona.js?v=20261220220000';
-import * as worldbook from './apps/worldbook.js?v=20261220220000';
-import * as reminder from './apps/reminder.js?v=20261220220000';
-import * as settings from './apps/settings.js?v=20261220220000';
-import * as beautify from './apps/beautify.js?v=20261220220000';
+import * as chat from './apps/chat.js?v=20261220233000';
+import * as album from './apps/album.js?v=20261220233000';
+import * as call from './apps/call.js?v=20261220233000';
+import * as music from './apps/music.js?v=20261220233000';
+import * as notes from './apps/notes.js?v=20261220233000';
+import * as namecard from './apps/namecard.js?v=20261220233000';
+import * as memory from './apps/memory.js?v=20261220233000';
+import * as persona from './apps/persona.js?v=20261220233000';
+import * as worldbook from './apps/worldbook.js?v=20261220233000';
+import * as reminder from './apps/reminder.js?v=20261220233000';
+import * as settings from './apps/settings.js?v=20261220233000';
+import * as beautify from './apps/beautify.js?v=20261220233000';
 // 体系层新增 App（完全复制对方功能清单）
-import * as journal from './apps/journal.js?v=20261220220000';
-import * as calendar from './apps/calendar.js?v=20261220220000';
-import * as phoneinspect from './apps/phoneinspect.js?v=20261220220000';
-import * as shop from './apps/shop.js?v=20261220220000';
-import * as reading from './apps/reading.js?v=20261220220000';
-import * as presence from './apps/presence.js?v=20261220220000';
-import * as groups from './apps/groups.js?v=20261220220000';
-import * as outbox from './apps/outbox.js?v=20261220220000';
-import * as stickywall from './apps/stickywall.js?v=20261220220000';
+import * as journal from './apps/journal.js?v=20261220233000';
+import * as calendar from './apps/calendar.js?v=20261220233000';
+import * as phoneinspect from './apps/phoneinspect.js?v=20261220233000';
+import * as shop from './apps/shop.js?v=20261220233000';
+import * as reading from './apps/reading.js?v=20261220233000';
+import * as presence from './apps/presence.js?v=20261220233000';
+import * as outbox from './apps/outbox.js?v=20261220233000';
+import * as stickywall from './apps/stickywall.js?v=20261220233000';
 // 按 float-yyk 源码补齐的可扩展体系与特色 App
-import * as plugins from './apps/plugins.js?v=20261220220000';
-import * as drawing from './apps/drawing.js?v=20261220220000';
-import * as screenfx from './apps/screenfx.js?v=20261220220000';
-import * as blackmarket from './apps/blackmarket.js?v=20261220220000';
-import * as gamehall from './apps/gamehall.js?v=20261220220000';
+import * as plugins from './apps/plugins.js?v=20261220233000';
+import * as drawing from './apps/drawing.js?v=20261220233000';
+import * as screenfx from './apps/screenfx.js?v=20261220233000';
+import * as blackmarket from './apps/blackmarket.js?v=20261220233000';
+import * as gamehall from './apps/gamehall.js?v=20261220233000';
 
 // 按 float-yyk 源码补齐的功能 App（第二批：应用市场 / 创作 / 故事 / 生活）
-import * as appmarket from './apps/appmarket.js?v=20261220220000';
-import * as cocreate from './apps/cocreate.js?v=20261220220000';
-import * as xiaohongshu from './apps/xiaohongshu.js?v=20261220220000';
-import * as mapapp from './apps/mapapp.js?v=20261220220000';
-import * as vnapp from './apps/vnapp.js?v=20261220220000';
-import * as storyapp from './apps/storyapp.js?v=20261220220000';
-import * as mixology from './apps/mixology.js?v=20261220220000';
-import * as interview from './apps/interview.js?v=20261220220000';
-import * as resourcehub from './apps/resourcehub.js?v=20261220220000';
-import * as realitybridge from './apps/realitybridge.js?v=20261220220000';
+import * as appmarket from './apps/appmarket.js?v=20261220233000';
+import * as cocreate from './apps/cocreate.js?v=20261220233000';
+import * as xiaohongshu from './apps/xiaohongshu.js?v=20261220233000';
+import * as mapapp from './apps/mapapp.js?v=20261220233000';
+import * as vnapp from './apps/vnapp.js?v=20261220233000';
+import * as storyapp from './apps/storyapp.js?v=20261220233000';
+import * as mixology from './apps/mixology.js?v=20261220233000';
+import * as interview from './apps/interview.js?v=20261220233000';
+import * as resourcehub from './apps/resourcehub.js?v=20261220233000';
+import * as realitybridge from './apps/realitybridge.js?v=20261220233000';
 
 // 覆盖 chat 的显示名为「消息」（功能不变）
 const messages = { ...chat, name: '消息' };
@@ -67,7 +66,6 @@ export const APPS = [
   shop,          // 购物（购物车/收藏/订单/外卖）
   reading,       // 阅读
   presence,      // 在场（线下模式）
-  groups,        // 群聊引擎
   outbox,        // 发件箱 / 云端个人推送
   stickywall,    // 便签墙记忆
   // ===== 按 yyk 源码补齐 =====

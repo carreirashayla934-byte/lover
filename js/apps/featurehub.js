@@ -1,9 +1,9 @@
 // 功能一览 App —— 清单总览（黑白灰极简）+ 缺失功能补全入口
 // 已有功能：点击直达对应 App / 面板；缺失功能：在本模块内做成真实可用的子页。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220220000';
-import * as store from '../store.js?v=20261220220000';
-import { getConfig, setConfig } from '../api.js?v=20261220220000';
-import * as sound from '../sound.js?v=20261220220000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220233000';
+import * as store from '../store.js?v=20261220233000';
+import { getConfig, setConfig } from '../api.js?v=20261220233000';
+import * as sound from '../sound.js?v=20261220233000';
 
 export const id = 'featurehub';
 export const name = '功能一览';
@@ -104,13 +104,13 @@ export async function render(root, ctx) {
     {
       title: '聊天互动', en: 'CHAT', items: [
         { ico: 'chat', title: '单人聊天', sub: '从角色库挑选喜欢的对话', status: 'has', act: () => ctx.openApp('chat') },
-        { ico: 'user', title: '群聊', sub: '创建群组，设置群名与世界观', status: 'new', act: groupPage },
+        { ico: 'user', title: '群聊', sub: '在消息 › 群聊里建群、围观', status: 'has', act: () => { kvSet('pcTab', 'group'); ctx.openApp('chat'); } },
         { ico: 'edit', title: '消息管理', sub: '编辑 · 引用 · 删除', status: 'has', act: () => ctx.openApp('chat') },
         { ico: 'smile', title: '聊天模式', sub: '切换表达方式与语气', status: 'has', act: () => ctx.openApp('chat') },
         { ico: 'sparkle', title: '表情包', sub: '自定义表情与释义', status: 'new', act: stickerPage },
         { ico: 'camera', title: '图片发送', sub: '聊天中分享图片', status: 'new', act: () => { ctx.openApp('chat'); toast('在聊天输入框点「+」→ 发送图片'); } },
         { ico: 'send', title: '转账', sub: '角色间的转账互动', status: 'new', act: () => { ctx.openApp('chat'); toast('在聊天输入框点「+」→ 转账'); } },
-        { ico: 'hash', title: '@成员', sub: '群聊中提及成员', status: 'new', act: groupPage },
+        { ico: 'hash', title: '@成员', sub: '群聊中提及成员', status: 'has', act: () => { kvSet('pcTab', 'group'); ctx.openApp('chat'); } },
       ],
     },
     {

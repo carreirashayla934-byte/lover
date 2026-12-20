@@ -1,27 +1,27 @@
 // 消息 App：完整 Pocket · Chats & Echo 设计稿（果冻导航切 Chats/Echo 两视图）+ 聊天详情页。
 // 无四 tab 栏；数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
 // 数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
-import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261220220000';
-import * as store from '../store.js?v=20261220220000';
-import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261220220000';
+import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261220233000';
+import * as store from '../store.js?v=20261220233000';
+import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261220233000';
 // AI 回复按 Mio 逻辑：AI 在 JSON.messages 里自己决定分几条 → 一次性取全文 → 逐条入库/播放。
 // 所有气泡文本统一走 splitBubbleLines 规范化：一条气泡永远只有一行。
-import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261220220000';
+import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261220233000';
 
 // 全局唯一的规范化入口：任何来源的气泡文本都先拆成单行数组。
 // 幂等，可在每个渲染/入库边界重复调用，保证「时时刻刻」都是一条气泡一行。
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261220220000';
-import * as proactive from '../proactive.js?v=20261220220000';
-import * as characterState from '../character-state.js?v=20261220220000';
-import { buildRoundRule, applyTimeRules } from '../state-round.js?v=20261220220000';
-import { glyphForIcon } from '../app-icons.js?v=20261220220000';
-import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261220220000';
-import * as chatPrefs from '../chat-prefs.js?v=20261220220000';
-import * as anxiety from '../anxiety.js?v=20261220220000';
-import * as msgPopup from '../msg-popup.js?v=20261220220000';
-import * as panels from '../feature-panels.js?v=20261220220000';
-import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261220220000';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261220233000';
+import * as proactive from '../proactive.js?v=20261220233000';
+import * as characterState from '../character-state.js?v=20261220233000';
+import { buildRoundRule, applyTimeRules } from '../state-round.js?v=20261220233000';
+import { glyphForIcon } from '../app-icons.js?v=20261220233000';
+import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261220233000';
+import * as chatPrefs from '../chat-prefs.js?v=20261220233000';
+import * as anxiety from '../anxiety.js?v=20261220233000';
+import * as msgPopup from '../msg-popup.js?v=20261220233000';
+import * as panels from '../feature-panels.js?v=20261220233000';
+import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261220233000';
 
 export const id = 'chat';
 export const name = '消息';
@@ -86,11 +86,12 @@ window.addEventListener('proactive-bubble', (e) => {
 // 之前 segScroll / scrollBottom / attachKeyboard 三处各自 rAF 滚动，且分段播放用
 // behavior:'smooth' 连续触发会互相打断重启 —— 真机上表现为三点/气泡一顿一顿地卡。
 // 现在所有滚动都走这里：同一帧只滚一次，瞬时到位，气泡自身的淡入动画负责柔和感。
-import { scrollChatBottom, attachKeyboard, fmtTime, fmtDay, fmtMoment, fmtDivider, avatarHtml, resolveMsgAvatar } from './chat/view-base.js?v=20261220220000';
-import { CHAT_SETTINGS_HTML, wireChatSettings, wireProactiveSettings, wireStateSettings, wireFavorites, wireChatDesignSettings, pickChatBgFile } from './chat/settings-panel.js?v=20261220220000';
-import { createProfilePage } from './chat/profile-page.js?v=20261220220000';
-import { createSoloSettings } from './chat/solo-settings.js?v=20261220220000';
-import { SEG_TIMING, segRand, segSleep, attachTranslationUI, chatOrder, chatCreated, sortChats, ensureChatOrder, otherSegmentRow, typingRow, segScroll, animateIn, playSegments, purgeTestChats, purgeSeedCompanion } from './chat/segments.js?v=20261220220000';
+import { scrollChatBottom, attachKeyboard, fmtTime, fmtDay, fmtMoment, fmtDivider, avatarHtml, resolveMsgAvatar } from './chat/view-base.js?v=20261220233000';
+import { CHAT_SETTINGS_HTML, wireChatSettings, wireProactiveSettings, wireStateSettings, wireFavorites, wireChatDesignSettings, pickChatBgFile } from './chat/settings-panel.js?v=20261220233000';
+import { createProfilePage } from './chat/profile-page.js?v=20261220233000';
+import { createGroupUI } from './chat/group/index.js?v=20261220233000';
+import { createSoloSettings } from './chat/solo-settings.js?v=20261220233000';
+import { SEG_TIMING, segRand, segSleep, attachTranslationUI, chatOrder, chatCreated, sortChats, ensureChatOrder, otherSegmentRow, typingRow, segScroll, animateIn, playSegments, purgeTestChats, purgeSeedCompanion } from './chat/segments.js?v=20261220233000';
 
 export function render(root, ctx) {
   const win = root.parentElement;
@@ -119,6 +120,30 @@ export function render(root, ctx) {
   // 群聊室（仿单聊 chatPage 的覆盖层；morePage 压在它上面做「聊天设置」）
   const pcgRoom = el('div', { class: 'page page-chat pcg-room', id: 'page-pcg-room' });
   shell.append(pcgRoom);
+  // 群聊整套 UI（只建一次；聊天页 / 设置页 / 成员页都挂在 shell 上）
+  let groupUIInst = null;
+  function groupUI() {
+    if (groupUIInst) return groupUIInst;
+    groupUIInst = createGroupUI({
+      host: shell, roomPage: pcgRoom,
+      viewBox: () => root.querySelector('#pc-view-group'),
+      toast: (m) => toast(m), confirm: (...a) => ctx.confirm(...a), openApp: (id) => ctx.openApp(id),
+      openPrivate: async (pid) => {
+        const all = await store.getAll('chats');
+        let c = all.find(x => x.personaId === pid);
+        if (!c) {
+          const per = await store.get('personas', pid); if (!per) return;
+          const order = all.reduce((m, x) => Math.max(m, Number(x.order) || 0), 0) + 1;
+          c = { id: store.uid(), title: per.name || '新联系人', preview: '开始新的对话', avatar: per.avatar || '', personaId: pid,
+            createdAt: Date.now(), updatedAt: Date.now(), pinned: 0, unread: 0, order };
+          await store.put('chats', c);
+        }
+        showThread(c.id);
+      },
+      gotoEcho: () => window.dispatchEvent(new Event('pc-open-echo')),
+    });
+    return groupUIInst;
+  }
 
   // 消息弹窗：注册可见性判断与跳转回调（供全局通知模块决定要不要弹、点击跳到哪）。
   // visible：只有该会话详情页正在前台显示才算「用户看得见」，此时不弹横幅。
@@ -136,6 +161,7 @@ export function render(root, ctx) {
     chatPage.classList.remove('active');
     morePage.classList.remove('active');
     pcgRoom.classList.remove('active');
+    groupUIInst?.closeAll();
     if (detachKeyboard) { detachKeyboard(); detachKeyboard = null; }
     currentChatId = null;
     refreshBadges();
@@ -293,10 +319,6 @@ export function render(root, ctx) {
       </div>
 
       <div class="view" id="pc-view-group">
-        <div id="pcg-cards" class="pcg-cards"></div>
-        <div class="pcg-add"><input id="pcg-text" aria-label="输入一句话"><button data-pcg="run">试跑一轮</button><button data-pcg="ai">真发一轮</button></div>
-        <div class="pcg-out" id="pcg-out" hidden></div>
-        <div class="pcg-sec"><div class="pcg-sec__t">轮次记录</div><div id="pcg-turns"></div></div>
       </div>`;
 
     // 果冻导航（常驻不滚动）
@@ -325,11 +347,6 @@ export function render(root, ctx) {
       <textarea id="pc-echo-input" maxlength="280" placeholder="此刻在想什么？"></textarea>
       <div class="btns"><button class="cancel" id="pc-echo-cancel">Cancel</button><button class="ok" id="pc-echo-ok">Post</button></div></div>`;
     p.append(echoMask);
-    // 群聊「建群」弹卡片：仿 yyk GroupCreateModal 两步式（选择群成员 → 群聊名称）
-    const pcgPop = el('div', { class: 'pcg-pop', id: 'pcg-pop', role: 'dialog', 'aria-modal': 'true' });
-    pcgPop.innerHTML = `<div class="pcg-pop__veil" data-pcg="create-cancel"></div>
-      <div class="pcg-pop__card" id="pcg-pop-card"></div>`;
-    p.append(pcgPop);
     const rowMenuEl = el('div', { class: 'menu rowmenu', id: 'pc-rowmenu', role: 'menu' });
     rowMenuEl.innerHTML = `<button data-act="pin">Pin to top</button><button data-act="unread">Mark unread</button><button data-act="mute">Mute</button><button data-act="delete">Delete</button>`;
     p.append(rowMenuEl);
@@ -463,11 +480,11 @@ export function render(root, ctx) {
     const mediaSVG = (kind) => kind === 'wave'
       ? `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f0f0f3"/><g stroke="#cfcfd5" stroke-width="1.4" fill="none"><path d="M24 96c30-44 60-44 90 0s60 44 90 0 60-44 90 0 60 44 66 0"/><path d="M24 116c30-30 60-30 90 0s60 30 90 0 60-30 90 0 60 30 66 0"/></g><circle cx="180" cy="96" r="26" fill="#1f1f23"/><circle cx="180" cy="96" r="8" fill="#f0f0f3"/></svg>`
       : `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f1f1f4"/><circle cx="272" cy="54" r="34" fill="#e2e2e6"/><circle cx="286" cy="46" r="28" fill="#f1f1f4"/><path d="M0 142c70-16 128-18 196-4 54 10 102 8 164-8v50H0z" fill="#e6e6ea"/><path d="M0 154c82-10 154-8 232 2 46 6 86 4 128-4v28H0z" fill="#dcdce1"/><line x1="48" y1="32" x2="48" y2="86" stroke="#c8c8ce" stroke-width="1.5"/><circle cx="48" cy="90" r="2.5" fill="#232326"/></svg>`;
-    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261220220000');
+    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261220233000');
     // 好友申请：被删的角色发来的验证消息，通过就把 TA 的对话加回来
     async function renderFR() {
       const box = $('pc-fr'); if (!box) return;
-      const F = await import('../system/friend-request.js?v=20261220220000');
+      const F = await import('../system/friend-request.js?v=20261220233000');
       const pend = (await F.listRequests()).filter(r => r.status === 'pending');
       const pm = Object.fromEntries(((await store.getAll('personas')) || []).map(x => [x.id, x]));
       box.innerHTML = pend.map(r => { const per = pm[r.characterId] || {}; return `<div class="pc-fr__card">
@@ -552,7 +569,7 @@ export function render(root, ctx) {
       $('pc-view-group').classList.toggle('on', tab === 'group');
       $('pc-title').textContent = tab === 'chats' ? 'Chats' : tab === 'echo' ? 'Echo' : 'Groups';
       $('pc-subtitle').textContent = tab === 'chats' ? 'POCKET COMPANION OS'
-        : tab === 'echo' ? 'ECHO · MOMENTS & RESONANCE' : 'GROUP · DIALOGUE FLOW & DIRECTOR';
+        : tab === 'echo' ? 'ECHO · MOMENTS & RESONANCE' : 'GROUPS · 群通知 & 群管理';
       $('pc-create').textContent = tab === 'chats' ? 'Create' : tab === 'echo' ? '发布' : '建群';
       updateThumb(jellyIdx);
       if (tab === 'chats') renderChats();
@@ -560,504 +577,11 @@ export function render(root, ctx) {
       else renderGroupView();
     }
 
-    // ===== 群聊 tab：卡片 → 聊天室（仿单聊），复用体系层群聊引擎 =====
-    // 口径来自 float-yyk 源码：GroupAvatar 固定 2×2、GroupCreateModal 两步选 char、
-    // chat-settings-panel iOS 分组列表版式。
-    let pcgGid = '';
-    const G = () => window.pbSystem?.group;
-    const pcgFmt = (t) => t ? new Date(t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-    const turnsCountCache = {};
-    const pcgTone = (s) => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['g1','g2','g3','g4','g5'][h % 5]; };
-    const pcgNameColors = { g1:'#5b6f96', g2:'#986274', g3:'#5d8268', g4:'#94744c', g5:'#6a6891' };
-    const pcgPrefsId = (gid) => 'group:' + gid;
-    const pcgAiKey = (gid) => 'pcgAi:' + gid;
-    const pcgSetKey = (gid, k) => 'pcgSet:' + gid + ':' + k;
-    const pcgMembersWithAvatarsCache = {};
+    // ===== 群聊 tab：整套在 chat/group/（列表 · 建群 · 聊天页 · 设置 · 成员）=====
+    const renderGroupView = () => groupUI().renderList();
+    const openPcgCreate = () => groupUI().openCreate();
+    const closePcgCreate = () => {};
 
-    /** yyk GroupAvatar：固定 2×2 四格、取前 4 位成员；自定义群头像直接整图。 */
-    function pcgGridAvatar(members = [], size = 40, customSrc = '') {
-      if (customSrc) return `<img class="pcg-custom-av" style="--pcg-size:${size}px" src="${escapeHtml(customSrc)}" alt="">`;
-      const inner = Array.from({ length: 4 }, (_, i) => members[i]).map(m => {
-        if (!m) return '<i></i>';
-        const nm = typeof m === 'string' ? m : (m.name || '');
-        const av = typeof m === 'object' ? (m.avatar || '') : '';
-        return av ? `<i><img src="${escapeHtml(av)}" alt=""></i>`
-                  : `<i class="${pcgTone(nm)}">${escapeHtml(nm.slice(0, 1) || '?')}</i>`;
-      }).join('');
-      return `<span class="pcg-grid-avatar" style="--pcg-size:${size}px">${inner}</span>`;
-    }
-    /** 按成员名从人设卡取头像，喂给微信 2×2 群头像。 */
-    async function pcgMembersWithAvatars(members = []) {
-      let personas = [];
-      try { personas = (await store.getAll('personas')) || []; } catch (_) {}
-      return members.map(m => {
-        const nm = typeof m === 'string' ? m : (m.name || '');
-        const p = personas.find(x => (x.name || '') === nm);
-        return { name: nm, avatar: p?.avatar || (typeof m === 'object' ? m.avatar || '' : '') };
-      });
-    }
-    async function renderGroupView() {
-      const box = $('pc-view-group'); if (!box) return;
-      const g = G();
-      const gs = g ? (await g.listGroups()) : [];
-      if (!gs.some(x => x.id === pcgGid)) pcgGid = gs[0]?.id || '';
-      const cur = gs.find(x => x.id === pcgGid);
-      const cards = $('pcg-cards');
-      if (cards) {
-        const html = [];
-        for (const x of gs) {
-          const ms = await pcgMembersWithAvatars(x.members || []);
-          const names = ms.map(m => m.name);
-          html.push(`<button class="pcg-card ${x.id === pcgGid ? 'on' : ''}" data-pcg="pick" data-id="${escapeHtml(x.id)}">
-            ${pcgGridAvatar(ms, 44, x.avatar || '')}
-            <span class="pcg-card__main">
-              <span class="pcg-card__top"><b>${escapeHtml(x.name)}</b><small>${names.length} 人</small></span>
-              <span class="pcg-card__names">${escapeHtml(names.join(' · '))}</span>
-              ${x.world ? `<span class="pcg-card__world">${escapeHtml(x.world)}</span>` : ''}
-              <span class="pcg-card__foot"><em>游标 ${x.cursor || 0}</em><em>${turnsCountCache[x.id] || 0} 轮</em></span>
-            </span>
-          </button>`);
-        }
-        cards.innerHTML = html.join('');
-      }
-      const turns = cur && g ? (await g.listTurns(cur.id) || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
-      if (cur) turnsCountCache[cur.id] = turns.length;
-      $('pcg-turns').innerHTML = turns.slice(0, 8).map((t, i) => `
-        <div class="pcg-turn"><div class="pcg-turn__h"><b>第 ${turns.length - i} 轮</b><small>${pcgFmt(t.createdAt)}${t.ai ? ' · AI 真发' : ''}</small></div>
-          <p>发言：${escapeHtml((t.speakers || []).join('、'))}｜沉默：${escapeHtml((t.silent || []).join('、') || '无')}｜@：${escapeHtml((t.mentioned || []).join('、') || '无')}</p>
-          <div class="pcg-turn__code">${escapeHtml((t.reply || t.prompt || '').slice(0, 300))}</div></div>`).join('');
-    }
-
-    // ===== 建群弹卡片：yyk GroupCreateModal 两步式 =====
-    let pcgStep = 'pick', pcgPicked = new Set(), pcgPersonas = [], pcgSpectator = false, pcgNewAvatar = '', pcgAvUrlMode = false;
-    const pcgSelChars = () => [...pcgPicked].map(id => pcgPersonas.find(c => c.id === id)).filter(Boolean);
-    async function openPcgCreate() {
-      const pop = $('pcg-pop'); if (!pop) return;
-      try { pcgPersonas = (await store.getAll('personas')) || []; } catch (_) { pcgPersonas = []; }
-      pcgStep = 'pick'; pcgPicked = new Set(); pcgSpectator = false; pcgNewAvatar = ''; pcgAvUrlMode = false;
-      pop.classList.add('on'); paintPcgPop();
-      setTimeout(() => { try { $('pcg-n')?.focus(); } catch (_) {} }, 120);
-    }
-    function closePcgCreate() { $('pcg-pop')?.classList.remove('on'); }
-    function pcgContactHtml(c, selected, clickable = true, tag = '') {
-      return `<${clickable ? 'button' : 'div'} class="pcg-contact-item ${selected ? 'on' : ''}" ${clickable ? `data-pcg="char" data-char="${escapeHtml(c.id)}"` : ''}>
-        <span class="pcg-contact-avatar ${pcgTone(c.name)}">${c.avatar ? `<img src="${escapeHtml(c.avatar)}" alt="">` : escapeHtml((c.name || '?').slice(0, 1))}</span>
-        <span class="pcg-contact-name">${escapeHtml(c.name || '')}</span>
-        ${tag ? `<span class="pcg-contact-tag">${escapeHtml(tag)}</span>` : ''}
-      </${clickable ? 'button' : 'div'}>`;
-    }
-    function pcgRepaintAv() {
-      const row = $('pcg-pop-card')?.querySelector('[data-pcg-av-row]'); if (!row) return;
-      const chars = pcgSelChars();
-      row.innerHTML = pcgGridAvatar(chars, 46, pcgNewAvatar) +
-        `<div class="pcg-av-btns"><button data-pcg="av-local">本地选择</button><button data-pcg="av-url">图片 URL</button>` +
-        (pcgNewAvatar ? '<button data-pcg="av-reset">恢复默认</button>' : '') + `</div>`;
-    }
-    function pcgHideAvUrl() {
-      const box = $('pcg-pop-card')?.querySelector('[data-pcg-av-urlbox]'); if (box) box.style.display = 'none';
-    }
-    function paintPcgPop() {
-      const card = $('pcg-pop-card'); if (!card) return;
-      const n = pcgPicked.size;
-      if (pcgStep === 'pick') {
-        const list = pcgPersonas.map(c => pcgContactHtml(c, pcgPicked.has(c.id), true)).join('');
-        card.innerHTML = `<div class="pcg-pop__t">选择群成员</div>
-          <label class="pcg-check"><input type="checkbox" data-pcg="spectator" ${pcgSpectator ? 'checked' : ''}>
-            <span>围观模式<small>我不加入，可选非好友角色</small></span></label>
-          <div class="pcg-contact-list">${list}</div>
-          ${n === 1 ? '<p class="pcg-pop__hint">至少选择 2 位成员</p>' : ''}
-          <div class="pcg-pop__btns"><button data-pcg="create-cancel">取消</button>
-            <button class="success" data-pcg="step-next" ${n >= 2 ? '' : 'disabled'}>下一步${n ? ` (${n} 人)` : ''}</button></div>`;
-      } else {
-        const chars = pcgSelChars();
-        const defaultName = [...chars.map(c => c.name), ...(pcgSpectator ? [] : ['我'])].join('、');
-        card.innerHTML = `<div class="pcg-pop__t">群聊名称</div>
-          <label class="pcg-pop__f"><span>群名</span><input id="pcg-n" autocomplete="off" placeholder="${escapeHtml(defaultName)}"></label>
-          <div class="pcg-contact-list">${chars.map(c => pcgContactHtml(c, false, false)).join('')}</div>
-          <div class="pcg-av-row" data-pcg-av-row>${pcgGridAvatar(chars, 46, pcgNewAvatar)}
-            <div class="pcg-av-btns">
-              <button data-pcg="av-local">本地选择</button><button data-pcg="av-url">图片 URL</button>
-              ${pcgNewAvatar ? '<button data-pcg="av-reset">恢复默认</button>' : ''}
-            </div></div>
-          <input type="file" id="pcg-av-file" accept="image/*" hidden>
-          <div data-pcg-av-urlbox style="display:${pcgAvUrlMode ? 'block' : 'none'}"><div class="pcg-pop__f"><span>URL</span><input id="pcg-av-url" class="pcg-ui-input" placeholder="https://…"></div><div class="pcg-pop__btns"><button data-pcg="av-apply">应用</button></div></div>
-          <label class="pcg-check"><input type="checkbox" data-pcg="spectator" ${pcgSpectator ? 'checked' : ''}>
-            <span>围观模式<small>我不加入群聊</small></span></label>
-          <span class="pcg-pop__lab">群说明（仅 AI 可见）</span>
-          <textarea class="pcg-ui-textarea" id="pcg-w" maxlength="4000"></textarea>
-          <div class="pcg-pop__btns"><button data-pcg="step-back">返回</button><button class="success" data-pcg="create-submit">创建</button></div>`;
-      }
-    }
-    function pcgPopClick(e) {
-      const b = e.target.closest('[data-pcg]'); if (!b) return;
-      const a = b.dataset.pcg;
-      if (a === 'char') {
-        const id = b.dataset.char, card = $('pcg-pop-card');
-        pcgPicked.has(id) ? pcgPicked.delete(id) : pcgPicked.add(id);
-        b.classList.toggle('on', pcgPicked.has(id));
-        const n = pcgPicked.size, nxt = card?.querySelector('[data-pcg="step-next"]');
-        if (nxt) { nxt.disabled = n < 2; nxt.textContent = '下一步' + (n ? ` (${n} 人)` : ''); }
-        let hint = card?.querySelector('.pcg-pop__hint');
-        if (n === 1 && !hint) card?.querySelector('.pcg-contact-list')?.insertAdjacentHTML('afterend', '<p class="pcg-pop__hint">至少选择 2 位成员</p>');
-        else if (n !== 1 && hint) hint.remove();
-      }
-      else if (a === 'step-next') { if (pcgPicked.size >= 2) { pcgStep = 'name'; paintPcgPop(); setTimeout(() => { try { $('pcg-n')?.focus(); } catch (_) {} }, 80); } }
-      else if (a === 'step-back') { pcgStep = 'pick'; paintPcgPop(); }
-      else if (a === 'create-cancel') closePcgCreate();
-      else if (a === 'av-local') $('pcg-av-file')?.click();
-      else if (a === 'av-url') { pcgAvUrlMode = true; const box = $('pcg-pop-card')?.querySelector('[data-pcg-av-urlbox]'); if (box) box.style.display = 'block'; }
-      else if (a === 'av-apply') {
-        const u = ($('pcg-av-url')?.value || '').trim();
-        if (!/^https?:\/\//i.test(u)) return;
-        pcgNewAvatar = u; pcgAvUrlMode = false; pcgRepaintAv(); pcgHideAvUrl();
-      }
-      else if (a === 'av-reset') { pcgNewAvatar = ''; pcgAvUrlMode = false; pcgRepaintAv(); pcgHideAvUrl(); }
-      else if (a === 'create-submit') pcgCreateGroup();
-    }
-    function pcgPopChange(e) {
-      if (e.target.matches('[data-pcg="spectator"]')) { pcgSpectator = e.target.checked; }
-      if (e.target.id === 'pcg-av-file') {
-        const f = e.target.files?.[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => { pcgNewAvatar = String(r.result || ''); pcgRepaintAv(); };
-        r.readAsDataURL(f);
-      }
-    }
-    async function pcgCreateGroup() {
-      const g = G(); const chars = pcgSelChars();
-      if (!g || chars.length < 2) return;
-      const name = ($('pcg-n')?.value || '').trim() || [...chars.map(c => c.name), ...(pcgSpectator ? [] : ['我'])].join('、');
-      const rec = await g.createGroup({ name, world: ($('pcg-w')?.value || '').trim(), members: chars.map(c => c.name) });
-      if (pcgNewAvatar) await store.put('groupChats', { ...rec, avatar: pcgNewAvatar });
-      if (pcgSpectator) store.kvSet(pcgSetKey(rec.id, 'spectator'), true);
-      pcgGid = rec.id; closePcgCreate(); await renderGroupView();
-      window.pbLive?.touch?.('group-create', { groupId: rec.id });
-    }
-    async function pcgRun(ai) {
-      const g = G(); if (!g || !pcgGid) return;
-      const txt = ($('pcg-text')?.value || '').trim();
-      const t = await g.runTurn(pcgGid, { userText: txt, lastSpeaker: '', sessionId: window.pbSystemCtx?.sessionId || '', ai });
-      const roles = Object.entries(t?.byRole || {}).map(([k, v]) => `${k}：${v.join(' / ')}`).join('\n');
-      const out = $('pcg-out');
-      out.textContent = `本轮发言：${(t?.speakers || []).join('、') || '（空）'}｜识别 @：${(t?.mentioned || []).join('、') || '（无）'}${ai ? (t?.ai ? '｜AI 真发' : '｜未配 API，走本地调度') : ''}\n\n${ai ? (roles || t?.prompt || '') : (t?.prompt || '')}`;
-      out.hidden = false;
-      window.pbLive?.touch?.('group-tab', { groupId: pcgGid });
-      await renderGroupView();
-    }
-
-    // ===== 群聊室：仿单聊 chatPage（header / 气泡流 / 输入区）=====
-    let pcgRoomGid = '';
-    async function openGroupRoom(gid) {
-      const g = G(); if (!g) return;
-      const grp = await g.getGroup(gid); if (!grp) return;
-      pcgRoomGid = gid;
-      pcgRoom.innerHTML = '';
-      pcgRoom.classList.add('active');
-      const ms = await pcgMembersWithAvatars(grp.members || []);
-      const header = el('div', { class: 'chat-header' });
-      header.innerHTML = `
-        <div class="star-exit" data-act="back" title="退出聊天">${icon('star')}</div>
-        <div class="header-center">
-          <span class="pcg-head-av" data-act="members">${pcgGridAvatar(ms, 38, grp.avatar || '')}</span>
-          <div class="header-namerow"><div class="header-name">${escapeHtml(grp.name)}</div><div class="header-status" data-role="status">${ms.length} 人</div></div>
-        </div>
-        <div class="more-icon" data-act="more" title="聊天设置" role="button" aria-label="聊天设置"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>`;
-      header.querySelector('[data-act="back"]').addEventListener('click', () => {
-        pcgRoom.classList.remove('active'); morePage.classList.remove('active');
-        morePage.classList.remove('pcg-yyk-host'); renderGroupView();
-      });
-      header.querySelector('[data-act="more"]').addEventListener('click', () => openGroupSettings(grp));
-      header.querySelector('[data-act="members"]').addEventListener('click', () => openGroupSettings(grp));
-      pcgRoom.append(header);
-      const wrap = el('div', { class: 'chat-wrap', id: 'pcgWrap' });
-      pcgRoom.append(wrap);
-      const area = el('div', { class: 'input-area' });
-      area.innerHTML = `<div class="input-wrap">
-        <textarea class="chat-textarea" rows="1" aria-label="输入消息"></textarea>
-        <button class="send-btn" data-act="send">${icon('send')}</button>
-      </div>`;
-      pcgRoom.append(area);
-      // 群专属偏好即改即应用于群聊室（与单聊同一套 chatPrefs 管线）
-      try {
-        const prefs = chatPrefs.getChatPrefs(pcgPrefsId(gid));
-        await chatPrefs.applyChatPage(pcgRoom, prefs, { id: pcgPrefsId(gid), title: grp.name, personaId: '' });
-        wrap.classList.remove('wp-grid','wp-dots','wp-ink','wp-photo');
-        if (prefs.wallpaper && prefs.wallpaper !== 'default') wrap.classList.add('wp-' + prefs.wallpaper);
-      } catch (_) {}
-
-      const addBubble = (m) => {
-        const mine = m.role === 'user';
-        const row = el('div', { class: 'msg-row-' + (mine ? 'self' : 'other') });
-        const col = el('div', { class: 'msg-col' });
-        if (!mine) {
-          const nm = el('div', { class: 'pcg-bubble-name', text: m.speaker || '' });
-          nm.style.setProperty('--chat-name-color', pcgNameColors[pcgTone(m.speaker)] || '#85858b');
-          col.append(nm);
-        }
-        col.append(el('div', { class: 'msg-bubble-' + (mine ? 'self' : 'other'), text: m.content || '' }));
-        col.append(el('div', { class: 'msg-footer', text: pcgFmt(m.createdAt) }));
-        row.append(col); wrap.append(row);
-        wrap.scrollTop = wrap.scrollHeight;
-      };
-      let hist = [];
-      try { hist = (await store.getByIndex('groupMessages', 'groupId', gid)) || []; } catch (_) {}
-      hist.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(addBubble);
-      let pcgSeq = hist.length ? Math.max(...hist.map(m => m.createdAt || 0)) + 1 : Date.now();
-
-      async function send() {
-        const ta = area.querySelector('.chat-textarea');
-        const txt = (ta.value || '').trim(); if (!txt) return;
-        ta.value = '';
-        const mine = { id: store.uid(), groupId: gid, role: 'user', speaker: '我', content: txt, createdAt: pcgSeq++ };
-        await store.put('groupMessages', mine); addBubble(mine);
-        const aiOn = store.kvGet(pcgAiKey(gid), true) !== false;
-        let t = null;
-        try { t = await g.runTurn(gid, { userText: txt, lastSpeaker: '', sessionId: window.pbSystemCtx?.sessionId || '', ai: aiOn }); }
-        catch (_) { return; }
-        for (const [name, lines] of Object.entries(t?.byRole || {})) {
-          for (const line of lines) {
-            const m = { id: store.uid(), groupId: gid, role: 'assistant', speaker: name, content: line, createdAt: pcgSeq++ };
-            await store.put('groupMessages', m); addBubble(m);
-          }
-        }
-        window.pbLive?.touch?.('group-room', { groupId: gid });
-      }
-      area.querySelector('[data-act="send"]').addEventListener('click', send);
-      area.querySelector('.chat-textarea').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-      });
-    }
-
-    // ===== 群聊「聊天设置」：yyk chat-settings-panel iOS 分组列表版式 =====
-    const PCG_SECTIONS = [
-      { title: '功能设置', items: [
-        { k: 'pin', label: '置顶聊天', type: 'sw' },
-        { k: 'search', label: '查找聊天记录', type: 'nav' },
-        { k: 'nativeStatus', label: '原生状态栏', type: 'sw', on: 1 },
-        { k: 'customStatus', label: '自定义状态栏', type: 'nav' },
-      ]},
-      { title: 'AI 设置', items: [
-        { k: 'bilingual', label: '双语翻译', type: 'sw' },
-        { k: 'quoteTrans', label: '引文翻译', type: 'sw' },
-        { k: 'collapseTrans', label: '折叠中文译文', type: 'sw' },
-        { k: 'bilingualPrompt', label: '双语提示词', type: 'nav' },
-        { k: 'streamOnline', label: '线上流式生成', type: 'sw' },
-        { k: 'streamOffline', label: '线下流式生成', type: 'sw' },
-        { k: 'imageCount', label: '传入最近图片数', type: 'nav' },
-        { k: 'agentComputer', label: 'TA 的电脑', type: 'nav' },
-      ]},
-      { title: '外观与体验', items: [
-        { k: 'chatBg', label: '聊天背景', type: 'nav' },
-        { k: 'beautyPreset', label: '美化预设', type: 'nav' },
-        { k: 'videoBg', label: '视频通话背景', type: 'nav' },
-        { k: 'voiceBg', label: '语音通话背景', type: 'nav' },
-        { k: 'dropSticker', label: '丢弃无效表情包', type: 'sw' },
-        { k: 'screenFx', label: '全屏特效', type: 'nav' },
-        { k: 'customCSS', label: '自定义 CSS 样式', type: 'nav' },
-      ]},
-      { title: '群聊管理', items: [
-        { k: 'groupDesc', label: '群说明（仅 AI 可见）', type: 'nav' },
-        { k: 'members', label: '群成员管理', type: 'nav' },
-        { k: 'invite', label: '拉人进群', type: 'nav' },
-        { k: 'adminAct', label: '允许角色对我使用管理操作', type: 'sw' },
-        { k: 'aiSend', label: 'AI 真发', type: 'sw', on: 1 },
-        { k: 'reclaimOwner', label: '收回群主身份', type: 'act' },
-      ]},
-      { title: '会话管理', items: [
-        { k: 'clearOnline', label: '清空线上聊天记录', type: 'danger' },
-        { k: 'clearOffline', label: '清空线下聊天记录', type: 'danger' },
-        { k: 'deleteGroup', label: '删除会话', type: 'danger' },
-      ]},
-    ];
-    function pcgSw(gid, k, on) {
-      return `<span class="ui-toggle" ${on ? 'data-checked' : ''}><i class="ui-toggle-knob"></i></span>`;
-    }
-    function pcgSetHtml(grp) {
-      const gid = grp.id;
-      const row = (it) => {
-        const on = store.kvGet(pcgSetKey(gid, it.k), it.on ? 1 : 0) === 1 || (it.k === 'aiSend' && store.kvGet(pcgAiKey(gid), true) !== false);
-        const right = it.type === 'sw' ? pcgSw(gid, it.k, on)
-          : it.type === 'nav' ? '<span class="menu-desc">›</span>'
-          : it.type === 'danger' ? '<span class="menu-desc">›</span>'
-          : '<span class="menu-desc">›</span>';
-        const cls = it.type === 'danger' ? 'menu-label menu-label-danger' : 'menu-label';
-        return `<button class="menu-item" data-pcg="${it.type}" data-k="${it.k}">
-          <div class="menu-label-group"><span class="${cls}">${escapeHtml(it.label)}</span></div>
-          <div class="menu-right">${right}</div></button>`;
-      };
-      return PCG_SECTIONS.map(sec => `<section class="chat-settings-section"><h2>${escapeHtml(sec.title)}</h2>
-        <div class="menu-group">${sec.items.map(row).join('')}</div></section>`).join('');
-    }
-    async function pcgApplySw(grp, k, on) {
-      const gid = grp.id;
-      store.kvSet(pcgSetKey(gid, k), on ? 1 : 0);
-      // 能落到真实管线的键同步写 chatPrefs / 群开关
-      const prefMap = { bilingual: 'bilingual', streamOnline: 'streamOnline', streamOffline: 'streamOffline',
-        collapseTrans: 'collapseBilingualTranslation', dropSticker: 'dropInvalidSticker', offlineMode: 'offlineMode' };
-      if (prefMap[k]) {
-        try { await chatPrefs.setChatPrefs(pcgPrefsId(gid), { [prefMap[k]]: on });
-          await chatPrefs.applyChatPage(pcgRoom, chatPrefs.getChatPrefs(pcgPrefsId(gid)), { id: pcgPrefsId(gid), title: grp.name, personaId: '' }); } catch (_) {}
-      }
-      if (k === 'aiSend') store.kvSet(pcgAiKey(gid), on);
-      if (k === 'pin') store.kvSet(pcgSetKey(gid, 'pinned'), on ? 1 : 0);
-      window.pbLive?.touch?.('group-set', { groupId: gid, k });
-    }
-    function pcgSubPage(title, inner, wire) {
-      const page = el('div', { class: 'pcg-yyk' });
-      page.innerHTML = `<div class="chat-info-menu"><div class="chat-settings-section"><h2>${escapeHtml(title)}</h2>
-        <div class="menu-group pcg-set-editor">${inner}</div></div>
-        <div class="pcg-pop__btns" style="padding:0 2px"><button data-pcg="sub-back">返回</button></div></div>`;
-      morePage.innerHTML = '';
-      const bar = el('div', { class: 'more-top' });
-      bar.innerHTML = `<div class="more-back" data-act="back">${icon('back')}</div><div class="more-title">${escapeHtml(title)}</div><div class="more-top-spacer"></div>`;
-      morePage.append(bar, page);
-      bar.querySelector('[data-act="back"]').addEventListener('click', () => openGroupSettings(currentPcgGrp));
-      page.querySelector('[data-pcg="sub-back"]')?.addEventListener('click', () => openGroupSettings(currentPcgGrp));
-      try { wire?.(page); } catch (_) {}
-    }
-    let currentPcgGrp = null;
-    function openPcgNav(grp, k) {
-      const title = PCG_SECTIONS.flatMap(s => s.items).find(x => x.k === k)?.label || k;
-      if (k === 'search') {
-        const inner = `<input class="ui-input" data-pcg-q placeholder="输入关键词"><div data-pcg-results style="display:flex;flex-direction:column;gap:6px"></div>`;
-        return pcgSubPage(title, inner, (page) => {
-          const draw = async () => {
-            const q = (page.querySelector('[data-pcg-q]')?.value || '').trim();
-            let rows = [];
-            try { rows = (await store.getByIndex('groupMessages', 'groupId', grp.id)) || []; } catch (_) {}
-            const hit = q ? rows.filter(m => (m.content || '').includes(q)) : rows;
-            page.querySelector('[data-pcg-results]').innerHTML = hit.length
-              ? hit.sort((a,b)=>a.createdAt-b.createdAt).slice(-20).map(m => `<div class="menu-item"><div class="menu-label-group"><span class="menu-label">${escapeHtml(m.speaker||'')}</span><span class="menu-desc">${escapeHtml(String(m.content||'').slice(0,80))}</span></div></div>`).join('')
-              : '<span class="menu-desc">无相关聊天记录</span>';
-          };
-          page.querySelector('[data-pcg-q]')?.addEventListener('input', draw); draw();
-        });
-      }
-      if (k === 'groupDesc') {
-        return pcgSubPage(title, `<textarea class="ui-textarea" data-pcg-desc rows="5" maxlength="4000">${escapeHtml(grp.world || '')}</textarea><button class="ui-btn ui-btn-success" data-pcg-save>保存，下一轮生效</button>`, (page) => {
-          page.querySelector('[data-pcg-save]')?.addEventListener('click', async () => {
-            const v = (page.querySelector('[data-pcg-desc]')?.value || '').trim();
-            await store.put('groupChats', { ...grp, world: v }); currentPcgGrp = { ...grp, world: v };
-            await renderGroupView(); openGroupSettings(currentPcgGrp);
-          });
-        });
-      }
-      if (k === 'members' || k === 'invite') {
-        const list = (grp.members || []).map(m => pcgContactHtml({ name: m.name || m, id: 'x' }, false, false)).join('');
-        let extra = '';
-        if (k === 'invite') {
-          const used = new Set((grp.members || []).map(m => m.name || m));
-          extra = `<span class="pcg-pop__lab">从人设卡拉人</span><div class="pcg-contact-list" data-pcg-invite></div>`;
-          return pcgSubPage(title, `<div class="pcg-contact-list">${list}</div>${extra}
-            <button class="ui-btn ui-btn-success" data-pcg-save>加入群聊</button>`, async (page) => {
-            let ps = []; try { ps = (await store.getAll('personas')) || []; } catch (_) {}
-            const box = page.querySelector('[data-pcg-invite]');
-            box.innerHTML = ps.filter(p => !used.has(p.name)).map(p => pcgContactHtml(p, false, true)).join('') || '<span class="menu-desc">没有可以拉进群的联系人</span>';
-            const picked = new Set();
-            box.addEventListener('click', (e) => { const b=e.target.closest('[data-pcg="char"]'); if(!b)return; const id=b.dataset.char; picked.has(id)?picked.delete(id):picked.add(id); b.classList.toggle('on'); });
-            page.querySelector('[data-pcg-save]')?.addEventListener('click', async () => {
-              if (!picked.size) return;
-              const add = ps.filter(p => picked.has(p.id)).map(p => p.name);
-              const rec = { ...grp, members: [...(grp.members || []), ...add] };
-              await store.put('groupChats', rec); currentPcgGrp = rec;
-              await renderGroupView(); openGroupSettings(rec);
-            });
-          });
-        }
-        return pcgSubPage(title, `<div class="pcg-contact-list">${list}</div>`);
-      }
-      if (k === 'customCSS' || k === 'bilingualPrompt' || k === 'customStatus') {
-        const key = 'pcgText:' + grp.id + ':' + k;
-        return pcgSubPage(title, `<textarea class="ui-textarea" data-pcg-text rows="8">${escapeHtml(store.kvGet(key, '') || '')}</textarea><button class="ui-btn ui-btn-success" data-pcg-save>保存</button>`, (page) => {
-          page.querySelector('[data-pcg-save]')?.addEventListener('click', () => {
-            store.kvSet(key, page.querySelector('[data-pcg-text]')?.value || ''); openGroupSettings(grp);
-          });
-        });
-      }
-      if (k === 'imageCount') {
-        return pcgSubPage(title, `<label class="menu-item"><div class="menu-label-group"><span class="menu-label">最近图片数</span><span class="menu-desc">0–10</span></div><div class="menu-right"><input class="ui-input" style="width:70px" type="number" min="0" max="10" data-pcg-num value="${store.kvGet(pcgSetKey(grp.id,'imageCountN'),3)}"></div></label><button class="ui-btn ui-btn-success" data-pcg-save>保存</button>`, (page) => {
-          page.querySelector('[data-pcg-save]')?.addEventListener('click', () => {
-            store.kvSet(pcgSetKey(grp.id,'imageCountN'), Math.max(0,Math.min(10,Number(page.querySelector('[data-pcg-num]')?.value||0))));
-            openGroupSettings(grp);
-          });
-        });
-      }
-      if (k === 'groupAvatar') {
-        return pcgSubPage(title, `<div class="pcg-av-row">${pcgGridAvatar(pcgMembersWithAvatarsCache[grp.id] || [], 46, grp.avatar || '')}
-            <div class="pcg-av-btns"><button data-pcg-ga-local>本地选择</button><button data-pcg-ga-url>图片 URL</button>
-            <button data-pcg-ga-reset>恢复默认头像</button></div></div>
-          <input type="file" data-pcg-ga-file accept="image/*" hidden>
-          <div data-pcg-ga-urlbox style="display:none"><input class="ui-input" data-pcg-ga-input placeholder="https://…"><button class="ui-btn ui-btn-success" data-pcg-ga-apply style="margin-top:8px">应用</button></div>`, (page) => {
-          const save = async (v) => { const rec={...grp,avatar:v}; await store.put('groupChats',rec); currentPcgGrp=rec; await renderGroupView();
-            const av=pcgRoom.querySelector('.pcg-head-av'); if(av) av.innerHTML=pcgGridAvatar(pcgMembersWithAvatarsCache[grp.id] || [],38,v); openGroupSettings(rec); };
-          page.querySelector('[data-pcg-ga-local]')?.addEventListener('click',()=>page.querySelector('[data-pcg-ga-file]')?.click());
-          page.querySelector('[data-pcg-ga-file]')?.addEventListener('change',(e)=>{ const f=e.target.files?.[0]; if(!f)return; const r=new FileReader(); r.onload=()=>save(String(r.result||'')); r.readAsDataURL(f); });
-          page.querySelector('[data-pcg-ga-url]')?.addEventListener('click',()=>{ const b=page.querySelector('[data-pcg-ga-urlbox]'); b.style.display=b.style.display==='none'?'block':'none'; });
-          page.querySelector('[data-pcg-ga-apply]')?.addEventListener('click',()=>{ const u=(page.querySelector('[data-pcg-ga-input]')?.value||'').trim(); if(/^https?:\/\//i.test(u))save(u); });
-          page.querySelector('[data-pcg-ga-reset]')?.addEventListener('click',()=>save(''));
-        });
-      }
-      // 其余 nav：给出可编辑文本/说明子页，不做死行
-      const key = 'pcgText:' + grp.id + ':' + k;
-      return pcgSubPage(title, `<span class="menu-desc">${escapeHtml(title)} · 当前会话独立保存</span><textarea class="ui-textarea" data-pcg-text rows="5">${escapeHtml(store.kvGet(key, '') || '')}</textarea><button class="ui-btn ui-btn-success" data-pcg-save>保存</button>`, (page) => {
-        page.querySelector('[data-pcg-save]')?.addEventListener('click', () => { store.kvSet(key, page.querySelector('[data-pcg-text]')?.value || ''); openGroupSettings(grp); });
-      });
-    }
-    async function openGroupSettings(grp) {
-      currentPcgGrp = grp;
-      pcgMembersWithAvatarsCache[grp.id] = await pcgMembersWithAvatars(grp.members || []);
-      morePage.classList.add('pcg-yyk-host');
-      morePage.innerHTML = '';
-      const bar = el('div', { class: 'more-top' });
-      bar.innerHTML = `<div class="more-back" data-act="back">${icon('back')}</div><div class="more-title">聊天设置</div><div class="more-top-spacer"></div>`;
-      const body = el('div', { class: 'more-body has-chat-settings pcg-yyk' });
-      const ms = pcgMembersWithAvatarsCache[grp.id] || [];
-      body.innerHTML = `<div class="chat-settings-profile">
-          <div class="chat-settings-avatar" data-pcg="avatar">${pcgGridAvatar(ms, 62, grp.avatar || '')}</div>
-          <input class="chat-settings-name" data-pcg="rename" value="${escapeHtml(grp.name || '')}" aria-label="群聊名称">
-        </div>
-        <div class="chat-info-menu">${pcgSetHtml(grp)}</div>`;
-      morePage.append(bar, body);
-      bar.querySelector('[data-act="back"]').addEventListener('click', () => {
-        morePage.classList.remove('active'); morePage.innerHTML = '';
-        morePage.classList.remove('pcg-yyk-host');
-      });
-      // yyk 版式：绿开关 / chevron 子页 / 危险操作 / 群名与头像
-      body.addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-pcg]'); if (!b) return;
-        const a = b.dataset.pcg, k = b.dataset.k;
-        if (a === 'sw') {
-          const on = !b.querySelector('.ui-toggle')?.hasAttribute('data-checked');
-          b.querySelector('.ui-toggle')?.toggleAttribute('data-checked', on);
-          await pcgApplySw(grp, k, on); return;
-        }
-        if (a === 'nav') { openPcgNav(grp, k); return; }
-        if (a === 'danger') {
-          if (k === 'clearOnline' || k === 'clearOffline') {
-            let rows = []; try { rows = (await store.getByIndex('groupMessages','groupId',grp.id))||[]; } catch(_){}
-            for (const m of rows) await store.del('groupMessages', m.id);
-            await renderGroupView(); openGroupSettings(grp); return;
-          }
-          if (k === 'deleteGroup') {
-            await store.del('groupChats', grp.id);
-            let rows=[]; try{rows=(await store.getByIndex('groupMessages','groupId',grp.id))||[];}catch(_){}
-            for(const m of rows) await store.del('groupMessages',m.id);
-            morePage.classList.remove('active'); morePage.innerHTML=''; morePage.classList.remove('pcg-yyk-host');
-            pcgRoom.classList.remove('active'); await renderGroupView(); return;
-          }
-          return;
-        }
-        if (a === 'act' && k === 'reclaimOwner') { store.kvSet(pcgSetKey(grp.id,'owner'),1); openGroupSettings(grp); return; }
-        if (a === 'avatar') { openPcgNav(grp, 'groupAvatar'); return; }
-      });
-      body.querySelector('[data-pcg="rename"]')?.addEventListener('change', async (e) => {
-        const name = (e.target.value || '').trim(); if (!name) { e.target.value = grp.name; return; }
-        const rec = { ...grp, name }; await store.put('groupChats', rec); currentPcgGrp = rec;
-        pcgRoom.querySelector('.header-name') && (pcgRoom.querySelector('.header-name').textContent = name);
-        await renderGroupView();
-      });
-      morePage.classList.add('active');
-    }
     // ===== 添加弹层：列出人设卡已创建的人 + 虚拟电话码 =====
     async function openSheet() {
       await ensurePhoneCodes();
@@ -1137,14 +661,6 @@ export function render(root, ctx) {
       }, sig));
       window.addEventListener('pc-open-echo', () => { if (p.isConnected) switchMainTab('echo'); }, sig);
       window.addEventListener('yyk-friend-request', () => { if (p.isConnected) renderFR().catch(() => {}); }, sig);
-      // 弹卡片开着时 Escape 只收卡片，不冒泡到全局「返回桌面」
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || !$('pcg-pop')?.classList.contains('on')) return;
-        closePcgCreate(); e.preventDefault(); e.stopImmediatePropagation();
-      }, { ...sig, capture: true });
-      // 建群弹卡片：两步式内部事件独立委托，不让主点击监听抢走
-      pcgPop.addEventListener('click', pcgPopClick, sig);
-      pcgPop.addEventListener('change', pcgPopChange, sig);
       p.addEventListener('click', async (e) => {
         if (Date.now() < suppressUntil && !e.target.closest('.menu')) return;
         const S2 = pcEnsure();
@@ -1208,18 +724,9 @@ export function render(root, ctx) {
           if (S.tab === 'chats') openSheet(); else if (S.tab === 'echo') openEchoSheet(); else openPcgCreate();
           return;
         }
-        // 建群弹卡片内部事件由 pcgPop 自己委托，这里不接管
-        if (e.target.closest('#pcg-pop')) return;
-        const pcg = e.target.closest('[data-pcg]');
-        if (pcg) {
-          const a = pcg.dataset.pcg;
-          if (a === 'run' || a === 'ai') await pcgRun(a === 'ai');
-          else if (a === 'pick') { pcgGid = pcg.dataset.id; $('pcg-out').hidden = true; await openGroupRoom(pcgGid); }
-          return;
-        }
         const frb = e.target.closest('[data-fr]');
         if (frb) {
-          const F = await import('../system/friend-request.js?v=20261220220000');
+          const F = await import('../system/friend-request.js?v=20261220233000');
           if (frb.dataset.fr === 'ok') { await F.handleAcceptFriendRequest(frb.dataset.pid); chats = sortChats(await store.getAll('chats')); pcToast('已通过'); }
           else { await F.rejectFriendRequest(frb.dataset.id); pcToast('已拒绝'); }
           renderChats(); return;
@@ -1277,7 +784,7 @@ export function render(root, ctx) {
             const ok = await ctx.confirm('删除对话？', `「${c.title}」的消息会一并删除。`, { okText: '删除', danger: true });
             if (ok) { for (const m of allMsgs.filter(m => m.chatId === c.id)) await store.del('messages', m.id); await store.del('chats', c.id); chats = chats.filter(x => x.id !== c.id); renderChats(); pcToast('已删除 ' + c.title);
               // 被删的那个人过一会儿会发来好友申请（按 TA 的人设写验证消息）
-              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261220220000').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
+              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261220233000').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
           }
           return;
         }
@@ -1757,7 +1264,7 @@ export function render(root, ctx) {
         // 世界书分段注入：扫描最新消息 + 最近 6 条聊天记录，按角色过滤绑定
         let world = null;
         try {
-          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261220220000');
+          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261220233000');
           const recentTexts = history.slice(-7, -1).map(m => String(m.content || ''));
           const seg = await buildWorldSegments({ text: userTypedText, recentTexts, personaId: pidOfActive });
           if (seg.before || seg.after) world = seg;
@@ -1909,7 +1416,7 @@ export function render(root, ctx) {
         // 贯通：本周日程 + TA 最近的日记 + 最近的朋友圈，让聊天里的 TA 记得这些事
         try {
           const linked = [];
-          const C = await import('../system/calendar-system.js?v=20261220220000');
+          const C = await import('../system/calendar-system.js?v=20261220233000');
           const sched = await C.formatCalendarScheduleForPrompt(undefined, pidOfActive);
           if (sched) linked.push(sched);
           const diaries = ((await store.getAll('diaryEntries')) || []).filter(d => d.characterId === pidOfActive)
@@ -1923,7 +1430,7 @@ export function render(root, ctx) {
         // 用户面具注入（user 侧，告诉 AI「我是谁」）——按顺序：system 已就位，面具插在聊天记录前
         let maskCtx = '';
         try {
-          const { buildMaskContext } = await import('../mask-engine.js?v=20261220220000');
+          const { buildMaskContext } = await import('../mask-engine.js?v=20261220233000');
           maskCtx = await buildMaskContext(pidOfActive);
         } catch (_) {}
         if (maskCtx) history.unshift({ role: 'user', content: maskCtx });
@@ -1934,7 +1441,7 @@ export function render(root, ctx) {
           if (CE) {
             const prepared = CE.prepareMessagesForApi(history, { visionLimit: 6 });
             const built = CE.buildChatPromptMessages({ system: world || '', history: prepared, opts: { visionLimit: 6 } });
-            const bi = await import('../chat-prefs.js?v=20261220220000');
+            const bi = await import('../chat-prefs.js?v=20261220233000');
             if (bi?.getChatPrefs?.()?.bilingual) history.unshift({ role: 'system', content: CE.buildChatBilingualInstruction() });
             window.pbSystem.lastRound = { ...(window.pbSystem.lastRound || {}),
               chatEngine: { prepared: prepared.length, built: built.length, engine: 'chat-engine' } };
@@ -1978,7 +1485,7 @@ export function render(root, ctx) {
         maybeAutoSummarize(pidOfActive, userTypedText, cleaned);
         // 正则后处理：AI 回复后本地清洗（去标签/去思考链等，走用户设置页规则）
         try {
-          const { applyRegexes } = await import('../mask-engine.js?v=20261220220000');
+          const { applyRegexes } = await import('../mask-engine.js?v=20261220233000');
           cleaned = await applyRegexes(cleaned);
         } catch (_) {}
         // 正则分派：[2]AI输出 环节单独再跑一遍，剧情模式下 [状态栏]/[内心] 原样保留
@@ -2340,7 +1847,7 @@ export function render(root, ctx) {
     // 钱包贯通：转账从零钱扣，流水进 walletTransactions
     let W = null;
     const showBal = () => { if (W) sheet.querySelector('#xf-bal').textContent = W.formatWalletAmount(W.getWalletBalance(W.loadWalletState()), 'CNY'); };
-    import('../system/wallet.js?v=20261220220000').then(m => { W = m; showBal(); }).catch(() => {});
+    import('../system/wallet.js?v=20261220233000').then(m => { W = m; showBal(); }).catch(() => {});
     sheet.querySelector('[data-act="topup"]').addEventListener('click', async () => {
       const v = parseFloat(prompt('充值金额（¥）', '200') || '');
       if (!W || !isFinite(v) || v <= 0) return;
@@ -2454,7 +1961,7 @@ export function render(root, ctx) {
     const shell = p.closest('.app-shell');
     if (shell) shell.classList.add('is-masking');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261220220000');
+      const { render: renderMasks } = await import('./masks.js?v=20261220233000');
       await renderMasks(p, ctx, () => renderProfile());
     } catch (e) {
       if (shell) shell.classList.remove('is-masking');
@@ -2470,7 +1977,7 @@ export function render(root, ctx) {
   let autoSummarizing = false;
   async function maybeAutoSummarize(pid, userText, aiText) {
     try {
-      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261220220000');
+      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261220233000');
       const cfg = await getMemConfig();
       if (!cfg.memAuto) return;
       const n = (store.kvGet('memTurnCount', 0) || 0) + 1;
@@ -2533,7 +2040,7 @@ export function render(root, ctx) {
     const maskRow = shell.querySelector('.profile-row[data-act="mask"]');
     if (maskRow) {
       try {
-        const { resolveActiveMask } = await import('../mask-engine.js?v=20261220220000');
+        const { resolveActiveMask } = await import('../mask-engine.js?v=20261220233000');
         const activeP = (await store.getAll('personas')).find(x => x.active);
         const mask = await resolveActiveMask(activeP?.id || '');
         const n = maskRow.querySelector('.val');

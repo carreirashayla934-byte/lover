@@ -1,8 +1,8 @@
 // js/apps/sys-common.js —— 体系层新增 App 的公共壳
 // 沿用现有 appbar / app-body / 圆角令牌语汇，不重画已有界面。
-import { el, icon, escapeHtml, toast } from '../ui.js?v=20261220220000';
+import { el, icon, escapeHtml, toast } from '../ui.js?v=20261220233000';
 
-export const V = '20261220220000';
+export const V = '20261220233000';
 export const fmt = t => { const d = new Date(Number(t) || Date.now()); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 export const dayKey = t => { const d = new Date(Number(t) || Date.now()); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 export const esc = escapeHtml || (s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
@@ -29,7 +29,7 @@ export { toast };
 
 /** 多 AI：从 Chats 里的角色中选一个（只有一个就直接返回它）。 */
 export async function pickRole(title = '选一个角色', host = null) {
-  const { listRoster } = await import('../system/app-engine.js?v=20261220220000');
+  const { listRoster } = await import('../system/app-engine.js?v=20261220233000');
   const ppl = await listRoster();
   if (ppl.length <= 1) return ppl[0] || null;
   return new Promise(resolve => {
@@ -53,4 +53,4 @@ export async function pickRole(title = '选一个角色', host = null) {
     (host?.closest?.('.window') || document.getElementById('phone') || document.body).append(mask);
   });
 }
-export async function roster() { const { listRoster } = await import('../system/app-engine.js?v=20261220220000'); return listRoster(); }
+export async function roster() { const { listRoster } = await import('../system/app-engine.js?v=20261220233000'); return listRoster(); }

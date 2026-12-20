@@ -1,8 +1,8 @@
 // 功能中心 —— 把散落在「功能一览 / 聊天工具 / 内心档案 / 各配置弹层」的入口
 // 统一合并进「设置」App。数据一份、入口一处；点行直达原功能，不复制实现、不改任何 App 内部。
 // 清单与 apps/featurehub.js 共用 FEATURE_LIST，避免两份文案漂移。
-import { el, icon, escapeHtml } from '../ui.js?v=20261220220000';
-import { FEATURE_LIST } from './featurehub.js?v=20261220220000';
+import { el, icon, escapeHtml } from '../ui.js?v=20261220233000';
+import { FEATURE_LIST } from './featurehub.js?v=20261220233000';
 
 export const id = 'featurecenter';
 export const name = '全部功能';
@@ -11,7 +11,7 @@ export const name = '全部功能';
 export const CENTER_GROUPS = [
   { title: '聊天与角色', en: 'CHAT & CHARACTER', rows: [
     { ico:'chat',   label:'消息',       sub:'单聊 · 群聊 · 聊天设置',           act:{ t:'app', v:'chat' } },
-    { ico:'users',  label:'群聊引擎',   sub:'建群 · 轮转 · 导演提示',           act:{ t:'app', v:'groups' } },
+    { ico:'users',  label:'群聊',       sub:'在消息 › 群聊里建群、围观',         act:{ t:'app', v:'chat' } },
     { ico:'user',   label:'人设卡',     sub:'角色字段 · 面具 · 激活',           act:{ t:'app', v:'persona' } },
     { ico:'memory', label:'世界书',     sub:'条目与开场白',                     act:{ t:'app', v:'world' } },
     { ico:'user',   label:'名片',       sub:'我的名片与资料',                   act:{ t:'app', v:'namecard' } },

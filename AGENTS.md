@@ -28,6 +28,8 @@
   - `solo-settings.js` 单聊设置 + 测试与诊断（`createSoloSettings(D)` 注入依赖）
   - `profile-page.js` Myself 个人页（`createProfilePage(D)`）
   - `segments.js` AI 分段气泡播放、翻译条、会话排序
+  - `group/` 群聊整套：`gdata.js` 数据（群记录 groupChats、消息 groupMessages、作息 persona.schedule、红包/钱包）、`gengine.js` 一轮 AI（JSON 动作：text/sticker/voice/image/location/transfer/redpacket/grab/accept/return/vote/poll/relay/dm）、`glist.js` 列表+建群+编辑资料、`groom.js` 聊天页、`gsettings.js` 设置+成员、`index.js` 入口（叠层页 `D.page`）。样式 `css/group-chat.css`。
+    - 只有在线（按作息）且没被禁言的角色发言；没配 API 不写任何内容。角色私信写进 TA 的单聊，群里只留「X 私信了你」。
 - `css/` 按 App 分文件；新组件优先用 tokens 变量
 
 ## 硬规则

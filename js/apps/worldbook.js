@@ -1,11 +1,11 @@
 // 世界书 App（iOS 韩系极简 / 三级视图）：列表 → 详情 → 条目编辑。
 // 两级数据：世界书 { name, enabled, personaIds, entries[] }，条目含触发策略/位置/深度/顺序/概率/递归。
 // 注入逻辑在 ../worldbook-engine.js，本文件只做管理与展示。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220220000';
-import * as store from '../store.js?v=20261220220000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220233000';
+import * as store from '../store.js?v=20261220233000';
 import {
   getAllBooks, newBook, newEntry, parseKeywords, migrateIfNeeded, parseInjectKeys,
-} from '../worldbook-engine.js?v=20261220220000';
+} from '../worldbook-engine.js?v=20261220233000';
 
 export const id = 'world';
 export const name = '世界书';
