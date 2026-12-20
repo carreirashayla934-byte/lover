@@ -1,7 +1,7 @@
 // 群聊 App —— 对方「群聊引擎」：对话流调度 / 导演提示 / @成员 / 每角色状态链独立。
-import { el, icon } from '../ui.js?v=20261220155000';
-import * as store from '../store.js?v=20261220155000';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261220155000';
+import { el, icon } from '../ui.js?v=20261220175500';
+import * as store from '../store.js?v=20261220175500';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261220175500';
 
 export const id = 'groups';
 export const name = '群聊';

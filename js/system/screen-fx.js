@@ -1,6 +1,6 @@
 // js/system/screen-fx.js —— 对方 chat-screen-effects 口径
 // 两类全局配置：表情雨规则（触发词+自定义表情）+ 内置全屏特效（礼花/烟花/爱心/炸弹/骰子）。
-import { uid, now, kvGet, kvSet, put, all, del, emit } from './base.js?v=20261220155000';
+import { uid, now, kvGet, kvSet, put, all, del, emit } from './base.js?v=20261220175500';
 
 export const FX_RULES_EVENT = 'chat-screen-effect-rules-updated';
 export const BUILTIN_SCREEN_EFFECTS = [

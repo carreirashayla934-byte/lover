@@ -227,7 +227,7 @@ export async function ensureDefaultMask() {
 // ---------- 备份：导出 / 导入 / 统计 ----------
 // 所有「纯数据」仓库（不含 media / kv），导出导入统计共用
 function __safeBus(t, d) { try { window.dispatchEvent(new CustomEvent(t, { detail: d })); } catch (_) {} }
-const DATA_STORES = ['chats','messages','notes','memories','memlogs','memvec','reminders','moments','personas','worldbooks','masks','regexes','regexGroups','characterStates',
+export const DATA_STORES = ['chats','messages','notes','memories','memlogs','memvec','reminders','moments','personas','worldbooks','masks','regexes','regexGroups','characterStates',
   'stateChains','phonePages','coreMemories','sceneMemories','stickyNotes','memoryDigests','groupChats','groupTurns','groupMessages','directorHints','callSessions','pushProfiles',
   'chatPlugins','pluginLogs','bubbleColorHistory','drawingBoards','retryVersions','forwardedChats','calendarItems','widgetInstances',
   'blackMarketTheaters','blackMarketScenes','gameHallGames','gameHallComments',
@@ -268,8 +268,8 @@ export async function importData(payload, { merge = true, stores = null, include
   await Promise.all(only.map(s => putMany(s, pick(d[s]))));
   if (includeKv) for (const [k, v] of Object.entries(d.kv || {})) await kvSet(k, v);
   if (includeMedia) for (const m of pick(d.media)) {
-    if (!m.dataUrl) continue;
-    const blob = await dataUrlToBlob(m.dataUrl);
+    if (!m.dataUrl && !m.blob) continue;
+    const blob = m.blob || await dataUrlToBlob(m.dataUrl);
     await put('media', { id: m.id, blob, name: m.name, type: m.type, createdAt: m.createdAt });
   }
   if (legacyNoState) {
@@ -312,6 +312,37 @@ export async function usageByStore(storeNames = null) {
     total += bytes;
   }
   return { stores: out, total };
+}
+
+// 整合导出：所有数据 + kv 写进 data.json，媒体原样放进 media/（不转 base64），打成 zip
+export async function exportZip({ includeMedia = true } = {}) {
+  const { makeZip } = await import('./system/zip.js?v=20261220175500');
+  const entries = await Promise.all(DATA_STORES.map(async s => [s, await getAll(s)]));
+  const data = Object.fromEntries(entries);
+  data.kv = await kvAll();
+  const files = [], media = [];
+  if (includeMedia) for (const m of await getAll('media')) {
+    if (!m.blob) continue;
+    const path = `media/${m.id}`;
+    files.push({ name: path, data: new Uint8Array(await m.blob.arrayBuffer()) });
+    media.push({ id: m.id, name: m.name, type: m.type || m.blob.type || '', createdAt: m.createdAt, path });
+  }
+  data.media = media;
+  const payload = { format: 'mini-phone-backup', version: 3, packed: 'zip', exportedAt: Date.now(), data };
+  return makeZip([{ name: 'data.json', data: JSON.stringify(payload) }, ...files]);
+}
+/** 读 .zip 或 .json 备份文件，返回可交给 importData 的对象（zip 里的媒体还原成 dataUrl 以外的 blob） */
+export async function readBackupFile(file) {
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (head[0] === 0x50 && head[1] === 0x4b) {
+    const { readZip } = await import('./system/zip.js?v=20261220175500');
+    const z = await readZip(file);
+    const j = z.get('data.json'); if (!j) throw new Error('zip 里没有 data.json');
+    const payload = JSON.parse(new TextDecoder().decode(j));
+    for (const m of (payload.data?.media || [])) { const b = m.path && z.get(m.path); if (b) m.blob = new Blob([b], { type: m.type || '' }); }
+    return payload;
+  }
+  return JSON.parse(await file.text());
 }
 
 // 按模块导出：stores 为要导出的仓库名数组，includeMedia 决定是否含媒体 Blob。

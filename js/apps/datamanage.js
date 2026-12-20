@@ -1,24 +1,31 @@
 // 数据管理：iOS 风格深色数据管理页（作为「设置」里的子页，不是独立 App）。
 // 三屏参考图从上到下：数据概览 / 本地保护 / 媒体管理 / 存储空间 / 备份与恢复 / 云端备份 / 按模块清理。
 // 已有模块接真实数据；未实现的模块（云备份、资源集市、创作与玩法）只做占位，点按给提示。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220155000';
-import * as store from '../store.js?v=20261220155000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220175500';
+import * as store from '../store.js?v=20261220175500';
 
 // 10 个模块 → 对应数据仓库。
 // stores: 参与占用统计与导出的仓库；clear: 清理时清空的仓库。
 // color 采用黑白灰极简灰阶（对齐设计稿）：黑 → 深灰 → 中灰 → 银灰。
 const MODULES = [
-  { id: 'chat',  name: '聊天数据',       color: '#888888', stores: ['chats','messages'],   desc: '聊天记录与消息',   ready: true },
-  { id: 'rule',  name: '设置与规则',     color: '#C8C8CC', stores: ['kv'],                 desc: '设置与轻量规则',   ready: true },
-  { id: 'role',  name: '角色卡与素材',   color: '#444444', stores: ['personas','worldbooks'], desc: '人设卡与世界书',  ready: true },
-  { id: 'desk',  name: '桌面与主题',     color: '#B5B5B5', stores: [],                     desc: '壁纸、图标、Dock',  ready: false },
-  { id: 'mem',   name: '记忆',           color: '#6E6E73', stores: ['memories','memlogs','memvec'], desc: '记忆配置与归档',   ready: true },
-  { id: 'social',name: '社交内容',       color: '#9A9AA0', stores: ['moments'],            desc: '回声动态（Chats › Echo）',       ready: true },
-  { id: 'content',name:'内容应用',       color: '#A8A8B0', stores: ['notes','reminders'],  desc: '备忘与提醒',       ready: true },
-  { id: 'market',name: '资源集市',       color: '#C8C8CC', stores: ['blackMarketTheaters','blackMarketScenes'], desc: '黑市剧场与场景', ready: true },
-  { id: 'create',name: '创作与玩法',     color: '#C8C8CC', stores: ['drawingBoards','gameHallGames','gameHallComments','chatPlugins','pluginLogs','bubbleColorHistory','retryVersions','forwardedChats','calendarItems','widgetInstances'], desc: '共画 / 游戏 / 插件 / 特效数据', ready: true },
-  { id: 'cache', name: '缓存与未分类数据', color: '#111111', stores: ['media'],            desc: '媒体与未分类数据', ready: true },
+  { id: 'chat',  name: '聊天数据',       color: '#888888', stores: ['chats','messages','groupChats','groupTurns','groupMessages','directorHints','callSessions','translations'], desc: '单聊、群聊、通话记录',   ready: true },
+  { id: 'rule',  name: '设置与规则',     color: '#C8C8CC', stores: ['kv','regexes','regexGroups','pushProfiles'], desc: '设置、正则与推送',   ready: true },
+  { id: 'role',  name: '角色卡与素材',   color: '#444444', stores: ['personas','worldbooks','masks','characterStates','stateChains'], desc: '人设卡、世界书、面具、角色状态',  ready: true },
+  { id: 'desk',  name: '桌面与主题',     color: '#B5B5B5', stores: ['themePackages','widgetInstances','shortcutCommands','customApps','phonePages'], desc: '主题包、小组件、快捷指令、桌面页',  ready: true },
+  { id: 'mem',   name: '记忆',           color: '#6E6E73', stores: ['memories','memlogs','memvec','coreMemories','sceneMemories','memoryDigests','stickyNotes'], desc: '记忆配置与归档',   ready: true },
+  { id: 'social',name: '社交内容',       color: '#9A9AA0', stores: ['moments','momentsComments','friendRequests'], desc: '回声动态、评论、好友申请',       ready: true },
+  { id: 'life',  name: '陪伴与生活',     color: '#7C7C82', stores: ['diaryEntries','listeningRooms','walletTransactions','yykAppItems','yykEngineCalls','mascotEvents'], desc: 'TA 的日记、一起听、钱包、小 App 内容', ready: true },
+  { id: 'content',name:'内容应用',       color: '#A8A8B0', stores: ['notes','reminders','calendarItems'],  desc: '备忘、提醒、日历',       ready: true },
+  { id: 'market',name: '资源集市',       color: '#C8C8CC', stores: ['blackMarketTheaters','blackMarketScenes','appMarketItems'], desc: '黑市剧场、场景、应用市场', ready: true },
+  { id: 'create',name: '创作与玩法',     color: '#C8C8CC', stores: ['drawingBoards','gameHallGames','gameHallComments','chatPlugins','pluginLogs','bubbleColorHistory','retryVersions','forwardedChats'], desc: '共画 / 游戏 / 插件 / 特效数据', ready: true },
+  { id: 'cache', name: '媒体文件',       color: '#111111', stores: ['media'],            desc: '图片、音乐等上传的文件', ready: true },
 ];
+// 防漏：store 里新加的仓库没归到模块时，自动放进「其他」，保证导出不丢
+{
+  const covered = new Set(MODULES.flatMap(m => m.stores));
+  const rest = store.DATA_STORES.filter(s => !covered.has(s));
+  if (rest.length) MODULES.push({ id: 'other', name: '其他', color: '#D0D0D4', stores: rest, desc: rest.join('、'), ready: true });
+}
 
 const fmtSize = (b) => {
   if (b < 1024) return `${b} B`;
@@ -41,7 +48,7 @@ export async function render(host, ctx, back) {
   const autoClean = store.kvGet('dmAutoClean', true);
   const backupScope = store.kvGet('dmBackupScope', 'all');
   const noMedia = store.kvGet('dmNoMedia', false);
-  const C = await import('../cloud-backup.js?v=20261220155000');
+  const C = await import('../cloud-backup.js?v=20261220175500');
 
   const switchHtml = (on) => `<span class="dm-switch ${on ? 'is-on' : ''}"><i></i></span>`;
 
@@ -171,7 +178,8 @@ export async function render(host, ctx, back) {
               </div>
               ${switchHtml(noMedia)}
             </div>
-            <div class="dm-block-title" style="margin-top:16px">导出模块</div>
+            <button class="dm-zip" id="dm-zip"><span class="dm-zip__i">${icon('download')}</span><b>整合导出（文字 + 媒体）</b><small>一个 .zip，换设备、换浏览器都靠它</small><em>完整</em></button>
+            <div class="dm-block-title" style="margin-top:16px">分模块导出 · 适合分次备份</div>
             <div class="dm-subline"><span id="dm-exp-count">已选择 ${exportSel.size} / ${MODULES.length} 个模块</span>
               <span class="dm-textbtns"><button id="dm-exp-all">全选</button><button id="dm-exp-light">轻量</button></span>
             </div>
@@ -276,6 +284,7 @@ export async function render(host, ctx, back) {
       toggleChip(c, cleanSel); syncChips('clean');
     }));
     root.querySelector('#dm-export').addEventListener('click', doExport);
+    root.querySelector('#dm-zip').addEventListener('click', doZip);
     root.querySelector('#dm-import').addEventListener('click', doImport);
     root.querySelector('#dm-do-clean').addEventListener('click', doClean);
     root.querySelector('#dm-run-clean').addEventListener('click', () => {
@@ -362,6 +371,22 @@ export async function render(host, ctx, back) {
     } catch (_) { toast('当前浏览器不支持持久化存储'); }
   }
 
+  async function doZip() {
+    toast('正在打包…');
+    try {
+      const blob = await store.exportZip({ includeMedia: true });
+      const d = new Date(), name = `小手机备份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.zip`;
+      const file = new File([blob], name, { type: 'application/zip' });
+      // iPhone 上优先走系统分享（可存到「文件」），不支持再下载
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); store.kvSet('lastBackupAt', Date.now()); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+      const url = URL.createObjectURL(blob);
+      const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      store.kvSet('lastBackupAt', Date.now());
+      toast(`已导出 ${(blob.size / 1024 / 1024).toFixed(1)} MB`);
+    } catch (e) { toast('导出失败：' + (e?.name === 'QuotaExceededError' ? '空间不足' : e.message), 3500); }
+  }
+
   async function doExport() {
     if (!exportSel.size) { toast('请先选择要导出的模块'); return; }
     const picked = MODULES.filter(m => exportSel.has(m.id));
@@ -380,16 +405,16 @@ export async function render(host, ctx, back) {
   }
 
   function doImport() {
-    const input = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
+    const input = el('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', style: 'display:none' });
     document.body.append(input);
     input.addEventListener('change', async () => {
       const f = input.files?.[0]; if (!f) return;
       try {
-        const payload = JSON.parse(await f.text());
+        const payload = await store.readBackupFile(f);
         const n = await store.importData(payload, { merge: true });
         toast('导入完成');
         usage = await store.usageByStore(); draw();
-      } catch (e) { toast('导入失败：' + e.message, 3500); }
+      } catch (e) { toast('导入失败：' + (e?.name === 'QuotaExceededError' ? '设备空间不足，清理后再试' : e.message), 3500); }
       input.remove();
     });
     input.click();

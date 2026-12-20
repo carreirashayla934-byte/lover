@@ -1845,3 +1845,10 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .fc-head__count { display:inline-block; margin-top:10px; font-family:"Courier New",monospace; font-size:9.5px; letter-spacing:.08em; color:var(--c-ink-mute); border:1px solid var(--c-line-soft); border-radius:99px; padding:5px 10px; }
 .fc-root .iset-line { min-height:54px; }
 .fc-root .iset-row__value { max-width:44%; }
+/* 整合导出 */
+.dm-zip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; margin-top: 16px; padding: 18px 14px; border: 0; border-radius: 20px; background: #111; color: #fff; font: inherit; cursor: pointer; }
+.dm-zip__i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; margin-bottom: 4px; }
+.dm-zip__i svg { width: 18px; height: 18px; }
+.dm-zip b { font-size: 15px; } .dm-zip small { font-size: 12px; opacity: .6; }
+.dm-zip em { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+.dm-zip:active { opacity: .85; }

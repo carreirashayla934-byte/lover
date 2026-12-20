@@ -1,0 +1,40 @@
+# 开工必读 · 小手机 Mini Phone
+
+每次动手改代码前先读这一页。规则写短，遇到反复出现的坑就补一条。
+
+## 这是什么
+纯前端 PWA，模拟一部手机，和 AI 角色（多个）聊天、生活。用用户自己的 API Key（`js/api.js`）。
+线上：https://carreirashayla934-byte.github.io/lover/ （GitHub Pages，main 分支根目录，推送后约 30 秒生效）
+
+## 文档地图
+| 主题 | 文件 |
+|---|---|
+| 视觉语言（黑白极简） | docs/ui-language.md，变量在 css/tokens.css |
+| 记忆系统 | docs/memory-system-overview.md |
+| 世界书管线 | docs/worldbook-management.md |
+| 用户空间（身份） | docs/user-spaces.md |
+| 部署 | 部署说明.md |
+
+## 目录分工
+- `index.html` 入口；`js/main.js` 启动；`js/registry.js` 注册 App；`js/router.js` 开窗
+- `js/apps/*.js` 每个 App 一个文件，只管界面和交互
+- `js/store.js` **唯一**的数据出入口（IndexedDB + kv）；别的文件不直接碰 indexedDB / localStorage
+- `js/api.js` 调模型；`js/system/prompt-assembler.js` 拼提示词；`js/system/app-engine.js` 的 `generateForApp` 给各 App 生成内容
+- `js/system/*` 跨 App 的系统能力（音乐播放 music-player、好友申请、日记、一起听、zip…）
+- `js/yyk-engines/*` 后台引擎；`js/event-bridge.js` 横幅与桌面角标
+- `css/` 按 App 分文件；新组件优先用 tokens 变量
+
+## 硬规则
+1. **多 AI**：所有功能按角色走。角色名单来自 Chats（`listRoster`）。聊天用 `chat.personaId`，其他 App 跟 `window.pbSystemCtx.roleId`，顶栏放角色胶囊。不要只认「当前人设」。
+2. **没有 API 不造假**：后台引擎和生成按钮在没配 Key 时只提示，不写占位内容。
+3. **存储**：聊天、角色、记忆、各 App 存档进 IndexedDB；localStorage 只放少量开关（kv 会双写）。图片、音频存 Blob 进 `media`，记录里只存 media id，显示时再读。别把 base64 塞进记录。
+4. **新增仓库**：在 `store.js` 的 schema 和 `DATA_STORES` 里都加上；`datamanage.js` 的 MODULES 归个类（漏了会自动进「其他」，但最好手动归）。
+5. **用户能创建的东西，一起做编辑和删除；能开启的功能，一起做关闭。**
+6. **版本戳**：改了任何 js/css，全局替换 `?v=YYYYMMDDHHMMSS`（`grep -rl` + `sed`），不然手机缓存不更新。
+7. **iOS 注意**：文件选择器 `accept` 要带扩展名（.mp3 .m4a…）；File 存 IndexedDB 前先 `arrayBuffer()` 再包成 Blob；下载优先走 `navigator.share`。
+8. **音乐 App** 用自己那套细线图标（music.js 里的 MI），不跟全局图标包。
+9. 文件太长（chat.js 已近 4700 行）就按功能拆，拆完检查原功能。
+10. 改完先 `node --check`，再用 playwright 跑对应测试截图看一眼。
+
+## 备份
+设置 › 数据管理：「整合导出」出一个 .zip（data.json + media/ 原文件），导入同时认 .zip 和旧 .json。换设备、换浏览器、换网址都靠它。
