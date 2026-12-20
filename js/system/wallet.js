@@ -1,5 +1,5 @@
 // 钱包 / 转账 / 扫码支付（对照 wallet-storage.ts + wallet-types.ts + transfer.ts + scan-pay-card + exchange-rates）
-import { uid, now, kvGet, kvSet, put, all, emit, cleanText } from './base.js?v=20261220184500';
+import { uid, now, kvGet, kvSet, put, all, emit, cleanText } from './base.js?v=20261220220000';
 export const WALLET_BALANCE_ACCOUNT_ID = 'wallet_balance_account';
 export const WALLET_UPDATED_EVENT = 'wallet-state-updated';
 export const EXCHANGE_RATES = { CNY: 1, USD: 0.14, JPY: 21.6, HKD: 1.09, EUR: 0.13 };

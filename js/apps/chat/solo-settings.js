@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261220184500';
-import * as store from '../../store.js?v=20261220184500';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261220184500';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261220184500';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261220184500';
-import * as proactive from '../../proactive.js?v=20261220184500';
-import * as characterState from '../../character-state.js?v=20261220184500';
-import { formatPhoneCode } from '../../phone-code.js?v=20261220184500';
-import * as chatPrefs from '../../chat-prefs.js?v=20261220184500';
-import * as anxiety from '../../anxiety.js?v=20261220184500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261220220000';
+import * as store from '../../store.js?v=20261220220000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261220220000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261220220000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261220220000';
+import * as proactive from '../../proactive.js?v=20261220220000';
+import * as characterState from '../../character-state.js?v=20261220220000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261220220000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261220220000';
+import * as anxiety from '../../anxiety.js?v=20261220220000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -457,7 +457,7 @@ export function createSoloSettings(D) {
       const human = p ? soloPersonaText(p) : '';
       ok('人设正文进 system', human && sys.includes(String(p.description || '').slice(0, 8)) ? '命中描述' : (human ? '未命中描述' : '（无人设正文）'), true);
       let maskCtx = '';
-      try { const M = await import('../mask-engine.js?v=20261220184500'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
+      try { const M = await import('../mask-engine.js?v=20261220220000'); maskCtx = await M.buildMaskContext(pid); } catch (_) {}
       ok('用户面具注入', maskCtx ? maskCtx.length + ' 字' : '（空）', true);
       const snap = window.__pbInner?.buildStatePrompt?.(pid) || window.pbSystem?.chain?.buildStatePrompt?.(pid) || '';
       ok('状态链快照', snap ? snap.length + ' 字' : '（空）', true);

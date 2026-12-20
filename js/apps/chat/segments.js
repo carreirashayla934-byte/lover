@@ -1,9 +1,9 @@
 // 聊天：AI 分段气泡播放、翻译条、会话排序（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261220184500';
-import * as store from '../../store.js?v=20261220184500';
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261220184500';
-import { uniquePhoneCode, ensurePhoneCodes } from '../../phone-code.js?v=20261220184500';
-import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261220184500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261220220000';
+import * as store from '../../store.js?v=20261220220000';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261220220000';
+import { ensurePhoneCodes } from '../../phone-code.js?v=20261220220000';
+import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261220220000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 // ===== AI 气泡回复（按 Mio 逻辑）=====
 // 全程只有一个「···」打字气泡（请求期间）；拿到全文后 AI 决定分几条，
@@ -141,38 +141,25 @@ export async function playSegments(segments, wrap, chat, { signal, onSegment } =
 
 // 一次性清掉历史遗留的「测试助手 / mock 会话」及其消息（旧数据也清，不再留 seed）。
 // 现在新建会话一律走「联系人 → 虚拟电话码配对」，不再凭空造人。
-  // 测试用的人：空档案首次进消息时在数据层加一个角色 + 一条会话，
-  // 好让 Chats 不空、能点进单聊测状态/心声/设置等功能。UI 一律不改。
-  const SEED_COMPANION = {
-    name: '崔过雪',
-    description: '话少，但会记住你说过的每一句',
-    personality: '慢热、别扭、心软',
-    speaking: '短句，不解释，偶尔反问',
-    backstory: '常熬夜，习惯把没说出口的话写在备忘录里',
-  };
-  async function makeCompanion() {
-    await ensurePhoneCodes();
-    const rec = {
-      id: store.uid(), ...SEED_COMPANION, avatar: '', phoneCode: await uniquePhoneCode(),
-      maskId: '', world: '', active: true, createdAt: Date.now(), updatedAt: Date.now(),
-    };
-    await store.put('personas', rec);
-    try { window.dispatchEvent(new Event('persona-changed')); } catch (_) {}
-    return rec;
-  }
-export async function ensureSeedCompanion() {
-    if (store.kvGet('pcSeedCompanionDone', false)) return;
-    await store.kvSet('pcSeedCompanionDone', true);
-    const cs = await store.getAll('chats');
-    if (cs.length) return;                       // 已有会话就不插手
+// 测试角色「崔过雪」已删除（用户 2026-12-20）：不再自动造人。
+// 老档案里如果还留着那个种子角色（名字 + 简介都对得上），清掉它和它的会话、消息。
+export async function purgeSeedCompanion() {
+  if (store.kvGet('pcSeedCompanionPurged', false)) return;
+  try {
     const ps = await store.getAll('personas');
-    const p = ps.find(x => x.active) || ps[0] || await makeCompanion();
-    await store.put('chats', {
-      id: store.uid(), title: p.name || '新联系人', preview: '开始新的对话',
-      avatar: p.avatar || '', personaId: p.id,
-      createdAt: Date.now(), updatedAt: Date.now(), pinned: 0, unread: 0, order: 1,
-    });
-  }
+    const seeds = ps.filter(x => x.name === '崔过雪' && x.description === '话少，但会记住你说过的每一句');
+    if (seeds.length) {
+      const ids = new Set(seeds.map(x => x.id));
+      const chats = (await store.getAll('chats')).filter(c => ids.has(c.personaId));
+      const cids = new Set(chats.map(c => c.id));
+      for (const m of (await store.getAll('messages')).filter(m => cids.has(m.chatId))) await store.del('messages', m.id);
+      for (const c of chats) await store.del('chats', c.id);
+      for (const x of seeds) await store.del('personas', x.id);
+      try { window.dispatchEvent(new Event('persona-changed')); } catch (_) {}
+    }
+    await store.kvSet('pcSeedCompanionPurged', true);
+  } catch (_) {}
+}
 
 export async function purgeTestChats() {
   try {
