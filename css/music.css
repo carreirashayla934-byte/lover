@@ -281,3 +281,7 @@
 .lm-cover--xs { width: 36px; flex: none; border-radius: 8px; } .lm-cover--xs.lm-cover--art { padding: 4px; } .lm-cover--xs .lm-cover__t { font-size: 7px; } .lm-cover--xs .lm-cover__a { display: none; }
 .lm-np__bar, .lm-np__vt { contain: size; align-self: stretch; }
 .lm-np__vt b, .lm-np__vt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; }
+/* 自带图标：取消旧的翻转/旋转 */
+.lm-np__top button:first-child svg, .lm-np__ctl .lm-np__skip:first-of-type, .lm-np__ctl [data-np="prev"] { transform: none; }
+.lm-np__ctl button svg { width: 22px; height: 22px; }
+#np-like.on svg { fill: currentColor; stroke: currentColor; }

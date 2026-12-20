@@ -1,6 +1,6 @@
 // 朋友圈引擎（对照 float-yyk/lib/moments-engine.ts + moments-comment-threading + moments-compose）
 // 定时发帖 / 立即触发 / 用户发帖响应 / 用户评论驱动 / 容错解析 / 提示词预览。
-import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from './base.js?v=20261220134000';
+import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from './base.js?v=20261220145500';
 export const MOMENTS_CFG = { intervalMin: 45, sleepStart: 23, sleepEnd: 8, enabled: true };
 let timer = null;
 export function getCfg() { return { ...MOMENTS_CFG, ...(kvGet('yykMomentsCfg', {}) || {}) }; }
@@ -20,12 +20,12 @@ function inSleep() { const c = getCfg(), h = new Date().getHours(); return c.sle
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const gap = () => { const o = kvGet('echoReactDelay', null); return o != null ? Number(o) : 1500 + Math.random() * 3500; };
 const shuffle = (a) => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-async function roster() { try { const { listRoster } = await import('./app-engine.js?v=20261220134000'); return await listRoster(); } catch (_) { return []; } }
+async function roster() { try { const { listRoster } = await import('./app-engine.js?v=20261220145500'); return await listRoster(); } catch (_) { return []; } }
 function userName() { const n = kvGet('namecard', null); return (n && n.name) || '我'; }
 const isUser = (author, roleId) => !roleId && (!author || author === '我' || author === userName());
 
 async function askAs(roleId, system, userText) {
-  try { const { generateForApp } = await import('./app-engine.js?v=20261220134000');
+  try { const { generateForApp } = await import('./app-engine.js?v=20261220145500');
     return cleanText((await generateForApp({ roleId, system, userText, expect: 'text' })).raw || '').replace(/^["「“]|["」”]$/g, '').slice(0, 120);
   } catch (_) { return ''; }
 }

@@ -2,19 +2,48 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220134000';
-import * as store from '../store.js?v=20261220134000';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261220145500';
+import * as store from '../store.js?v=20261220145500';
+
+
+// 音乐自己的一套细线图标（不用全局 UI 图标包）
+const SV = (d, fill = false) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MI = {
+  home: SV('<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>'),
+  music: SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  user: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  search: SV('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  back: SV('<path d="M15 5l-7 7 7 7"/>'),
+  chevron: SV('<path d="M9 5l7 7-7 7"/>'),
+  down: SV('<path d="M5 9l7 7 7-7"/>'),
+  play: SV('<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/>', true),
+  pause: SV('<rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>', true),
+  prev: SV('<path d="M19 5.5v13a.8.8 0 0 1-1.25.66L9 13v6H6V5h3v6l8.75-6.16A.8.8 0 0 1 19 5.5z"/>', true),
+  next: SV('<path d="M5 5.5v13a.8.8 0 0 0 1.25.66L15 13v6h3V5h-3v6L6.25 4.84A.8.8 0 0 0 5 5.5z"/>', true),
+  shuffle: SV('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
+  heart: SV('<path d="M12 20.5s-7.5-4.6-9.2-9.2C1.6 7.9 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.4 4.4 6.8-1.7 4.6-9.2 9.2-9.2 9.2z"/>'),
+  plus: SV('<path d="M12 5v14M5 12h14"/>'),
+  check: SV('<path d="M20 6 9 17l-5-5"/>'),
+  trash: SV('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  refresh: SV('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
+  link: SV('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  chat: SV('<path d="M4 5h16v11H9l-5 4z"/>'),
+  edit: SV('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  sparkle: SV('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+  queue: SV('<path d="M4 6h16M4 12h10M4 18h10M18 14v6l3-3z"/>'),
+};
+const icon = n => MI[n] || uiIcon(n);
 
 export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261220134000';
+const V = '20261220145500';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261220134000';
+import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261220145500';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -392,7 +421,7 @@ export async function render(root, ctx) {
     np = el('div', { class: 'lm-np' });
     root.append(np);
     np.innerHTML = `
-      <div class="lm-np__top"><button data-np="down" aria-label="收起">${icon('chevron')}</button><span>正在播放</span><button data-np="more" aria-label="更多"><span class="lm-dots">•••</span></button></div>
+      <div class="lm-np__top"><button data-np="down" aria-label="收起">${icon('down')}</button><span>正在播放</span><button data-np="more" aria-label="更多"><span class="lm-dots">•••</span></button></div>
       <div class="lm-np__main">
         <div class="lm-np__art" id="np-art"></div>
         <div class="lm-np__bar"><small id="np-pos">0:00</small><div class="lm-np__track" id="np-track"><i id="np-fill"></i><b id="np-knob"></b></div><small id="np-len">0:00</small></div>
@@ -400,10 +429,10 @@ export async function render(root, ctx) {
       </div>
       <div class="lm-np__with" id="np-with"></div>
       <div class="lm-np__ctl">
-        <button data-np="shuffle" aria-label="随机">${icon('refresh')}</button>
-        <button data-np="prev" aria-label="上一首" class="lm-np__skip">${icon('play')}</button>
+        <button data-np="shuffle" aria-label="随机">${icon('shuffle')}</button>
+        <button data-np="prev" aria-label="上一首" class="lm-np__skip">${icon('prev')}</button>
         <button data-np="toggle" class="lm-np__pp" id="np-pp"></button>
-        <button data-np="next" aria-label="下一首" class="lm-np__skip">${icon('play')}</button>
+        <button data-np="next" aria-label="下一首" class="lm-np__skip">${icon('next')}</button>
         <button data-np="like" id="np-like" aria-label="喜欢">${icon('heart')}</button>
       </div>
       <div class="lm-np__q" id="np-q"></div>`;

@@ -1,7 +1,7 @@
 // js/cloud-backup.js —— 云端备份（不再是占位）
 // 自带 REST 客户端：上传到自定义端点 / 从端点恢复 / 检查连通性 / 自动备份 / 失败重试。
 // 服务端由用户自己提供（任意能收 POST JSON、能返回 GET JSON 的地址），网页侧只做客户端。
-import * as store from './store.js?v=20261220134000';
+import * as store from './store.js?v=20261220145500';
 
 const CFG = 'cloudBackupCfg';
 const ST = 'cloudBackupStatus';
