@@ -1,6 +1,6 @@
 // js/system/forward-protocol.js —— 对方 chat-forward-protocol / types / native 口径
 // 可见载荷才复制；钱包/来源消息ID/变更句柄不进卡片；compose 不能发朋友圈，history 可以。
-import { uid, now, put, all, emit, cleanText } from './base.js?v=20261220145500';
+import { uid, now, put, all, emit, cleanText } from './base.js?v=20261220155000';
 export const CHAT_FORWARD_PROTOCOL = [
   '<chatForwarding>',
   '聊天记录转发是可选表达方式，按性格与话题自行决定，不必每轮使用。可用「查看可转发聊天记录」取得会话及消息ID，再用「转发聊天记录」mode=history 选择记录，不能编造ID或读取自己未参与的会话。也可用 mode=compose 呈现自己与NPC的聊天片段，entries只填speaker和text，至少包含你自己的发言，不代替用户编造发言。history可设destination=moments，将真实记录截图发朋友圈，caption为可选附言。截图自动以你为右侧，原话和说话人不变，不要自行改写或颠倒消息。群聊文字动作使用[角色名执行动作:转发聊天记录({...})]。是否转发及NPC内容由你决定，只说"转发了"不会产生卡片。',

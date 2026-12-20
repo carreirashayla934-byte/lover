@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261220145500';
-import * as store from '../store.js?v=20261220145500';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261220155000';
+import * as store from '../store.js?v=20261220155000';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -38,12 +38,12 @@ export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261220145500';
+const V = '20261220155000';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261220145500';
+import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261220155000';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -56,9 +56,15 @@ function cover(s, cls = '') {
     <span class="lm-cover__t">${esc((s.title || '♪').slice(0, 14))}</span><span class="lm-cover__a">${esc((s.artist || '').slice(0, 18))}</span></div>`;
 }
 
+const EXT_TYPE = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg' };
+function audioType(f) {
+  const ext = (String(f.name || '').split('.').pop() || '').toLowerCase();
+  if ((f.type || '').startsWith('audio/')) return f.type;
+  return EXT_TYPE[ext] || '';
+}
 async function library() {
   const rows = (await store.getAll('media')) || [];
-  return rows.filter(m => (m.type || '').startsWith('audio/'))
+  return rows.filter(m => (m.type || '').startsWith('audio/') || EXT_TYPE[(String(m.name || '').split('.').pop() || '').toLowerCase()])
     .map(m => ({ mediaId: m.id, title: (m.name || '未命名').replace(/\.[a-z0-9]+$/i, ''), artist: '本地', blob: m.blob, at: m.createdAt || 0 }))
     .concat((store.kvGet('musicLinks', []) || []).map(x => ({ ...x, artist: x.artist || '链接' })))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -84,15 +90,25 @@ export async function render(root, ctx) {
   const nav = el('nav', { class: 'lm-nav' });
   nav.innerHTML = ['home', 'music', 'user', 'search'].map(t => `<button data-tab="${t}" aria-label="${t}">${icon(t)}</button>`).join('');
   const disc = el('button', { class: 'lm-disc', 'aria-label': '正在播放' });
-  const fileInput = el('input', { type: 'file', accept: 'audio/*', multiple: true, style: 'display:none' });
+  const fileInput = el('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,audio/mpeg,audio/mp4,audio/x-m4a', multiple: true, style: 'position:fixed;left:-9999px;opacity:0;width:1px;height:1px' });
   const exit = el('button', { class: 'lm-exit', 'aria-label': '返回桌面' });
   exit.innerHTML = icon('back');
   exit.addEventListener('click', () => ctx.goHome());
   root.append(exit, page, nav, disc, fileInput);
 
   fileInput.addEventListener('change', async () => {
-    for (const f of Array.from(fileInput.files || [])) await store.saveMedia(f, f.name, f.type);
-    fileInput.value = ''; toast('已加入曲库'); if (S.tab === 'music') { S.sub = ''; S.seg = 'songs'; } paint();
+    const files = Array.from(fileInput.files || []); let ok = 0, bad = 0;
+    for (const f of files) {
+      const type = audioType(f);
+      if (!type) { bad++; continue; }
+      try {
+        // iOS Safari 直接把 File 存进 IndexedDB 容易失败：先读成字节再存
+        const buf = await f.arrayBuffer();
+        await store.saveMedia(new Blob([buf], { type }), f.name, type); ok++;
+      } catch (e) { console.warn('[music] save', e); bad++; }
+    }
+    fileInput.value = '';
+    toast(ok ? `已加入 ${ok} 首${bad ? `，${bad} 个没加进去` : ''}` : '没加进去：换个 mp3 / m4a 试试'); if (S.tab === 'music') { S.sub = ''; S.seg = 'songs'; } paint();
   });
   nav.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; S.sub = ''; paint(); });
   disc.addEventListener('click', () => nowPlaying());
