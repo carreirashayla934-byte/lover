@@ -2,28 +2,22 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220130000';
-import * as store from '../store.js?v=20261220130000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220131500';
+import * as store from '../store.js?v=20261220131500';
 
 export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261220130000';
+const V = '20261220131500';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-// —— 播放状态（跨次打开保留）——
-let audio = null;
-let now = null;            // { key, title, artist, mediaId?, startedAt }
-let fakeTimer = null;      // 推荐歌没有音源：只走时间
-const subs = new Set();
-const tell = () => subs.forEach(f => { try { f(); } catch (_) {} });
+import { P, play, toggle, stop, subscribe, songKey } from '../system/music-player.js?v=20261220131500';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-const songKey = s => (s.mediaId ? 'm:' + s.mediaId : 'r:' + (s.title || '') + '|' + (s.artist || ''));
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 function cover(s, cls = '') {
   if (s.cover) return `<div class="lm-cover ${cls}"><img src="${esc(s.cover)}" alt=""></div>`;
@@ -48,41 +42,13 @@ async function ask(roleId, system, userText) {
 function parseJSON(raw) { const m = String(raw || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } }
 const clean = t => String(t || '').replace(/^["「“]|["」”]$/g, '').replace(/<[^>]+>/g, '').trim();
 
-async function play(song) {
-  stop(false);
-  now = { key: songKey(song), title: song.title, artist: song.artist || '', mediaId: song.mediaId || '', cover: song.cover || '', startedAt: Date.now(), paused: false };
-  if (song.mediaId) {
-    let blob = song.blob;
-    if (!blob) { const m = ((await store.getAll('media')) || []).find(x => x.id === song.mediaId); blob = m?.blob; }
-    if (blob) {
-      audio = new Audio(URL.createObjectURL(blob));
-      audio.onended = () => { now.paused = true; tell(); };
-      audio.play().catch(() => toast('点一下播放键开始'));
-    }
-  } else {
-    fakeTimer = setInterval(tell, 1000);
-  }
-  tell();
-}
-function toggle() {
-  if (!now) return;
-  if (audio) { if (audio.paused) { audio.play(); now.paused = false; } else { audio.pause(); now.paused = true; } }
-  else now.paused = !now.paused;
-  tell();
-}
-function stop(clear = true) {
-  if (audio) { audio.pause(); try { URL.revokeObjectURL(audio.src); } catch (_) {} audio = null; }
-  clearInterval(fakeTimer); fakeTimer = null;
-  if (clear) { now = null; tell(); }
-}
-
 export async function render(root, ctx) {
   const win = root.parentElement;
   win.classList.add('win-lm');
   root.classList.add('lm-root');
   root.innerHTML = '';
 
-  const S = { tab: 'home', mood: store.kvGet('musicMood', 'Calm'), pickIdx: 0, room: null, q: '' };
+  const S = { tab: P.room ? 'user' : 'home', mood: store.kvGet('musicMood', 'Calm'), pickIdx: 0, room: null, q: '' };
   const page = el('div', { class: 'lm-page' });
   const nav = el('nav', { class: 'lm-nav' });
   nav.innerHTML = ['home', 'user', 'search'].map(t => `<button data-tab="${t}" aria-label="${t}">${icon(t)}</button>`).join('');
@@ -100,18 +66,18 @@ export async function render(root, ctx) {
   nav.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; paint(); });
   disc.addEventListener('click', () => playerSheet());
 
-  const onTick = () => { if (!root.isConnected) { subs.delete(onTick); return; } paintDisc(); if (S.tab === 'user' && S.room) paintRoomTime(); };
-  subs.add(onTick);
+  let unsub = null; const onTick = () => { if (!root.isConnected) { unsub?.(); return; } paintDisc(); if (S.tab === 'user' && P.room) paintRoomTime(); };
+  unsub = subscribe(onTick);
 
   function paintDisc() {
-    disc.classList.toggle('on', !!now);
-    disc.classList.toggle('spin', !!now && !now.paused);
-    disc.innerHTML = now ? cover(now, 'lm-cover--disc') : '';
+    disc.classList.toggle('on', !!P.now);
+    disc.classList.toggle('spin', !!P.now && !P.now.paused);
+    disc.innerHTML = P.now ? cover(P.now, 'lm-cover--disc') : '';
   }
   function paintNav() { nav.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab)); }
 
   async function paint() {
-    paintNav(); paintDisc(); root.classList.toggle('in-room', S.tab === 'user' && !!S.room);
+    paintNav(); paintDisc(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room);
     if (S.tab === 'home') await paintHome();
     else if (S.tab === 'user') await paintListen();
     else await paintLibrary();
@@ -205,13 +171,13 @@ export async function render(root, ctx) {
 
   // ———————————————————— 一起听 ————————————————————
   async function paintListen() {
-    if (S.room) return paintRoom();
+    if (P.room) return paintRoom();
     const ppl = await roster();
     const hist = ((await store.getAll('listeningRooms')) || []).filter(x => x.kind === 'room' && x.endedAt).sort((a, b) => b.startedAt - a.startedAt).slice(0, 12);
     const nm = Object.fromEntries(ppl.map(p => [p.id, p]));
     page.innerHTML = `
       <header class="lm-h"><h1>一起听</h1></header>
-      <p class="lm-sub">${now ? `正在放《${esc(now.title)}》，选一个人进来` : '选一个人，选一首歌，一起听'}</p>
+      <p class="lm-sub">${P.now ? `正在放《${esc(P.now.title)}》，选一个人进来` : '选一个人，选一首歌，一起听'}</p>
       <div class="lm-who">${ppl.map(r => `<button class="lm-who__r" data-room="${esc(r.id)}">
         <span class="lm-av">${r.avatar ? `<img src="${esc(r.avatar)}" alt="">` : esc((r.name || '?').slice(0, 1))}</span>
         <b>${esc(r.name)}</b><small>邀请一起听</small>${icon('chevron')}</button>`).join('') || '<div class="lm-hint">先在 Chats 里加一个联系人</div>'}</div>
@@ -223,7 +189,7 @@ export async function render(root, ctx) {
   async function chooseSong(roleId) {
     const lib = await library();
     const fy = await forYou();
-    const opts = [...(now ? [now] : []), ...(fy.items[roleId] ? [fy.items[roleId]] : []), ...lib].filter((s, i, a) => a.findIndex(x => songKey(x) === songKey(s)) === i).slice(0, 8);
+    const opts = [...(P.now ? [P.now] : []), ...(fy.items[roleId] ? [fy.items[roleId]] : []), ...lib].filter((s, i, a) => a.findIndex(x => songKey(x) === songKey(s)) === i).slice(0, 8);
     sheet(`<h3>放哪首？</h3>
       <div class="lm-pickl">${opts.map((s, i) => `<button data-x="s${i}">${cover(s, 'lm-cover--sm')}<span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></span></button>`).join('')}
       <button data-x="let"><div class="lm-cover lm-cover--sm lm-cover--blank">${icon('sparkle')}</div><span><b>让 TA 选一首</b><small>按「${esc(MOOD_ZH[S.mood])}」</small></span></button></div>`,
@@ -239,8 +205,8 @@ export async function render(root, ctx) {
   }
   async function startRoom(roleId, song) {
     const r = (await roster()).find(x => x.id === roleId); if (!r) return;
-    if (!now || songKey(now) !== songKey(song)) await play(song);
-    S.room = { id: store.uid(), kind: 'room', characterId: roleId, name: r.name, avatar: r.avatar || '', song: { title: song.title, artist: song.artist || '', mediaId: song.mediaId || '' },
+    if (!P.now || songKey(P.now) !== songKey(song)) await play(song);
+    P.room = { id: store.uid(), kind: 'room', characterId: roleId, name: r.name, avatar: r.avatar || '', song: { title: song.title, artist: song.artist || '', mediaId: song.mediaId || '' },
       msgs: [], likes: 0, startedAt: Date.now() };
     S.tab = 'user';
     try { const L = await import('../system/listen-together.js?v=' + V); L.inviteListeningRoom('music', roleId); } catch (_) {}
@@ -248,7 +214,7 @@ export async function render(root, ctx) {
     roleSay('她邀请你一起听这首歌，你刚进来。');
   }
   async function roleSay(situation) {
-    const R = S.room; if (!R) return;
+    const R = P.room; if (!R) return;
     R.typing = true; paintRoomMsgs();
     let text = '';
     try {
@@ -258,21 +224,21 @@ export async function render(root, ctx) {
       try { L.applyListeningRoomReply(text, 'music', R.characterId); } catch (_) {}
     } catch (_) {}
     R.typing = false;
-    if (S.room !== R) return;
+    if (P.room !== R) return;
     if (text) R.msgs.push({ who: 'role', text: text.slice(0, 80), at: Date.now() });
     else if (!R.msgs.length) R.msgs.push({ who: 'sys', text: '先在设置里连上 API，TA 才能说话', at: Date.now() });
     paintRoomMsgs();
   }
   function paintRoom() {
-    const R = S.room;
+    const R = P.room;
     page.innerHTML = `
       <header class="lm-h lm-h--room"><h1>一起听</h1><button class="lm-end" data-act="end">结束</button></header>
       <div class="lm-room">
-        <div class="lm-vinyl ${now && !now.paused ? 'spin' : ''}"><div class="lm-vinyl__lab">${cover(R.song, 'lm-cover--disc')}</div></div>
+        <div class="lm-vinyl ${P.now && !P.now.paused ? 'spin' : ''}"><div class="lm-vinyl__lab">${cover(R.song, 'lm-cover--disc')}</div></div>
         <div class="lm-pair"><span class="lm-av">${R.avatar ? `<img src="${esc(R.avatar)}" alt="">` : esc(R.name.slice(0, 1))}</span><i></i><span class="lm-av lm-av--me">我</span></div>
         <div class="lm-room__t"><b>${esc(R.song.title)}</b><small>${esc(R.song.artist || '')}</small></div>
         <div class="lm-room__time">和 ${esc(R.name)} 一起听了 <b id="lm-rt">${mmss(Date.now() - R.startedAt)}</b></div>
-        <div class="lm-room__ctl"><button data-act="toggle">${icon(now && !now.paused ? 'pause' : 'play')}</button></div>
+        <div class="lm-room__ctl"><button data-act="toggle">${icon(P.now && !P.now.paused ? 'pause' : 'play')}</button></div>
         <div class="lm-msgs" id="lm-msgs"></div>
       </div>
       <div class="lm-say">
@@ -292,16 +258,16 @@ export async function render(root, ctx) {
     page.querySelector('#lm-in').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
   }
   function paintRoomMsgs() {
-    const R = S.room, box = page.querySelector('#lm-msgs'); if (!R || !box) return;
+    const R = P.room, box = page.querySelector('#lm-msgs'); if (!R || !box) return;
     box.innerHTML = R.msgs.slice(-30).map(m => `<div class="lm-m lm-m--${m.who}">${m.who === 'role' ? `<i>${esc(R.name)}</i>` : ''}<p>${esc(m.text)}</p></div>`).join('')
       + (R.typing ? `<div class="lm-m lm-m--role lm-m--typing"><i>${esc(R.name)}</i><p><span></span><span></span><span></span></p></div>` : '');
     const c = page.querySelector('#lm-cnt'); if (c) c.textContent = R.msgs.filter(m => m.who !== 'sys').length;
     box.scrollTop = box.scrollHeight;
   }
-  function paintRoomTime() { const t = page.querySelector('#lm-rt'); if (t && S.room) t.textContent = mmss(Date.now() - S.room.startedAt); }
+  function paintRoomTime() { const t = page.querySelector('#lm-rt'); if (t && P.room) t.textContent = mmss(Date.now() - P.room.startedAt); }
   async function endRoom() {
-    const R = S.room; if (!R) return;
-    S.room = null;
+    const R = P.room; if (!R) return;
+    P.room = null;
     const lastLine = [...R.msgs].reverse().find(m => m.who === 'role')?.text || '';
     await store.put('listeningRooms', { ...R, typing: false, endedAt: Date.now(), lastLine });
     try { const L = await import('../system/listen-together.js?v=' + V); L.leaveListeningRoom('music'); } catch (_) {}
@@ -320,9 +286,9 @@ export async function render(root, ctx) {
       <header class="lm-h"><h1>Library</h1><button class="lm-h__btn" data-act="up" aria-label="上传">${icon('plus')}</button></header>
       <label class="lm-search">${icon('search')}<input id="lm-q" value="${esc(S.q)}" placeholder="搜歌名、歌手、谁推荐的"></label>
       <h2 class="lm-sec">本地 <span>${lib.length}</span></h2>
-      <div class="lm-list">${lib.filter(hit).map((s, i) => row(s, 'l' + i, now?.key === songKey(s))).join('') || '<div class="lm-hint">点右上角 + 上传音频</div>'}</div>
+      <div class="lm-list">${lib.filter(hit).map((s, i) => row(s, 'l' + i, P.now?.key === songKey(s))).join('') || '<div class="lm-hint">点右上角 + 上传音频</div>'}</div>
       <h2 class="lm-sec">角色推荐过 <span>${rec.length}</span></h2>
-      <div class="lm-list">${rec.filter(hit).slice(0, 40).map((s, i) => row({ ...s, artist: `${s.artist} · ${s.roleName}` }, 'r' + i, now?.key === songKey(s))).join('') || '<div class="lm-hint">在首页让角色推荐</div>'}</div>
+      <div class="lm-list">${rec.filter(hit).slice(0, 40).map((s, i) => row({ ...s, artist: `${s.artist} · ${s.roleName}` }, 'r' + i, P.now?.key === songKey(s))).join('') || '<div class="lm-hint">在首页让角色推荐</div>'}</div>
       <div class="lm-pad"></div>`;
     const ql = page.querySelector('#lm-q');
     ql.addEventListener('input', () => { S.q = ql.value; const pos = ql.selectionStart; paintLibrary().then(() => { const n = page.querySelector('#lm-q'); n.focus(); n.setSelectionRange(pos, pos); }); });
@@ -344,11 +310,11 @@ export async function render(root, ctx) {
 
   // ———————————————————— 播放器 / 弹层 ————————————————————
   function playerSheet() {
-    if (!now) return;
-    sheet(`${cover(now, 'lm-cover--big')}<h3>${esc(now.title)}</h3><p class="lm-sheet__a">${esc(now.artist || '')}${now.mediaId ? '' : ' · 推荐歌，没有音源'}</p>
-      <div class="lm-sheet__row"><button class="lm-btn lm-btn--dark" data-x="toggle">${icon(now.paused ? 'play' : 'pause')}<span>${now.paused ? '播放' : '暂停'}</span></button>
+    if (!P.now) return;
+    sheet(`${cover(P.now, 'lm-cover--big')}<h3>${esc(P.now.title)}</h3><p class="lm-sheet__a">${esc(P.now.artist || '')}${P.now.mediaId ? '' : ' · 推荐歌，没有音源'}</p>
+      <div class="lm-sheet__row"><button class="lm-btn lm-btn--dark" data-x="toggle">${icon(P.now.paused ? 'play' : 'pause')}<span>${P.now.paused ? '播放' : '暂停'}</span></button>
       <button class="lm-btn" data-x="stop">${icon('close')}<span>停止</span></button></div>
-      ${S.room ? '' : '<button class="lm-link" data-x="listen">找人一起听</button>'}`, (x, close) => {
+      ${P.room ? '' : '<button class="lm-link" data-x="listen">找人一起听</button>'}`, (x, close) => {
       if (x === 'toggle') { toggle(); close(); }
       if (x === 'stop') { stop(); close(); }
       if (x === 'listen') { close(); S.tab = 'user'; paint(); }

@@ -1,7 +1,7 @@
 // 黑市剧场 App —— 对方 black-market-* 口径：影子币/每日签到/购买剧场/开场/场景消息/投影/总结。
-import { el, icon } from '../ui.js?v=20261220130000';
-import { fmt, esc, addBtn, sec, line, chip, toast, SYS } from './sys-common.js?v=20261220130000';
-import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from '../system/base.js?v=20261220130000';
+import { el, icon } from '../ui.js?v=20261220131500';
+import { fmt, esc, addBtn, sec, line, chip, toast, SYS } from './sys-common.js?v=20261220131500';
+import { uid, now, kvGet, kvSet, put, all, del, cleanText, emit } from '../system/base.js?v=20261220131500';
 export const id = 'blackmarket'; export const name = '黑市'; export const iconName = 'mask';
 const INITIAL = 120, DAILY = 30, MAX_PRICE = 200;
 const BUILTIN = [
@@ -48,7 +48,7 @@ export async function render(root, ctx) {
       `剧场：${t.name}。${t.desc}`, '输出一段开场白 + 一句只有自己知道的心声，不超过 120 字。'].join('\n');
     let raw = '';
     try {
-      const { generateForApp } = await import('../system/app-engine.js?v=20261220130000');
+      const { generateForApp } = await import('../system/app-engine.js?v=20261220131500');
       raw = (await generateForApp({ system: sys, userText: '开场', expect: 'text' })).raw;
     } catch (_) {}
     s.messages.push({ role: 'assistant', text: cleanText(raw) || '灯灭了一半，我先听见了自己的呼吸。', at: now() });

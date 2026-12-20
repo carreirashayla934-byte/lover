@@ -175,3 +175,22 @@
 .lm-root.in-room .lm-disc { bottom: 150px; }
 .lm-h--room { padding-left: 24px; padding-top: 0; }
 .lm-root.in-room .lm-page { padding-top: 62px; }
+
+/* 全局悬浮小唱片 */
+.pb-mdisc { position: absolute; right: 12px; top: 62%; z-index: 99990; width: 58px; height: 58px; padding: 4px; border: 0; border-radius: 50%; cursor: pointer; touch-action: none;
+  background: radial-gradient(circle, transparent 0 40%, rgba(255,255,255,.06) 41%, transparent 42% 60%, rgba(255,255,255,.06) 61%, transparent 62%), #0e0e10;
+  box-shadow: 0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(255,255,255,.08) inset;
+  opacity: 0; transform: scale(.5); pointer-events: none; transition: opacity .25s, transform .25s, top .25s, right .25s, left .25s; }
+.pb-mdisc.is-left { right: auto; left: 12px; }
+.pb-mdisc.on { opacity: 1; transform: none; pointer-events: auto; }
+.pb-mdisc.is-drag { transition: none; transform: scale(1.08); }
+.pb-mdisc__lab { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(140deg, #2b2b30, #0f0f12); color: #f2f2f4; font-size: 8px; font-weight: 800; letter-spacing: .3px; }
+.pb-mdisc__lab img { width: 100%; height: 100%; object-fit: cover; }
+.pb-mdisc__lab span { max-width: 70%; text-align: center; line-height: 1.1; word-break: break-all; }
+.pb-mdisc.spin .pb-mdisc__lab { animation: lm-spin 8s linear infinite; }
+.pb-mdisc::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f2f2f4; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.pb-mdisc__who { position: absolute; right: -4px; bottom: -4px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: #fff; color: #151518; font-style: normal; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 2px #0e0e10; }
+.pb-mdisc__who img { width: 100%; height: 100%; object-fit: cover; }
+.pb-mdisc.is-left .pb-mdisc__who { right: auto; left: -4px; }

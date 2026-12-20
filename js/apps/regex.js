@@ -1,8 +1,8 @@
 // 正则组管理（酒馆风格两级界面）：组列表 → 组详情（Regex Info + Regex Rules）。
 // 由设置页「正则规则」进入，不是独立桌面 App。数据走 store，深浅两套走令牌。
 // 清洗逻辑在 mask-engine.applyRegexes（读全部 regexes），本页只做管理，不影响清洗。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220130000';
-import * as store from '../store.js?v=20261220130000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220131500';
+import * as store from '../store.js?v=20261220131500';
 
 /**
  * 渲染正则组页面到 container。
