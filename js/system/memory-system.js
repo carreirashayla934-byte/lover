@@ -1,6 +1,6 @@
 // js/system/memory-system.js —— 对方「记忆体系」
 // 核心记忆构建 / 注入格式化 / 摘要 / Embedding 语义检索 / 场景记忆 / 便签墙记忆。
-import { cleanText, clamp, similarity, put, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261220131500';
+import { cleanText, clamp, similarity, put, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261220134000';
 
 const CFG = 'sysMemoryCfg';
 export const DEFAULT_MEM_CFG = { coreLimit: 12, halfLifeDays: 30, digestLen: 160, embedTopK: 6 };
@@ -96,7 +96,7 @@ export async function writeDigest(personaId, kind, messages = []) {
   // AI 摘要：一次轻量请求出「一句话摘要」，没配 API / 失败静默降级为截取拼接
   let text = '', source = 'local';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220131500');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261220134000');
     const acfg = await getConfig();
     if (chatReady(acfg) && ['轮次', '日', '月', '手动总结', '剧情'].includes(kind)) {
       const instruction = kind === '日' ? '写成一段第一人称的当日日记，80字以内，口语化，只输出正文。'

@@ -2,19 +2,19 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220131500';
-import * as store from '../store.js?v=20261220131500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220134000';
+import * as store from '../store.js?v=20261220134000';
 
 export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261220131500';
+const V = '20261220134000';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey } from '../system/music-player.js?v=20261220131500';
+import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261220134000';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -30,7 +30,9 @@ function cover(s, cls = '') {
 async function library() {
   const rows = (await store.getAll('media')) || [];
   return rows.filter(m => (m.type || '').startsWith('audio/'))
-    .map(m => ({ mediaId: m.id, title: (m.name || '未命名').replace(/\.[a-z0-9]+$/i, ''), artist: '本地', blob: m.blob }));
+    .map(m => ({ mediaId: m.id, title: (m.name || '未命名').replace(/\.[a-z0-9]+$/i, ''), artist: '本地', blob: m.blob, at: m.createdAt || 0 }))
+    .concat((store.kvGet('musicLinks', []) || []).map(x => ({ ...x, artist: x.artist || '链接' })))
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 async function roster() {
   try { const { listRoster } = await import('../system/app-engine.js?v=' + V); return await listRoster(); } catch (_) { return []; }
@@ -48,10 +50,10 @@ export async function render(root, ctx) {
   root.classList.add('lm-root');
   root.innerHTML = '';
 
-  const S = { tab: P.room ? 'user' : 'home', mood: store.kvGet('musicMood', 'Calm'), pickIdx: 0, room: null, q: '' };
+  const S = { sub: '', seg: 'songs', tab: P.room ? 'user' : 'home', mood: store.kvGet('musicMood', 'Calm'), pickIdx: 0, room: null, q: '' };
   const page = el('div', { class: 'lm-page' });
   const nav = el('nav', { class: 'lm-nav' });
-  nav.innerHTML = ['home', 'user', 'search'].map(t => `<button data-tab="${t}" aria-label="${t}">${icon(t)}</button>`).join('');
+  nav.innerHTML = ['home', 'music', 'user', 'search'].map(t => `<button data-tab="${t}" aria-label="${t}">${icon(t)}</button>`).join('');
   const disc = el('button', { class: 'lm-disc', 'aria-label': '正在播放' });
   const fileInput = el('input', { type: 'file', accept: 'audio/*', multiple: true, style: 'display:none' });
   const exit = el('button', { class: 'lm-exit', 'aria-label': '返回桌面' });
@@ -61,12 +63,12 @@ export async function render(root, ctx) {
 
   fileInput.addEventListener('change', async () => {
     for (const f of Array.from(fileInput.files || [])) await store.saveMedia(f, f.name, f.type);
-    fileInput.value = ''; toast('已加入曲库'); paint();
+    fileInput.value = ''; toast('已加入曲库'); if (S.tab === 'music') { S.sub = ''; S.seg = 'songs'; } paint();
   });
-  nav.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; paint(); });
-  disc.addEventListener('click', () => playerSheet());
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; S.sub = ''; paint(); });
+  disc.addEventListener('click', () => nowPlaying());
 
-  let unsub = null; const onTick = () => { if (!root.isConnected) { unsub?.(); return; } paintDisc(); if (S.tab === 'user' && P.room) paintRoomTime(); };
+  let unsub = null; const onTick = () => { if (!root.isConnected) { unsub?.(); return; } paintDisc(); if (S.tab === 'user' && P.room) paintRoomTime(); paintNP(); };
   unsub = subscribe(onTick);
 
   function paintDisc() {
@@ -77,10 +79,11 @@ export async function render(root, ctx) {
   function paintNav() { nav.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab)); }
 
   async function paint() {
-    paintNav(); paintDisc(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room);
+    paintNav(); paintDisc(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room); root.classList.toggle('is-sub', S.tab === 'music' && !!S.sub);
     if (S.tab === 'home') await paintHome();
     else if (S.tab === 'user') await paintListen();
-    else await paintLibrary();
+    else if (S.tab === 'music') await (S.sub === 'add' ? paintAdd() : S.sub ? paintPlaylist() : paintLibrary());
+    else await paintSearch();
   }
 
   // ———————————————————— 首页 ————————————————————
@@ -130,8 +133,8 @@ export async function render(root, ctx) {
     page.querySelectorAll('[data-mood]').forEach(b => b.addEventListener('click', () => { S.mood = b.dataset.mood; store.kvSet('musicMood', S.mood); paintHome(); }));
     page.querySelector('[data-tab-go]')?.addEventListener('click', () => { S.tab = 'user'; paint(); });
     page.querySelector('[data-act="next"]')?.addEventListener('click', () => { if (ps.length > 1) { S.pickIdx++; paintHome(); } else play(ps[0]); });
-    page.querySelector('[data-act="upload"]')?.addEventListener('click', () => fileInput.click());
-    page.querySelector('[data-act="playall"]')?.addEventListener('click', () => play(ps[S.pickIdx % ps.length]));
+    page.querySelector('[data-act="upload"]')?.addEventListener('click', () => { S.tab = 'music'; S.sub = 'add'; paint(); });
+    page.querySelector('[data-act="playall"]')?.addEventListener('click', () => play(ps[S.pickIdx % ps.length], ps));
     page.querySelectorAll('[data-ask]').forEach(c => c.addEventListener('click', () => recommend(c.dataset.ask, c)));
     page.querySelectorAll('[data-fy]').forEach(c => c.addEventListener('click', () => fyCard(c.dataset.fy)));
   }
@@ -163,7 +166,7 @@ export async function render(root, ctx) {
         <button class="lm-btn lm-btn--dark" data-x="listen">${icon('user')}<span>和 ${esc(r.name)} 一起听</span></button>
       </div>
       <button class="lm-link" data-x="again">换一首</button>`, (x, close) => {
-      if (x === 'play') { play(it); close(); }
+      if (x === 'play') { play(it); close(); nowPlaying(); }
       if (x === 'listen') { close(); startRoom(roleId, it); }
       if (x === 'again') { close(); recommend(roleId, null); }
     });
@@ -277,48 +280,182 @@ export async function render(root, ctx) {
   }
 
   // ———————————————————— 曲库 ————————————————————
-  async function paintLibrary() {
+  async function allSongs() {
     const lib = await library();
-    const rec = (store.kvGet('musicRecHistory', []) || []).filter((s, i, a) => a.findIndex(x => x.title === s.title && x.artist === s.artist) === i);
-    const q = S.q.toLowerCase();
-    const hit = s => !q || (s.title + ' ' + (s.artist || '') + ' ' + (s.roleName || '')).toLowerCase().includes(q);
+    const rec = (store.kvGet('musicRecHistory', []) || []).filter((x, i, a) => a.findIndex(y => y.title === x.title && y.artist === x.artist) === i);
+    return { lib, rec };
+  }
+  async function playlists() {
+    const { lib, rec } = await allSongs();
+    const meta = store.kvGet('musicLikedMeta', {}) || {};
+    const liked = Object.values(meta).sort((a, b) => b.at - a.at);
+    const ppl = await roster();
+    const rooms = ((await store.getAll('listeningRooms')) || []).filter(x => x.kind === 'room' && x.endedAt).sort((a, b) => b.startedAt - a.startedAt);
+    const pls = [{ id: 'liked', title: '喜欢的音乐', songs: liked }];
+    for (const r of ppl) { const ss = rec.filter(x => x.roleId === r.id); if (ss.length) pls.push({ id: 'role:' + r.id, title: `${r.name} 推荐的`, songs: ss, avatar: r.avatar }); }
+    const heard = rooms.map(x => x.song).filter((x, i, a) => a.findIndex(y => songKey(y) === songKey(x)) === i);
+    if (heard.length) pls.push({ id: 'heard', title: '一起听过的', songs: heard });
+    if (lib.length) pls.push({ id: 'local', title: '本地与链接', songs: lib });
+    return pls;
+  }
+  function row(s, k, i, tail = '') {
+    const on = P.now?.key === songKey(s);
+    return `<div class="lm-row ${on ? 'on' : ''}" data-song="${k}">${i != null ? `<em class="lm-row__n">${i + 1}</em>` : ''}${cover(s, 'lm-cover--sm')}
+      <span><b>${esc(s.title)}</b><small>${esc((s.artist || '') + (s.via ? ' · ' + s.via : ''))}</small></span>${tail}</div>`;
+  }
+  async function paintLibrary() {
+    const { lib } = await allSongs();
+    const pls = S.seg === 'lists' ? await playlists() : [];
+    const likedN = (store.kvGet('musicLiked', []) || []).length;
     page.innerHTML = `
-      <header class="lm-h"><h1>Library</h1><button class="lm-h__btn" data-act="up" aria-label="上传">${icon('plus')}</button></header>
-      <label class="lm-search">${icon('search')}<input id="lm-q" value="${esc(S.q)}" placeholder="搜歌名、歌手、谁推荐的"></label>
-      <h2 class="lm-sec">本地 <span>${lib.length}</span></h2>
-      <div class="lm-list">${lib.filter(hit).map((s, i) => row(s, 'l' + i, P.now?.key === songKey(s))).join('') || '<div class="lm-hint">点右上角 + 上传音频</div>'}</div>
-      <h2 class="lm-sec">角色推荐过 <span>${rec.length}</span></h2>
-      <div class="lm-list">${rec.filter(hit).slice(0, 40).map((s, i) => row({ ...s, artist: `${s.artist} · ${s.roleName}` }, 'r' + i, P.now?.key === songKey(s))).join('') || '<div class="lm-hint">在首页让角色推荐</div>'}</div>
+      <header class="lm-h"><h1>Library</h1></header>
+      <div class="lm-acct"><span class="lm-av">${icon('music')}</span><div><b>我的曲库</b><small>${lib.length} 首 · 喜欢 ${likedN} 首</small></div></div>
+      <div class="lm-segrow">
+        <div class="lm-seg"><button class="${S.seg === 'songs' ? 'on' : ''}" data-seg="songs">Songs</button><button class="${S.seg === 'lists' ? 'on' : ''}" data-seg="lists">Playlists</button></div>
+        <button class="lm-fab" data-act="add" aria-label="添加音乐">${icon('plus')}</button>
+      </div>
+      ${S.seg === 'songs'
+        ? `<div class="lm-list">${lib.map((x, i) => row(x, 'l' + i, i, x.mediaId || x.url ? `<button class="lm-row__x" data-del="${i}">${icon('trash')}</button>` : '')).join('') || '<div class="lm-hint">点 + 添加本地文件或音频链接</div>'}</div>`
+        : `<div class="lm-plmeta"><span>${pls.length} 个歌单</span><button data-act="re">${icon('refresh')}</button></div>
+           <div class="lm-grid">${pls.map(pl => `<button class="lm-pl" data-pl="${esc(pl.id)}">${pl.id === 'liked' ? `<div class="lm-cover lm-cover--liked">${icon('heart')}</div>` : pl.avatar ? cover({ cover: pl.avatar }) : cover(pl.songs[0] || { title: pl.title })}<b>${esc(pl.title)}</b><small>${pl.songs.length} 首</small></button>`).join('')}</div>`}
       <div class="lm-pad"></div>`;
-    const ql = page.querySelector('#lm-q');
-    ql.addEventListener('input', () => { S.q = ql.value; const pos = ql.selectionStart; paintLibrary().then(() => { const n = page.querySelector('#lm-q'); n.focus(); n.setSelectionRange(pos, pos); }); });
-    page.querySelector('[data-act="up"]').addEventListener('click', () => fileInput.click());
-    page.querySelectorAll('[data-song]').forEach(b => b.addEventListener('click', () => {
-      const k = b.dataset.song; const s = k[0] === 'l' ? lib.filter(hit)[+k.slice(1)] : rec.filter(hit)[+k.slice(1)];
-      if (s) play(s);
-    }));
-    page.querySelectorAll('[data-delm]').forEach(b => b.addEventListener('click', async e => {
-      e.stopPropagation(); const ok = await ctx.confirm('删除这首？', '只从曲库移除。', { okText: '删除', danger: true });
-      if (ok) { await store.del('media', b.dataset.delm); paintLibrary(); }
+    page.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => { S.seg = b.dataset.seg; paintLibrary(); }));
+    page.querySelector('[data-act="add"]').addEventListener('click', () => { S.sub = 'add'; paint(); });
+    page.querySelector('[data-act="re"]')?.addEventListener('click', () => paintLibrary());
+    page.querySelectorAll('[data-pl]').forEach(b => b.addEventListener('click', () => { S.sub = b.dataset.pl; paint(); }));
+    page.querySelectorAll('[data-song]').forEach(b => b.addEventListener('click', e => { if (e.target.closest('[data-del]')) return; const s = lib[+b.dataset.song.slice(1)]; if (s) { play(s, lib); nowPlaying(); } }));
+    page.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+      const s = lib[+b.dataset.del]; if (!s) return;
+      const ok = await ctx.confirm('删除这首？', '只从曲库移除。', { okText: '删除', danger: true }); if (!ok) return;
+      if (s.mediaId) await store.del('media', s.mediaId);
+      else store.kvSet('musicLinks', (store.kvGet('musicLinks', []) || []).filter(x => x.url !== s.url));
+      paintLibrary();
     }));
   }
-  function row(s, k, on) {
-    return `<div class="lm-row ${on ? 'on' : ''}" data-song="${k}">${cover(s, 'lm-cover--sm')}
-      <span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></span>
-      ${s.mediaId ? `<button class="lm-row__x" data-delm="${esc(s.mediaId)}">${icon('trash')}</button>` : `<i class="lm-row__tag">无音源</i>`}</div>`;
+  async function paintPlaylist() {
+    const pl = (await playlists()).find(x => x.id === S.sub);
+    if (!pl) { S.sub = ''; return paintLibrary(); }
+    page.innerHTML = `
+      <header class="lm-h lm-h--sub"><button class="lm-back" data-act="back">${icon('back')}</button><h1>${esc(pl.title)}</h1></header>
+      <div class="lm-plmeta"><span>${pl.songs.length} 首</span>${pl.songs.length ? `<button class="lm-playall" data-act="all">${icon('play')}<span>播放全部</span></button>` : ''}</div>
+      <div class="lm-list">${pl.songs.map((x, i) => row(x, 'p' + i, i)).join('') || '<div class="lm-hint">还没有歌</div>'}</div><div class="lm-pad"></div>`;
+    page.querySelector('[data-act="back"]').addEventListener('click', () => { S.sub = ''; S.seg = 'lists'; paint(); });
+    page.querySelector('[data-act="all"]')?.addEventListener('click', () => { play(pl.songs[0], pl.songs); nowPlaying(); });
+    page.querySelectorAll('[data-song]').forEach(b => b.addEventListener('click', () => { const s = pl.songs[+b.dataset.song.slice(1)]; if (s) { play(s, pl.songs); nowPlaying(); } }));
+  }
+  function paintAdd() {
+    page.innerHTML = `
+      <header class="lm-h lm-h--sub"><button class="lm-back" data-act="back">${icon('back')}</button><h1>Add Music</h1></header>
+      <button class="lm-addc" data-act="file"><span class="lm-addc__i">${icon('music')}</span><span><b>本地文件</b><small>从手机里选择音频，可多选</small></span>${icon('chevron')}</button>
+      <p class="lm-foot">本地文件存在这台设备上，换设备或清除数据后需要重新添加。</p>
+      <div class="lm-addc lm-addc--form">
+        <div class="lm-addc__h"><span class="lm-addc__i">${icon('link')}</span><span><b>音频链接</b><small>mp3 / m4a 等直链</small></span></div>
+        <input id="ad-url" placeholder="https://.../song.mp3" inputmode="url">
+        <input id="ad-t" placeholder="标题（可选）"><input id="ad-a" placeholder="歌手（可选）"><input id="ad-c" placeholder="封面图片链接（可选）" inputmode="url">
+        <button class="lm-addbtn" data-act="link">添加</button>
+      </div><div class="lm-pad"></div>`;
+    page.querySelector('[data-act="back"]').addEventListener('click', () => { S.sub = ''; paint(); });
+    page.querySelector('[data-act="file"]').addEventListener('click', () => fileInput.click());
+    page.querySelector('[data-act="link"]').addEventListener('click', () => {
+      const v = id => page.querySelector(id).value.trim();
+      const url = v('#ad-url'); if (!/^https?:\/\//i.test(url)) { toast('先填一个 http(s) 音频直链'); return; }
+      const title = v('#ad-t') || decodeURIComponent(url.split('/').pop().split('?')[0]).replace(/\.[a-z0-9]+$/i, '') || '未命名';
+      const list = (store.kvGet('musicLinks', []) || []).filter(x => x.url !== url);
+      list.unshift({ url, title: title.slice(0, 60), artist: v('#ad-a').slice(0, 40), cover: v('#ad-c'), at: Date.now() });
+      store.kvSet('musicLinks', list.slice(0, 300)); toast('已添加'); S.sub = ''; S.seg = 'songs'; paint();
+    });
   }
 
-  // ———————————————————— 播放器 / 弹层 ————————————————————
-  function playerSheet() {
+  // ———————————————————— 搜索 ————————————————————
+  async function paintSearch() {
+    const { lib, rec } = await allSongs();
+    const q = S.q.trim().toLowerCase();
+    const pool = [...lib, ...rec.map(x => ({ ...x, via: x.roleName ? x.roleName + ' 推荐' : '' }))];
+    const hits = q ? pool.filter(s => (s.title + ' ' + (s.artist || '')).toLowerCase().includes(q)) : pool.slice(0, 20);
+    page.innerHTML = `
+      <header class="lm-h"><h1>Search</h1></header>
+      <label class="lm-search">${icon('search')}<input id="lm-q" value="${esc(S.q)}" placeholder="歌名、歌手、谁推荐的"></label>
+      ${q ? '' : '<h2 class="lm-sec lm-sec--s">最近</h2>'}
+      <div class="lm-list">${hits.map((s, i) => row(s, 's' + i, null, `<button class="lm-row__add ${isLiked(s) ? 'on' : ''}" data-like="${i}" aria-label="喜欢">${icon(isLiked(s) ? 'check' : 'plus')}</button>`)).join('') || `<div class="lm-hint">没找到「${esc(S.q)}」，可以去 Library 用链接添加</div>`}</div>
+      <div class="lm-pad"></div>`;
+    const ql = page.querySelector('#lm-q');
+    ql.addEventListener('input', () => { S.q = ql.value; const pos = ql.selectionStart; paintSearch().then(() => { const n = page.querySelector('#lm-q'); n.focus(); n.setSelectionRange(pos, pos); }); });
+    page.querySelectorAll('[data-song]').forEach(b => b.addEventListener('click', e => { if (e.target.closest('[data-like]')) return; const s = hits[+b.dataset.song.slice(1)]; if (s) { play(s, hits); nowPlaying(); } }));
+    page.querySelectorAll('[data-like]').forEach(b => b.addEventListener('click', () => { const s = hits[+b.dataset.like]; if (s) { toast(toggleLike(s) ? '已加入喜欢' : '已移出喜欢'); paintSearch(); } }));
+  }
+
+  // ———————————————————— 正在播放 ————————————————————
+  let np = null;
+  async function nowPlaying() {
     if (!P.now) return;
-    sheet(`${cover(P.now, 'lm-cover--big')}<h3>${esc(P.now.title)}</h3><p class="lm-sheet__a">${esc(P.now.artist || '')}${P.now.mediaId ? '' : ' · 推荐歌，没有音源'}</p>
-      <div class="lm-sheet__row"><button class="lm-btn lm-btn--dark" data-x="toggle">${icon(P.now.paused ? 'play' : 'pause')}<span>${P.now.paused ? '播放' : '暂停'}</span></button>
-      <button class="lm-btn" data-x="stop">${icon('close')}<span>停止</span></button></div>
-      ${P.room ? '' : '<button class="lm-link" data-x="listen">找人一起听</button>'}`, (x, close) => {
-      if (x === 'toggle') { toggle(); close(); }
-      if (x === 'stop') { stop(); close(); }
-      if (x === 'listen') { close(); S.tab = 'user'; paint(); }
-    });
+    np?.remove();
+    np = el('div', { class: 'lm-np' });
+    root.append(np);
+    np.innerHTML = `
+      <div class="lm-np__top"><button data-np="down" aria-label="收起">${icon('chevron')}</button><span>正在播放</span><button data-np="more" aria-label="更多"><span class="lm-dots">•••</span></button></div>
+      <div class="lm-np__main">
+        <div class="lm-np__art" id="np-art"></div>
+        <div class="lm-np__bar"><small id="np-pos">0:00</small><div class="lm-np__track" id="np-track"><i id="np-fill"></i><b id="np-knob"></b></div><small id="np-len">0:00</small></div>
+        <div class="lm-np__vt"><b id="np-t"></b><small id="np-a"></small></div>
+      </div>
+      <div class="lm-np__with" id="np-with"></div>
+      <div class="lm-np__ctl">
+        <button data-np="shuffle" aria-label="随机">${icon('refresh')}</button>
+        <button data-np="prev" aria-label="上一首" class="lm-np__skip">${icon('play')}</button>
+        <button data-np="toggle" class="lm-np__pp" id="np-pp"></button>
+        <button data-np="next" aria-label="下一首" class="lm-np__skip">${icon('play')}</button>
+        <button data-np="like" id="np-like" aria-label="喜欢">${icon('heart')}</button>
+      </div>
+      <div class="lm-np__q" id="np-q"></div>`;
+    requestAnimationFrame(() => np?.classList.add('show'));
+    np.querySelectorAll('[data-np]').forEach(b => b.addEventListener('click', () => {
+      const a = b.dataset.np;
+      if (a === 'down') { np.classList.remove('show'); const n = np; np = null; setTimeout(() => n.remove(), 260); return; }
+      if (a === 'toggle') toggle();
+      if (a === 'next') next(1);
+      if (a === 'prev') prev();
+      if (a === 'shuffle') { shuffle(); toast('已打乱'); }
+      if (a === 'like' && P.now) toast(toggleLike(P.now) ? '已加入喜欢' : '已移出喜欢');
+      if (a === 'more') { S.tab = 'user'; S.sub = ''; np.querySelector('[data-np="down"]').click(); paint(); }
+    }));
+    const track = np.querySelector('#np-track');
+    const seekAt = e => { const r = track.getBoundingClientRect(); const { len } = progress(); if (len) seek(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * len); };
+    track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); seekAt(e); track.onpointermove = seekAt; });
+    track.addEventListener('pointerup', () => { track.onpointermove = null; });
+    np.querySelector('#np-q').addEventListener('click', e => { const b = e.target.closest('[data-qi]'); if (b) play(P.queue[+b.dataset.qi]); });
+    np.dataset.key = '';
+    await paintNP(true);
+  }
+  const fmtT = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  async function paintNP(force = false) {
+    if (!np || !P.now) { if (np && !P.now) { np.remove(); np = null; } return; }
+    const n = P.now;
+    const { pos, len } = progress();
+    const f = len ? Math.min(1, pos / len) : 0;
+    np.querySelector('#np-pos').textContent = fmtT(pos);
+    np.querySelector('#np-len').textContent = fmtT(len);
+    np.querySelector('#np-fill').style.height = (f * 100) + '%';
+    np.querySelector('#np-knob').style.top = (f * 100) + '%';
+    np.querySelector('#np-pp').innerHTML = icon(n.paused ? 'play' : 'pause');
+    np.querySelector('#np-like').classList.toggle('on', isLiked(n));
+    const key = n.key + '|' + (P.room?.characterId || '') + '|' + P.qi;
+    if (!force && np.dataset.key === key) return;
+    np.dataset.key = key;
+    np.querySelector('#np-art').innerHTML = cover(n, 'lm-cover--np');
+    np.querySelector('#np-t').textContent = n.title;
+    np.querySelector('#np-a').textContent = n.artist || '';
+    np.querySelector('#np-q').innerHTML = P.queue.length > 1 ? `<h4>接下来</h4>${P.queue.map((s, i) => i <= P.qi ? '' : `<button data-qi="${i}">${cover(s, 'lm-cover--xs')}<span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></span></button>`).join('').slice(0, 6000)}` : '';
+    // 与 TA 一起听 · 累计分钟
+    const w = np.querySelector('#np-with');
+    const rooms = ((await store.getAll('listeningRooms')) || []).filter(x => x.kind === 'room' && x.endedAt);
+    let who = P.room ? { id: P.room.characterId, name: P.room.name, avatar: P.room.avatar } : null;
+    if (!who && rooms.length) { const last = rooms.sort((a, b) => b.startedAt - a.startedAt)[0]; who = { id: last.characterId, name: last.name, avatar: last.avatar }; }
+    if (!who) { w.innerHTML = `<button class="lm-np__inv" data-inv="1">${icon('user')}<span>找人一起听</span></button>`; }
+    else {
+      const mins = Math.round((rooms.filter(x => x.characterId === who.id).reduce((t, x) => t + (x.endedAt - x.startedAt), 0) + (P.room ? Date.now() - P.room.startedAt : 0)) / 60000);
+      w.innerHTML = `<span class="lm-np__pair"><i class="lm-av">${who.avatar ? `<img src="${esc(who.avatar)}" alt="">` : esc((who.name || '?').slice(0, 1))}</i><i class="lm-av lm-av--me">我</i></span><span>与 ${esc(who.name)} 一起听 · ${mins} 分钟</span>${P.room ? '' : `<button class="lm-np__inv" data-inv="1">${icon('user')}</button>`}`;
+    }
+    w.querySelector('[data-inv]')?.addEventListener('click', () => { np.querySelector('[data-np="down"]').click(); S.tab = 'user'; S.sub = ''; paint(); });
   }
   function sheet(html, on) {
     const mask = el('div', { class: 'lm-mask' });

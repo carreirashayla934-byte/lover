@@ -1,7 +1,7 @@
 // js/system/state-chain.js —— ① 状态链层
 // 对方口径：parseStateValues → mergeStateValues（本轮没输出的字段继承上一轮）
 // → currentStateByCharacter（按角色维护）→ {{state}} 注入下一轮提示词。
-import { cleanText, clamp, put, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261220131500';
+import { cleanText, clamp, put, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261220134000';
 
 /** 解析 [好感度:62] / [占有欲:41] / 全角冒号 / 带空格标签；排除 [20:33] 时间戳与富媒体名。 */
 const EXCLUDE = /^(红包|转账|照片|位置|表情包|引用|语音|音乐|视频|文件|链接|时间戳|时间)$/;
