@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261220233000';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261220233000';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal } from '../glass.js?v=20261220233000';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261220233000';
+import { toast } from '../ui.js?v=20261220225000';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261220225000';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal } from '../glass.js?v=20261220225000';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261220225000';
 
 export const id = 'beautify';
 export const name = '美化';
