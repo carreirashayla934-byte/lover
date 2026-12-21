@@ -1,0 +1,90 @@
+/* 电话 App · 仿 iOS 26「电话」（js/apps/call.js）*/
+.win-ph .appbar{display:none}
+.win-ph .app-body{padding:0;overflow:hidden;background:#000}
+.ph-root{position:relative;height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;overflow:hidden}
+.ph-page{position:absolute;inset:0;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 120px;-webkit-overflow-scrolling:touch}
+.ph-page::-webkit-scrollbar{display:none}
+.ph-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.ph-pill{height:44px;min-width:44px;padding:0 16px;border-radius:22px;border:0;background:#1c1c1e;color:#fff;font:inherit;font-size:17px;display:grid;place-items:center;cursor:pointer}
+.ph-pill:empty{visibility:hidden}
+.ph-exit2,.ph-back{padding:0;width:44px}
+.ph-seg{display:flex;padding:3px;border-radius:24px;background:#1c1c1e}
+.ph-seg button{height:38px;padding:0 18px;border-radius:20px;border:0;background:none;color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.ph-seg button.on{background:#3a3a3c}
+.ph-h1{margin:18px 2px 12px;font-size:34px;font-weight:700;letter-spacing:.01em}
+.ph-list{display:flex;flex-direction:column}
+.ph-row{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer;position:relative}
+.ph-row+.ph-row::before{content:"";position:absolute;top:0;left:62px;right:0;height:.5px;background:#38383a}
+.ph-av{width:50px;height:50px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(180deg,#a5a5b0,#6e6e78);color:#fff;display:grid;place-items:center}
+.ph-av svg{width:100%;height:100%;color:#d9d9de}
+.ph-av svg circle:first-child{fill:transparent}
+.ph-av img{width:100%;height:100%;object-fit:cover}
+.ph-av--lg{width:60px;height:60px}.ph-av--xl{width:78px;height:78px}.ph-av--hero{width:110px;height:110px}
+.ph-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ph-row-main b{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-row-main b.is-miss{color:#ff453a}
+.ph-row-main span{font-size:14px;color:#8e8e93;display:flex;align-items:center;gap:4px}
+.ph-row time{font-size:15px;color:#8e8e93}
+.ph-i{width:36px;height:36px;border-radius:50%;border:0;background:#1c1c1e;color:#0a84ff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ph-empty{margin:60px 0;text-align:center;color:#8e8e93;font-size:15px}
+.ph-me{display:flex;align-items:center;gap:14px;padding:6px 0 16px;border-bottom:.5px solid #38383a;margin-bottom:6px}
+.ph-me b{display:block;font-size:19px;font-weight:600}.ph-me span{font-size:13px;color:#8e8e93}
+.ph-list--plain .ph-row+.ph-row::before{left:62px}
+.ph-favs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px;margin-top:8px}
+.ph-fav{border:0;background:none;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.ph-fav b{font-size:14px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-fav span{font-size:12px;color:#8e8e93;display:flex;align-items:center;gap:3px}
+.ph-fav span svg{width:12px;height:12px}
+/* 拨号键盘 */
+.ph-exit{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;width:40px;height:40px;border-radius:50%;border:0;background:#1c1c1e;color:#fff;display:grid;place-items:center;z-index:2}
+.ph-kp{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6px}
+.ph-kp-num{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px;gap:6px;width:100%}
+.ph-kp-digits{font-size:40px;font-weight:400;letter-spacing:.02em;min-height:48px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ph-kp-who{font-style:normal;font-size:15px;color:#0a84ff;min-height:18px}
+.ph-kp-grid{display:grid;grid-template-columns:repeat(3,78px);gap:16px 26px}
+.ph-key{width:78px;height:78px;border-radius:50%;border:0;background:#1f1f21;box-shadow:inset 0 .5px 0 rgba(255,255,255,.12);color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:background .12s}
+.ph-key:active{background:#4a4a4c}
+.ph-key b{font-size:34px;font-weight:400;line-height:1}
+.ph-key small{font-size:10px;font-weight:600;letter-spacing:.18em;margin-top:2px}
+.ph-kp-row{display:grid;grid-template-columns:repeat(3,78px);gap:26px;margin-top:16px;align-items:center;justify-items:center}
+.ph-dial{width:78px;height:78px;border-radius:50%;border:0;background:#30d158;color:#fff;display:grid;place-items:center;cursor:pointer}
+.ph-bs{border:0;background:none;color:#1f1f21;cursor:pointer;padding:6px}
+.ph-bs svg{color:#2c2c2e}
+.ph-bs svg path[stroke]{stroke:#fff}
+/* 联系人卡片 */
+.ph-card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 18px}
+.ph-card h2{margin:4px 0 6px;font-size:28px;font-weight:600}
+.ph-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.ph-acts button{height:62px;border-radius:16px;border:0;background:#1c1c1e;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.ph-acts span{font-size:12px}
+.ph-box{background:#1c1c1e;border-radius:16px;padding:12px 16px;margin-top:12px}
+.ph-box small{display:block;font-size:13px;color:#8e8e93;margin-bottom:4px}
+.ph-box b{font-size:17px;font-weight:400;color:#0a84ff}
+.ph-hist{display:grid;grid-template-columns:64px 1fr auto;gap:8px;font-size:14px;padding:5px 0;color:#d1d1d6}
+.ph-hist span:last-child{color:#8e8e93}
+.ph-box--btn{padding:0}.ph-box--btn button{width:100%;height:48px;border:0;background:none;color:#0a84ff;font:inherit;font-size:17px;text-align:left;padding:0 16px;cursor:pointer}
+/* 底部悬浮胶囊 tab */
+.ph-nav{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));height:68px;border-radius:34px;display:grid;grid-template-columns:repeat(4,1fr);padding:4px;
+  background:rgba(30,30,32,.72);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14),0 8px 30px rgba(0,0,0,.5);z-index:5}
+.ph-nav button{border:0;background:none;color:#fff;font:inherit;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.ph-nav button span{font-size:11px}
+.ph-nav button.on{background:rgba(255,255,255,.1);color:#0a84ff}
+.ph-root.is-detail .ph-nav{display:none}
+.ph-root .ios-call{z-index:10}
+/* 联系人（用户截图 IMG_2405）*/
+.ph-top--title{position:relative}
+.ph-top--title>b{position:absolute;left:50%;transform:translateX(-50%);font-size:18px;font-weight:600}
+.ph-add{padding:0;width:48px;height:48px;border-radius:50%}
+.ph-exit2{width:48px;height:48px;border-radius:50%}
+.ph-search{display:flex;align-items:center;gap:8px;height:44px;margin:12px 0 4px;padding:0 14px;border-radius:22px;background:#1c1c1e;color:#8e8e93;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
+.ph-search input{flex:1;border:0;background:none;color:#fff;font:inherit;font-size:17px;outline:none}
+.ph-search input::placeholder{color:#8e8e93}
+.ph-clist section h4{margin:16px 0 0;padding:0 2px 6px;font-size:16px;font-weight:500;color:#8e8e93;border-bottom:.5px solid #38383a}
+.ph-clist .ph-row{padding:9px 0}
+.ph-clist .ph-row+.ph-row::before{left:62px}
+.ph-clist .ph-row-main b{font-size:16px;font-weight:400}
+.ph-me-tag{font-style:normal;font-size:17px;color:#8e8e93;margin-right:22px}
+.ph-av--init{font-size:22px;font-weight:600;color:#fff;background:#3e3a55}
+.ph-az{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;z-index:3}
+.ph-az button{border:0;background:none;color:#0a84ff;font:inherit;font-size:11px;font-weight:600;line-height:1.35;padding:0 4px;cursor:pointer}
+.win-ph .ph-root:not(.on-contacts) .ph-az{display:none}

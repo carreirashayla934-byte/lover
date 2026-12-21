@@ -3,10 +3,10 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222000500';
-import * as store from '../../store.js?v=20261222000500';
-import { completeChatOnce } from '../../api.js?v=20261222000500';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222000500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222023000';
+import * as store from '../../store.js?v=20261222023000';
+import { completeChatOnce } from '../../api.js?v=20261222023000';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222023000';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -20,6 +20,7 @@ const IC = {
   contacts: SV('<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c1.2-3 3.7-4.5 6.5-4.5s5.3 1.5 6.5 4.5"/>'),
   end: SV('<path d="M3.2 13.6c4.8-4.4 12.8-4.4 17.6 0l-1.9 2.6-3.6-1.3-.4-2.4a11 11 0 0 0-5.8 0l-.4 2.4-3.6 1.3z" fill="currentColor" stroke="none"/>', 32),
   send: SV('<path d="M12 19V5M6 11l6-6 6 6"/>', 20),
+  more: SV('<circle cx="5.5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/>'),
   flip: SV('<path d="M4 8h12l-3-3M20 16H8l3 3"/>'),
 };
 
@@ -41,31 +42,30 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
   const me = await userDisplayName();
   const nc = store.kvGet('namecard', {}) || {};
   const bgId = store.kvGet(kind === 'video' ? 'videoBgId' : 'voiceBgId', '');
-  const bg = (await mediaUrl(bgId)) || chat.avatar || '';
+  const bg = (await mediaUrl(bgId)) || (kind === 'video' ? chat.avatar || '' : '');
   const avatar = chat.avatar || '';
 
   const root = el('div', { class: `ios-call ios-call--${kind}` });
   root.innerHTML = `
-    <div class="ic-bg" style="${bg ? `background-image:url('${escapeHtml(bg)}')` : ''}"></div>
+    <div class="ic-bg${bg ? '' : ' ic-bg--plain'}" style="${bg ? `background-image:url('${escapeHtml(bg)}')` : ''}"></div>
     <div class="ic-shade"></div>
     ${kind === 'video' ? `<div class="ic-self">${nc.avatar ? `<img src="${escapeHtml(nc.avatar)}" alt="">` : `<span>${escapeHtml((me || '我').slice(0, 1))}</span>`}</div>` : ''}
     <header class="ic-top">
       ${kind === 'voice' ? `<div class="ic-av">${avatar ? `<img src="${escapeHtml(avatar)}" alt="">` : `<span>${escapeHtml(name.slice(0, 1))}</span>`}</div>` : ''}
-      <h1 class="ic-name">${escapeHtml(name)}</h1>
-      <p class="ic-status">${kind === 'video' ? 'FaceTime 视频…' : '正在呼叫…'}</p>
+      <div class="ic-who"><p class="ic-status">${kind === 'video' ? 'FaceTime 视频…' : '正在呼叫手机…'}</p>
+      <h1 class="ic-name">${escapeHtml(name)}</h1></div>
     </header>
     <div class="ic-captions" aria-live="polite"></div>
     <form class="ic-type" hidden><input placeholder="说点什么…" enterkeyhint="send"><button type="submit" aria-label="发送">${IC.send}</button></form>
     ${kind === 'voice' ? `
     <div class="ic-grid">
-      <button class="ic-btn" data-a="mute"><i>${IC.mic}</i><span>静音</span></button>
-      <button class="ic-btn" data-a="keypad"><i>${IC.keypad}</i><span>键盘</span></button>
-      <button class="ic-btn on" data-a="speaker"><i>${IC.speaker}</i><span>扬声器</span></button>
-      <button class="ic-btn is-dim" data-a="add"><i>${IC.add}</i><span>添加通话</span></button>
-      <button class="ic-btn" data-a="video"><i>${IC.video}</i><span>FaceTime</span></button>
-      <button class="ic-btn is-dim" data-a="contacts"><i>${IC.contacts}</i><span>通讯录</span></button>
-    </div>
-    <div class="ic-endrow"><button class="ic-end" data-a="end" aria-label="挂断">${IC.end}</button></div>` : `
+      <button class="ic-btn on" data-a="speaker"><i>${IC.speaker}</i><span>免提</span></button>
+      <button class="ic-btn" data-a="video"><i>${IC.video}</i><span>FaceTime通话</span></button>
+      <button class="ic-btn" data-a="mute"><i>${IC.mute}</i><span>静音</span></button>
+      <button class="ic-btn" data-a="more"><i>${IC.more}</i><span>更多</span></button>
+      <button class="ic-btn ic-btn--end" data-a="end" aria-label="挂断"><i>${IC.end}</i><span>结束</span></button>
+      <button class="ic-btn" data-a="keypad"><i>${IC.keypad}</i><span>拨号键盘</span></button>
+    </div>` : `
     <div class="ic-vbar">
       <button class="ic-vb" data-a="mute">${IC.mic}</button>
       <button class="ic-vb" data-a="keypad">${IC.keypad}</button>
@@ -168,8 +168,10 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
       const content = connected ? `${label} ${fmt(secs)}` : `${label} 已取消`;
       const recd = { id: store.uid(), chatId: chat.id, role: 'user', type: 'call', content,
         extra: { kind, duration: secs, transcript: transcript.slice(-30) }, createdAt: Date.now() };
-      await store.put('messages', recd);
-      await store.put('chats', { ...chat, preview: `[${label}]`, updatedAt: Date.now() });
+      if (chat.id) {
+        await store.put('messages', recd);
+        await store.put('chats', { ...chat, preview: `[${label}]`, updatedAt: Date.now() });
+      }
       const logs = store.kvGet('callLogs', []) || [];
       logs.unshift({ num: name, at: Date.now(), duration: secs, kind, personaId: pid });
       await store.kvSet('callLogs', logs.slice(0, 100));
@@ -184,12 +186,15 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     if (b.classList.contains('is-dim')) return;
     if (a === 'mute') {
       muted = !muted; b.classList.toggle('on', muted);
-      const ic = b.querySelector('i') || b; ic.innerHTML = muted ? IC.mute : IC.mic;
+      if (kind === 'video') b.innerHTML = muted ? IC.mute : IC.mic;
       muted ? stopListen() : listen();
     } else if (a === 'speaker') {
       speakerOn = !speakerOn; b.classList.toggle('on', speakerOn);
       const ic = b.querySelector('i') || b; ic.innerHTML = speakerOn ? IC.speaker : IC.speakerOff;
       if (!speakerOn) try { speechSynthesis.cancel(); } catch (_) {}
+    } else if (a === 'more') {
+      const off = root.classList.toggle('no-caps'); b.classList.toggle('on', off);
+      toast(off ? '已隐藏字幕' : '已显示字幕');
     } else if (a === 'keypad') {
       form.hidden = !form.hidden; b.classList.toggle('on', !form.hidden);
       if (!form.hidden) input.focus();

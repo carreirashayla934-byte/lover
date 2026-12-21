@@ -2,7 +2,7 @@
 // 对照 chat-plugin-types / storage / hooks / loader / runtime / docs：
 // apiVersion 1 · 插件=一段 ES Module 源码 · 方案 B 同环境执行 · hook 总线 transform(瀑布)/event(只读)
 // 铁律：任何插件异常不得打断宿主；异步 transform 带超时；错误归因计数；连续失败自动禁用。
-import { uid, now, kvGet, kvSet, put, all, del, emit, cleanText } from './base.js?v=20261222000500';
+import { uid, now, kvGet, kvSet, put, all, del, emit, cleanText } from './base.js?v=20261222023000';
 
 export const CHAT_PLUGIN_API_VERSION = 1;
 export const PLUGINS_CHANGED_EVENT = 'chat-plugins-changed';

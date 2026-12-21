@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261222000500';
+import { kvGet, kvSet } from './store.js?v=20261222023000';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -55,7 +55,7 @@ export async function setLiquidGlobal(on) {
 // 每个界面都要玻璃：不靠一个个 App 去写类名，而是扫一遍屏幕里「不透明的白底/黑底」元素，
 // 整页底 → .g-page（透明，露出背后的模糊壁纸），卡片/列表/按钮面 → .g-surf（磨砂玻璃）。
 // 聊天气泡区和 iMessage 输入条不动（用户规则：聊天框保持 iMessage）。新开的界面用 MutationObserver 跟着扫。
-const SKIP = '.chat-wrap, .input-area, .booting, .lockscreen, .desktop, .state-panel__mask, canvas, video, img, svg, input[type="range"], .sp3-stone, .gc-vrp, .ios-call';
+const SKIP = '.chat-wrap, .input-area, .booting, .lockscreen, .desktop, .state-panel__mask, canvas, video, img, svg, input[type="range"], .sp3-stone, .gc-vrp, .ios-call, .ph-root';
 let mo = null, pending = new Set(), timer = 0;
 function rgbaOf(str) {
   const m = String(str).match(/rgba?\(([^)]+)\)/); if (!m) return null;

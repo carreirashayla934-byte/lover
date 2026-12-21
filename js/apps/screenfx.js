@@ -1,6 +1,6 @@
 // 全屏特效 App —— 对方 chat-screen-effects 口径：表情雨规则 + 内置特效开关 + 骰子 + 试播。
-import { el, icon } from '../ui.js?v=20261222000500';
-import { esc, sec, line, chip, toast, SYS } from './sys-common.js?v=20261222000500';
+import { el, icon } from '../ui.js?v=20261222023000';
+import { esc, sec, line, chip, toast, SYS } from './sys-common.js?v=20261222023000';
 export const id = 'screenfx'; export const name = '特效'; export const iconName = 'sparkle';
 export async function render(root, ctx) {
   root.classList.add('app-screenfx');
