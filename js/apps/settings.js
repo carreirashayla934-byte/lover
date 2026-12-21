@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261221211500';
-import * as store from '../store.js?v=20261221211500';
-import { kvGet, kvSet } from '../store.js?v=20261221211500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261221214000';
+import * as store from '../store.js?v=20261221214000';
+import { kvGet, kvSet } from '../store.js?v=20261221214000';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261221211500';
-import { render as renderDataManage } from './datamanage.js?v=20261221211500';
-import { render as renderRegex } from './regex.js?v=20261221211500';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261221211500';
-import * as msgPopup from '../msg-popup.js?v=20261221211500';
-import * as preset from '../preset.js?v=20261221211500';
-import * as panels from '../feature-panels.js?v=20261221211500';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261221211500';
-import * as sound from '../sound.js?v=20261221211500';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261221211500';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261221211500';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261221214000';
+import { render as renderDataManage } from './datamanage.js?v=20261221214000';
+import { render as renderRegex } from './regex.js?v=20261221214000';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261221214000';
+import * as msgPopup from '../msg-popup.js?v=20261221214000';
+import * as preset from '../preset.js?v=20261221214000';
+import * as panels from '../feature-panels.js?v=20261221214000';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261221214000';
+import * as sound from '../sound.js?v=20261221214000';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261221214000';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261221214000';
 
 export const id = 'settings';
 export const name = '设置';
@@ -152,7 +152,7 @@ export async function render(root, ctx) {
     wrap.append(darkCard);
 
     // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
-    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261221211500');
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261221214000');
     const glassCard = el('div', { class: 'iset-row iset-glass' });
     const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃']];
     glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico">${icon('sparkle')}</span><span class="iset-row__label">玻璃主题 · 全局</span></span>
@@ -187,7 +187,7 @@ export async function render(root, ctx) {
       isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261221211500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261221214000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -260,7 +260,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261221211500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261221214000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -436,62 +436,67 @@ export async function render(root, ctx) {
     const cfg = await getConfig();
     root.innerHTML = '';
 
-    // 每次请求的 token：按功能汇总 + 最近请求逐条（输入 / 输出 / 合计）
-    async function usageDetailHtml(fmtN) {
-      const log = await getUsageLog();
-      if (!log.length) return '<div class="tk-log"><div class="tk-log__empty">还没有请求记录，聊一句就会出现</div></div>';
-      const by = {};
-      for (const r of log) { const b = by[r.f] || (by[r.f] = { n: 0, p: 0, c: 0 }); b.n++; b.p += r.p; b.c += r.c; }
-      const feats = Object.entries(by).sort((a, b) => (b[1].p + b[1].c) - (a[1].p + a[1].c));
-      const two = n => String(n).padStart(2, '0');
-      const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`; };
-      return `<div class="tk-log">
-        <div class="tk-log__h"><span class="tk-kicker">BY FEATURE</span><span>按功能 · 最近 ${log.length} 次</span></div>
-        ${feats.map(([f, b]) => `<div class="tk-log__row"><b>${escapeHtml(f)}</b><span>${b.n} 次</span><span>入 ${fmtN(b.p)}</span><span>出 ${fmtN(b.c)}</span><em>${fmtN(b.p + b.c)}</em></div>`).join('')}
-        <div class="tk-log__h"><span class="tk-kicker">EACH REQUEST</span><span>每次请求</span></div>
-        <div class="tk-log__list">${log.slice(0, 60).map(r => `<div class="tk-log__row"><b>${escapeHtml(r.f)}</b><span>${when(r.t)}</span><span>入 ${fmtN(r.p)}</span><span>出 ${fmtN(r.c)}</span><em>${fmtN(r.p + r.c)}</em></div>`).join('')}</div>
-      </div>`;
-    }
-    // ===== Token 花费查看（借鉴逻辑控制台 Bento 风格）=====
-    const tkCard = el('div', { class: 'tk-card' });
+    // ===== Token 花费 v3（照用户 UI 参考：黑色文件夹卡 + 柱状条 + 黑胶囊切换 + 圆石功能行 + 时间线）=====
+    const tkCard = el('div', { class: 'tk3' });
+    let tkTab = 'feat';
+    const FEAT_EN = { '聊天回复': 'CHAT', '群聊': 'GROUP', '心声': 'VOICE', '记忆总结': 'MEMORY', '向量记忆': 'VECTOR', '翻译': 'TRANS', '主动消息': 'PING', '通话': 'CALL', '朋友圈': 'ECHO', '日记日程': 'DIARY', '小 App': 'APPS', '其它': 'OTHER' };
     async function refreshTokenCard() {
       const stats = await getUsageStats();
-      const price = resolvePrice(cfg.model);
+      const log = await getUsageLog();
       const cost = estimateCost(cfg.model, stats.total.prompt, stats.total.completion);
       const fmtN = (n) => Number(n || 0).toLocaleString('en-US');
+      const short = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : fmtN(n);
       const costTxt = cost ? `$${cost.usd < 0.01 && cost.usd > 0 ? cost.usd.toFixed(4) : cost.usd.toFixed(2)}` : '—';
-      const models = Object.keys(stats.byModel || {});
-      const priceTxt = price
-        ? `输入 $${price.input}/1M · 输出 $${price.output}/1M`
-        : '当前模型暂无参考单价';
+      const total = (stats.total.prompt || 0) + (stats.total.completion || 0);
+      const two = n => String(n).padStart(2, '0');
+      const when = t => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+      const day = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+      // 最近 24 次的柱状条（左旧右新）
+      const recent = log.slice(0, 24).reverse();
+      const peak = Math.max(1, ...recent.map(r => r.p + r.c));
+      const bars = recent.length
+        ? recent.map((r, i) => `<i style="--h:${Math.max(6, Math.round((r.p + r.c) / peak * 100))}%" class="${i === recent.length - 1 ? 'is-last' : ''}" title="${escapeHtml(r.f)} ${fmtN(r.p + r.c)}"></i>`).join('')
+        : '<span class="tk3-nobar">还没有请求</span>';
+      const lastOne = log[0];
+      // 按功能
+      const by = {};
+      for (const r of log) { const x = by[r.f] || (by[r.f] = { n: 0, p: 0, c: 0 }); x.n++; x.p += r.p; x.c += r.c; }
+      const feats = Object.entries(by).sort((a, b) => (b[1].p + b[1].c) - (a[1].p + a[1].c));
+      const featSum = Math.max(1, feats.reduce((s2, [, x]) => s2 + x.p + x.c, 0));
+      const featHtml = feats.length ? feats.map(([f, x]) => {
+        const pct = Math.round((x.p + x.c) / featSum * 100);
+        return `<div class="tk3-feat"><span class="tk3-stone">${escapeHtml(f.replace(/\s/g, '').slice(0, 1))}</span>
+          <div class="tk3-feat__mid"><b>${escapeHtml(f)} <small>${FEAT_EN[f] || ''}</small></b><span class="tk3-track"><i style="width:${Math.max(3, pct)}%"></i></span><em>${x.n} 次 · 入 ${short(x.p)} · 出 ${short(x.c)}</em></div>
+          <span class="tk3-pct">${pct}<small>%</small></span></div>`;
+      }).join('') : '<div class="tk3-empty">聊一句，这里就会按功能记下来</div>';
+      // 每次请求：按天分组的时间线
+      let lastDay = '';
+      const reqHtml = log.length ? log.slice(0, 80).map(r => {
+        const dd = day(r.t); const head = dd !== lastDay ? `<div class="tk3-day">${dd}</div>` : ''; lastDay = dd;
+        return `${head}<div class="tk3-req"><time>${when(r.t)}</time><span class="tk3-dot"></span><span class="tk3-pill">${escapeHtml(r.f)}</span><span class="tk3-io">↑${short(r.p)} <i>↓${short(r.c)}</i></span><b>${short(r.p + r.c)}</b></div>`;
+      }).join('') : '<div class="tk3-empty">还没有请求记录</div>';
       tkCard.innerHTML = `
-        <div class="tk-head">
-          <div class="tk-head__left">
-            <span class="tk-kicker">TOKEN USAGE</span>
-            <span class="tk-title">Token 花费</span>
+        <div class="tk3-hero">
+          <div class="tk3-hero__top"><span class="tk3-kick">TOKEN USAGE</span>
+            <span class="tk3-ops"><button data-act="refresh" aria-label="刷新">${icon('sparkle')}</button><button data-act="clear" aria-label="清空">${icon('trash')}</button></span></div>
+          <div class="tk3-total"><b>${short(total)}</b><span>tokens</span></div>
+          <div class="tk3-cost"><span class="tk3-chip">≈ ${costTxt}</span><span>${stats.total.calls || 0} 次请求 · ${escapeHtml(cfg.model || '未配置模型')}</span></div>
+          <div class="tk3-io2">
+            <div><span class="tk3-arrow">↗</span><span><small>INPUT 输入</small><b>${fmtN(stats.total.prompt)}</b></span></div>
+            <div><span class="tk3-arrow tk3-arrow--w">↙</span><span><small>OUTPUT 输出</small><b>${fmtN(stats.total.completion)}</b></span></div>
           </div>
-          <div class="tk-head__ops">
-            <button class="tk-mini" data-act="refresh" title="刷新">${icon('sparkle')}</button>
-            <button class="tk-mini tk-mini--danger" data-act="clear" title="清空统计">${icon('trash')}</button>
-          </div>
         </div>
-        <div class="tk-bento">
-          <div class="tk-cell tk-cell--in"><span class="tk-cell__en">INPUT</span><b class="tk-cell__num">${fmtN(stats.total.prompt)}</b><span class="tk-cell__label">输入 token</span></div>
-          <div class="tk-cell tk-cell--out"><span class="tk-cell__en">OUTPUT</span><b class="tk-cell__num">${fmtN(stats.total.completion)}</b><span class="tk-cell__label">输出 token</span></div>
-          <div class="tk-cell tk-cell--cost"><span class="tk-cell__en">EST. COST</span><b class="tk-cell__num">${costTxt}</b><span class="tk-cell__label">估算费用 USD</span></div>
+        <div class="tk3-chart">
+          <div class="tk3-chart__h"><span>最近 ${recent.length} 次</span>${lastOne ? `<span class="tk3-bubble">${escapeHtml(lastOne.f)} ${short(lastOne.p + lastOne.c)}</span>` : ''}</div>
+          <div class="tk3-bars">${bars}</div>
         </div>
-        <div class="tk-meta">
-          <span class="tk-meta__model">当前模型 <b>${escapeHtml(cfg.model || '未配置')}</b></span>
-          <span class="tk-meta__price">${priceTxt}</span>
-        </div>
-        <div class="tk-foot">
-          <span>${stats.total.calls || 0} 次请求 · ${models.length} 种模型</span>
-          <span>${price ? '参考单价·仅供估算' : '未录入单价则不计费'}</span>
-        </div>
-        ${await usageDetailHtml(fmtN)}`;
+        <div class="tk3-seg" role="tablist"><button data-tab="feat" class="${tkTab === 'feat' ? 'on' : ''}">按功能</button><button data-tab="req" class="${tkTab === 'req' ? 'on' : ''}">每次请求</button></div>
+        <div class="tk3-body">${tkTab === 'feat' ? featHtml : `<div class="tk3-tl">${reqHtml}</div>`}</div>
+        <div class="tk3-foot">只算接口真实返回的用量 · 单价仅供估算</div>`;
       tkCard.querySelector('[data-act="refresh"]').addEventListener('click', refreshTokenCard);
+      tkCard.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tkTab = b.dataset.tab; refreshTokenCard(); }));
       tkCard.querySelector('[data-act="clear"]').addEventListener('click', async () => {
-        const ok = await ctx.confirm('清空 token 统计？', '累计的输入/输出 token 与请求数会归零，不影响聊天记录。', { okText: '清空', danger: true });
+        const ok = await ctx.confirm('清空 token 统计？', '累计的输入/输出 token、请求数和每次明细都会归零，不影响聊天记录。', { okText: '清空', danger: true });
         if (ok) { await clearUsageStats(); await refreshTokenCard(); toast('已清空统计'); }
       });
     }
@@ -720,7 +725,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261221211500');
+      const { render: renderMasks } = await import('./masks.js?v=20261221214000');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));
