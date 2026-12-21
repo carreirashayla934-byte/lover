@@ -1,7 +1,7 @@
 // 消息 App 的「Myself」个人页：名片、头像、导入导出选择（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221174000';
-import * as store from '../../store.js?v=20261221174000';
-import { avatarHtml, resolveMsgAvatar } from './view-base.js?v=20261221174000';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221205500';
+import * as store from '../../store.js?v=20261221205500';
+import { avatarHtml, resolveMsgAvatar } from './view-base.js?v=20261221205500';
 
 export function createProfilePage(D) {
   const { ctx, pages, closeProfile, openMasks } = D;
@@ -35,7 +35,7 @@ export function createProfilePage(D) {
     // 当前用户面具（点击进面具管理页）
     let mask = null;
     try {
-      const { resolveActiveMask } = await import('../../mask-engine.js?v=20261221174000');
+      const { resolveActiveMask } = await import('../../mask-engine.js?v=20261221205500');
       const activeP = (await store.getAll('personas')).find(p => p.active);
       mask = await resolveActiveMask(activeP?.id || '');
     } catch (_) {}

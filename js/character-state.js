@@ -1,8 +1,8 @@
 // 角色状态面板：AI 每轮回复末尾额外输出 <状态>...</状态> 块，前端解析剥离、
 // 存 IndexedDB（每角色独立），并渲染成对话流里可折叠的「TA的内心」卡。
 // 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
-import * as store from './store.js?v=20261221174000';
-import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261221174000';
+import * as store from './store.js?v=20261221205500';
+import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261221205500';
 
 const SETTINGS_KEY = 'statePanelSettings';
 const STORE = 'characterStates'; // DB 对象仓库：{ roleId, ...state }
@@ -297,33 +297,37 @@ function timeAgo(iso) {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? '刚刚' : m < 60 ? m + ' 分钟前' : m < 1440 ? Math.round(m / 60) + ' 小时前' : Math.round(m / 1440) + ' 天前';
 }
-function cardHtml(st, thought, showValues, name) {
+function cardHtml(st, thought, showValues, name, avatar) {
+  // v3（照用户 UI 参考图）：悬浮正中的白色帖子卡 —— 头像+名字，雾灰画框里的心声，
+  // 黑色气泡角标（好感变化），一排银灰圆石（四个数值，标签在下），✕ 悬在卡角外
   const v = n => clamp100(n);
   const d = st.deltas || {};
-  const chip = (k) => {
-    const x = Number(d[k]) || 0;
-    return `<span class="sp2-chip ${x > 0 ? 'up' : x < 0 ? 'down' : ''}">${x > 0 ? '+' + x : x < 0 ? x : '±0'}</span>`;
-  };
+  const sg = x => (x > 0 ? '+' + x : x < 0 ? String(x) : '±0');
   const voice = String(thought || st.monologue || '').trim();
-  return `<div class="sp2-grab"></div>
-    <header class="sp2-head"><div><h1>${escapeText(name || 'TA')} 的心声</h1><p>INNER VOICE · ${escapeText(timeAgo(st.updatedAt))}</p></div><button class="sp2-x" data-sp-close aria-label="关闭">✕</button></header>
-    <blockquote class="sp2-voice">${voice ? escapeText(voice) : '<span class="sp2-empty">还没有心声，聊两句就有了</span>'}</blockquote>
-    ${showValues ? `<div class="sp2-list">${ROWS.map(([k, label, color]) => `
-      <div class="sp2-row" style="--v:${v(st[k])}">
-        <span class="sp2-name">${label}<small>${color}</small></span>
-        <span class="sp2-bar"><i></i></span>
-        <b class="sp2-val">${v(st[k])}</b>${chip(k)}
-      </div>`).join('')}</div>` : ''}
-    ${st.changeNote ? `<p class="sp2-why">${escapeText(st.changeNote)}</p>` : ''}`;
+  const nm = escapeText(name || 'TA');
+  const av = avatar && /^(data:|https?:|blob:|\.?\/)/.test(avatar)
+    ? `<img src="${escapeText(avatar)}" alt="">` : `<span>${nm.slice(0, 1)}</span>`;
+  const aff = Number(d.affection) || 0;
+  return `<button class="sp3-x" data-sp-close aria-label="关闭">✕</button>
+    <header class="sp3-head"><i class="sp3-av">${av}</i><div><b>${nm} <em>' Inner Voice</em></b><small>${escapeText(timeAgo(st.updatedAt) || '此刻')} · 只有你看得见</small></div><span class="sp3-more">···</span></header>
+    <div class="sp3-frame">
+      <span class="sp3-bubble">♥ ${sg(aff)}</span>
+      <p>${voice ? escapeText(voice) : '<span class="sp2-empty">还没有心声，聊两句就有了</span>'}</p>
+    </div>
+    ${st.changeNote ? `<p class="sp3-why"><svg viewBox="0 0 16 16"><path d="M8 14.5s5-4.3 5-8.2A5 5 0 0 0 3 6.3c0 3.9 5 8.2 5 8.2z"/><circle cx="8" cy="6.3" r="1.7"/></svg>${escapeText(st.changeNote)}</p>` : ''}
+    ${showValues ? `<div class="sp3-stones">${ROWS.map(([k, label]) => {
+      const x = Number(d[k]) || 0;
+      return `<div class="sp3-stone ${x > 0 ? 'up' : x < 0 ? 'down' : ''}"><i style="--v:${v(st[k])}"><b>${v(st[k])}</b></i><span>${label}</span><em>${sg(x)}</em></div>`;
+    }).join('')}</div>` : ''}`;
 }
 
 /** 头像点击：心声状态卡浮层。 */
 export function renderStatePanel(state, opts = {}) {
   const wrap = document.createElement('div');
-  wrap.className = 'state-panel sp2';
+  wrap.className = 'state-panel sp3';
   const showValues = opts.showValues !== false;
   const st = state || {};
-  wrap.innerHTML = `<div class="state-panel__mask"></div><section class="sp-card sp2-card">${cardHtml(st, opts.thought || '', showValues, opts.name)}</section>`;
+  wrap.innerHTML = `<div class="state-panel__mask"></div><section class="sp-card sp3-card">${cardHtml(st, opts.thought || '', showValues, opts.name, opts.avatar)}</section>`;
   try { window.pbStatusSandbox?.mountPanelSandbox?.(wrap.querySelector('.sp-card'), { sessionId: opts.chatId || '', roleId: st.roleId || '' }); } catch (_) {}
   let listeners = [], timer = 0;
   const close = () => { clearTimeout(timer); listeners.forEach(([ev, fn]) => window.removeEventListener(ev, fn)); wrap.remove(); };
@@ -339,8 +343,8 @@ export function renderStatePanel(state, opts = {}) {
           const ns = (await getState(roleId)) || st;
           const recs = await store.getByIndex('messages', 'chatId', chatId);
           const last = recs.filter(m => m?.extra?.thought).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
-          const card = wrap.querySelector('.sp2-card');
-          if (card) card.innerHTML = cardHtml(ns, last?.extra?.thought || '', showValues, opts.name);
+          const card = wrap.querySelector('.sp3-card');
+          if (card) card.innerHTML = cardHtml(ns, last?.extra?.thought || '', showValues, opts.name, opts.avatar);
         } catch (_) {}
       }, 90);
     };

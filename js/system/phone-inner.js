@@ -1,7 +1,7 @@
 // js/system/phone-inner.js —— ⑥ 全 App 第一人称心声（对方「查手机」逐页版）
 // 对方：购物车/收藏 [详情]、订单 [备注]、外卖 [心声]、帖子 [内心想法]、
 // 音乐 [内心]、通话挂断后 [内心]、小红书 [感受] / NOTE；每页 innerThought 强制非空。
-import { validateInnerThought, similarity, cleanText, put, byIndex, all, uid, now, emit, esc } from './base.js?v=20261221174000';
+import { validateInnerThought, similarity, cleanText, put, byIndex, all, uid, now, emit, esc } from './base.js?v=20261221205500';
 
 export const PAGE_FIELDS = {
   cart:    { label: '购物车', field: '[详情]',      hint: '加到购物车却没下单的东西' },

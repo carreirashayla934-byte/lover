@@ -138,3 +138,33 @@
 .sp2-chip.down{background:#fff;border-color:#0b0b0b;color:#0b0b0b}
 .sp2-why{font-size:12px;color:#9a9a9a;padding-left:2px}
 .sp2-grab{background:#e0e0e0;width:32px;height:4px}
+/* v3 · 照用户 UI 参考（docs/ui-ref）：浮在正中的白色帖子卡 */
+.state-panel.sp3{align-items:center;justify-content:center;padding:34px 26px;animation:sp3-fade .25s ease both}
+.state-panel.sp3 .state-panel__mask{background:rgba(236,236,236,.62);backdrop-filter:blur(16px) saturate(.6);-webkit-backdrop-filter:blur(16px) saturate(.6)}
+.state-panel.sp3 .sp-card.sp3-card{width:100%;max-width:340px;max-height:none;overflow:visible;gap:0;padding:18px 18px 20px;border-radius:30px;background:#fff;color:#0b0b0b;border:0;box-shadow:0 18px 50px -18px rgba(0,0,0,.22);animation:sp3-pop .45s cubic-bezier(.2,1.25,.4,1) both}
+.sp3-x{position:absolute;top:-16px;right:-12px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#0b0b0b;font-size:15px;box-shadow:0 6px 18px -6px rgba(0,0,0,.25);cursor:pointer;z-index:2}
+.sp3-head{display:flex;align-items:center;gap:10px}
+.sp3-av{flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#f4f4f4,#cfcfcf);display:grid;place-items:center;font-style:normal;font-size:15px;color:#555}
+.sp3-av img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.sp3-head div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sp3-head b{font-size:14px;font-weight:600}
+.sp3-head b em{font-style:normal;font-weight:400;color:#8a8a8a;font-size:12px}
+.sp3-head small{font-size:10px;color:#a8a8a8}
+.sp3-more{color:#0b0b0b;letter-spacing:1px;font-size:14px}
+.sp3-frame{position:relative;margin-top:14px;min-height:150px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:26px 22px;background:radial-gradient(120% 90% at 50% 110%,#cfcfcf 0%,#e9e9e9 45%,#f7f7f7 100%)}
+.sp3-frame p{margin:0;text-align:center;font-size:17px;line-height:1.75;color:#1a1a1a;font-family:"Songti SC","STSong","Noto Serif SC",serif}
+.sp3-bubble{position:absolute;top:-10px;right:14px;background:#0b0b0b;color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:10px;font-variant-numeric:tabular-nums}
+.sp3-bubble::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#0b0b0b}
+.sp3-why{display:flex;align-items:center;gap:6px;margin:10px 2px 0;font-size:11px;color:#9a9a9a}
+.sp3-why svg{flex:none;width:13px;height:13px;fill:none;stroke:#9a9a9a;stroke-width:1.3}
+.sp3-stones{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:18px}
+.sp3-stone{display:flex;flex-direction:column;align-items:center;gap:5px}
+.sp3-stone i{--v:0;position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#0b0b0b calc(var(--v)*1%),transparent 0),radial-gradient(circle at 35% 30%,#fff 0%,#e4e4e4 55%,#c9c9c9 100%);-webkit-mask:radial-gradient(circle,#000 0 100%);padding:2px}
+.sp3-stone i::before{content:"";position:absolute;inset:2.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#ececec 55%,#d2d2d2 100%)}
+.sp3-stone b{position:relative;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.sp3-stone span{font-size:13px;color:#0b0b0b}
+.sp3-stone em{font-style:normal;font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:#f0f0f0;color:#9a9a9a;font-variant-numeric:tabular-nums}
+.sp3-stone.up em{background:#0b0b0b;color:#fff}
+.sp3-stone.down em{background:#fff;color:#0b0b0b;box-shadow:inset 0 0 0 1px #0b0b0b}
+@keyframes sp3-fade{from{opacity:0}to{opacity:1}}
+@keyframes sp3-pop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}

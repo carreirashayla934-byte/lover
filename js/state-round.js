@@ -2,7 +2,7 @@
 // 「隐藏的后台任务」：每轮对话结束后，在回复最末尾多写一段状态面板。
 // 纯逻辑：规则文本（原样注入本次请求）+ 新格式解析 + 性欲档位 + 时间规则 + 独白防重复。
 // 不画界面；渲染交给 character-state.js 的心声状态栏。
-import * as store from './store.js?v=20261221174000';
+import * as store from './store.js?v=20261221205500';
 
 const clamp = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
