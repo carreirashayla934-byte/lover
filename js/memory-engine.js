@@ -1,9 +1,9 @@
 // 记忆引擎：三层记忆（短期滚动 / 中期归档 / 长期条目）+ 自动总结 + 去重 + 时间加权衰减 + 上下文注入。
 // 文本总结走 api.js 主配置（completeChat）；向量化走独立单开的 Embedding 接口（vector-api.js）。
 
-import * as store from './store.js?v=20261221132500';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261221132500';
-import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261221132500';
+import * as store from './store.js?v=20261221143000';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261221143000';
+import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261221143000';
 
 // 5 个分类（对应参考图 Tab）
 export const CATEGORIES = ['关系', '关键', '剧情', '生活', '纪念日'];
@@ -268,7 +268,7 @@ ${convo}`;
  *  （AI 摘要 / 抽取式降级），自有 memlogs 只作投影，不再自己拼一段 AI 请求、不再两套各写一遍。 */
 async function systemDigest(personaId, kind, messages) {
   try {
-    const M = await import('./system/memory-system.js?v=20261221132500');
+    const M = await import('./system/memory-system.js?v=20261221143000');
     const rec = await M.writeDigest(personaId, kind, messages);
     return rec?.text || '';
   } catch (_) { return ''; }
@@ -331,6 +331,27 @@ export async function buildMemoryContext(personaId, userText = '') {
   if (recentLog) lines.push(`\n最近的心情/日记：${recentLog.content}`);
 
   return `【关于你和角色的记忆】\n${lines.join('\n')}\n（自然地运用这些记忆，不要生硬复述。）`;
+}
+
+/** 给聊天注入挑记忆条目：置顶必带；其余按 重要度 × 时间衰减 + 本轮话题命中 排序。
+ *  记忆窗口（memDays）只管自动总结出来的条目，手动记的 / 置顶的 / 核心的永远在。 */
+export async function pickMemories(personaId, userText = '', n = 10) {
+  const cfg = await getMemConfig();
+  let items = ((await store.getByIndex('memories', 'personaId', personaId)) || []).filter(m => m && m.content && !m.deleted);
+  items = items.filter(m => m.pinned || m.source !== 'auto' || (m.importance || 1) >= 3 || withinWindowSync(m, cfg));
+  if (!items.length) return [];
+  const q = normalize(userText);
+  const keys = q.length >= 2 ? Array.from(new Set(q.match(/.{2}/g) || [])) : [];
+  let sema = null;
+  try { sema = await semanticScores(personaId, userText, items); } catch (_) {}
+  const scored = items.map(m => {
+    const c = normalize(m.content);
+    const hitN = keys.filter(k => c.includes(k)).length;
+    const hit = keys.length ? Math.min(1, hitN / Math.max(2, keys.length / 2)) : 0;
+    const sim = sema && sema.has(m.id) ? Math.max(0, sema.get(m.id)) : 0;
+    return { m, score: (m.pinned ? 10 : 0) + ((m.importance || 1) / 3) * 0.6 + decayWeight(m.createdAt, 60) * 0.5 + Math.max(hit, sim) * 1.2 };
+  }).sort((a, b) => b.score - a.score);
+  return scored.slice(0, n).map(x => x.m);
 }
 
 function withinWindowSync(item, cfg) {

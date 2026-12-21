@@ -1,5 +1,5 @@
 // js/system/runtime-links.js —— 对方「通话复用 / 推送服务 / 正则渲染分派」补齐
-import { cleanText, put, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261221132500';
+import { cleanText, put, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261221143000';
 
 // ---------- 通话屏复用同一套 stateValues + innerMonologue ----------
 /** 挂断时写一条 session：状态快照 + 内心独白，通话屏与状态面板读同一份。 */

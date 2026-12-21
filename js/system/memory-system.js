@@ -1,6 +1,6 @@
 // js/system/memory-system.js —— 对方「记忆体系」
 // 核心记忆构建 / 注入格式化 / 摘要 / Embedding 语义检索 / 场景记忆 / 便签墙记忆。
-import { cleanText, clamp, similarity, put, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261221132500';
+import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261221143000';
 
 const CFG = 'sysMemoryCfg';
 export const DEFAULT_MEM_CFG = { coreLimit: 12, halfLifeDays: 30, digestLen: 160, embedTopK: 6 };
@@ -24,10 +24,15 @@ export async function buildCoreMemories(personaId, messages = []) {
   const existing = (await byIndex('coreMemories', 'personaId', personaId)) || [];
   const out = [];
   for (const m of messages.slice(-80)) {
+    // 只收真正的聊天句子：心声 / 旁白 / 系统提示 / 图片语音等不进核心记忆
+    if (m.role !== 'user' && m.role !== 'assistant') continue;
+    if (m.type && !['text', 'voice'].includes(m.type)) continue;
+    if (m.deleted || m.recalled) continue;
     const t = cleanText(m.content || '');
     if (t.length < 6 || t.length > 120) continue;
     let cat = '', w = 1;
     for (const [re, c, add] of RULES) if (re.test(t)) { cat = c; w += add; break; }
+    if (cat === '关系' && /可爱|爱吃|爱看|爱玩|爱好|热爱/.test(t) && !/喜欢你|爱你|想你|在意你/.test(t)) cat = '';
     if (!cat) continue;
     if (existing.some(x => similarity(x.content, t) > 0.72) || out.some(x => similarity(x.content, t) > 0.72)) continue;
     out.push({ id: uid('core'), personaId, category: cat, content: t, weight: w,
@@ -70,22 +75,66 @@ export function extractDigest(lines, maxLen = 160) {
   return picked.join('；').slice(0, maxLen);
 }
 
-/** 注入格式化（对方口径）：核心记忆 topN + 近期摘要 + 场景记忆 + 便签墙，按权重×衰减排序。 */
-export async function formatInjection(personaId) {
+/** 注入格式化：聊天回复用的「记忆」块。
+ *  主来源是记忆 App 里的「记忆条目」（memories 表：手动记的 + 每 N 轮 AI 总结出来的，可置顶）——以前这张表根本没进回复。
+ *  再补：原话里抓到的核心句（标明谁说的）、最近一次日记/对话总结、场景、置顶便签。
+ *  不再注入每轮的「轮次」摘要：那只是最近几句的截取，聊天记录里本来就有，白占 token。
+ *  query = 用户这轮说的话：命中的记忆往前排（有向量接口走向量，没有走关键词）。 */
+const normQ = v => String(v || '').replace(/[\s，。！？、,.!?；;：:"'“”‘’「」…~～]/g, '').toLowerCase();
+export async function formatInjection(personaId, query = '', { maxChars = 1200 } = {}) {
   const cfg = getCfg();
-  const rows = (await byIndex('coreMemories', 'personaId', personaId)) || [];
-  const ranked = rows.map(r => ({ ...r, score: (r.weight || 1) * decayWeight(r.createdAt, cfg.halfLifeDays) }))
-    .sort((a, b) => b.score - a.score).slice(0, cfg.coreLimit);
+  if (!personaId) return '';
   const parts = [];
-  if (ranked.length) parts.push('【核心记忆】\n' + ranked.map(r => `- [${r.category}] ${r.content}`).join('\n'));
-  const digests = (await listDigests(personaId)) || [];
-  const recent = digests.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 2);
-  if (recent.length) parts.push('【近期摘要】\n' + recent.map(d => `- ${d.text}`).join('\n'));
-  const scenes = (await listScenes(personaId)) || [];
-  if (scenes.length) parts.push('【场景记忆】\n' + scenes.slice(-3).map(s => `- [${s.scene}] ${s.text}`).join('\n'));
-  const stickies = (await listStickies(personaId)) || [];
-  if (stickies.length) parts.push('【便签墙】\n' + stickies.slice(-3).map(s => `- ${s.text}`).join('\n'));
-  return parts.join('\n\n');
+  const seen = [];
+  const dup = t => seen.some(x => similarity(x, t) > 0.72) ;
+  // ① 记忆条目
+  let items = [];
+  try {
+    const E = await import('../memory-engine.js?v=20261221143000');
+    items = await E.pickMemories(personaId, query, 10);
+  } catch (_) {}
+  if (items.length) {
+    parts.push('【记住的事】\n' + items.map(m => `- [${m.category}${m.pinned ? '·固定' : ''}] ${m.content}`).join('\n'));
+    items.forEach(m => seen.push(m.content));
+  }
+  // ② 核心句：原话，带「谁说的」，避免把 TA 自己说的话当成对方说的
+  const rows = (await byIndex('coreMemories', 'personaId', personaId)) || [];
+  const q = normQ(query);
+  const ranked = rows.map(r => {
+    const hit = q && q.length >= 2 && [...new Set(q.match(/.{2}/g) || [])].some(k => normQ(r.content).includes(k)) ? 1.5 : 0;
+    return { ...r, score: (r.weight || 1) * decayWeight(r.createdAt, cfg.halfLifeDays) + hit };
+  }).sort((a, b) => b.score - a.score);
+  const coreN = items.length ? 5 : cfg.coreLimit;
+  const core = [];
+  for (const r of ranked) {
+    if (core.length >= coreN) break;
+    if (dup(r.content)) continue;
+    seen.push(r.content);
+    const who = r.source === 'user' ? '她说过' : r.source === 'ai' ? '你说过' : '';
+    core.push(`- [${r.category}] ${who ? who + '：' : ''}${r.content}`);
+  }
+  if (core.length) parts.push('【原话】\n' + core.join('\n'));
+  // ③ 最近一次日记 / 对话总结（不含每轮截取）
+  const digests = ((await listDigests(personaId)) || []).filter(d => d.kind !== '轮次')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 2);
+  if (digests.length) parts.push('【最近】\n' + digests.map(d => `- ${d.kind === '日' ? '日记' : d.kind === '月' ? '这个月' : '总结'}：${d.text}`).join('\n'));
+  // ④ 场景 + 置顶便签，各取最新 2 条
+  const scenes = ((await listScenes(personaId)) || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  if (scenes.length) parts.push('【场景】\n' + scenes.slice(-2).map(s => `- [${s.scene}] ${s.text}`).join('\n'));
+  const stickies = ((await listStickies(personaId)) || []).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+  if (stickies.length) parts.push('【便签】\n' + stickies.slice(0, 2).map(s => `- ${s.text}`).join('\n'));
+  let out = parts.join('\n\n');
+  if (out.length > maxChars) out = out.slice(0, maxChars).replace(/\n[^\n]*$/, '');
+  return out;
+}
+
+/** 体系层清理：删掉旧版每轮写的「轮次」摘要（只是最近几句截取） */
+export async function purgeRoundDigests() {
+  try {
+    const rows = (await all('memoryDigests')) || [];
+    let n = 0; for (const r of rows) if (r.kind === '轮次') { await del('memoryDigests', r.id); n++; }
+    return n;
+  } catch (_) { return 0; }
 }
 
 /** 摘要：日/月/剧情三类，写进 memoryDigests。 */
@@ -96,7 +145,7 @@ export async function writeDigest(personaId, kind, messages = []) {
   // AI 摘要：一次轻量请求出「一句话摘要」，没配 API / 失败静默降级为截取拼接
   let text = '', source = 'local';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261221132500');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261221143000');
     const acfg = await getConfig();
     // 省 token：每轮都会写一条「轮次」摘要，以前每轮都额外打一次 API；现在轮次只走本地抽取，AI 摘要留给手动 / 日 / 月 / 剧情
     if (chatReady(acfg) && ['日', '月', '手动总结', '剧情'].includes(kind)) {

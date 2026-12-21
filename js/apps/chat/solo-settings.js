@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221132500';
-import * as store from '../../store.js?v=20261221132500';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221132500';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221132500';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221132500';
-import * as proactive from '../../proactive.js?v=20261221132500';
-import * as characterState from '../../character-state.js?v=20261221132500';
-import { formatPhoneCode } from '../../phone-code.js?v=20261221132500';
-import * as chatPrefs from '../../chat-prefs.js?v=20261221132500';
-import * as anxiety from '../../anxiety.js?v=20261221132500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221143000';
+import * as store from '../../store.js?v=20261221143000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221143000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221143000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221143000';
+import * as proactive from '../../proactive.js?v=20261221143000';
+import * as characterState from '../../character-state.js?v=20261221143000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261221143000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261221143000';
+import * as anxiety from '../../anxiety.js?v=20261221143000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -261,7 +261,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221132500');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221143000');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });

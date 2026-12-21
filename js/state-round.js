@@ -2,7 +2,7 @@
 // 「隐藏的后台任务」：每轮对话结束后，在回复最末尾多写一段状态面板。
 // 纯逻辑：规则文本（原样注入本次请求）+ 新格式解析 + 性欲档位 + 时间规则 + 独白防重复。
 // 不画界面；渲染交给 character-state.js 的心声状态栏。
-import * as store from './store.js?v=20261221132500';
+import * as store from './store.js?v=20261221143000';
 
 const clamp = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
@@ -263,6 +263,61 @@ export const initialSeed = () => ({
   monologue: '刚重新开始，等你先说点什么。', changeNote: '', lastDelta: '+0',
   desireTier: '迟钝',
 });
+
+// ---------- ⑥ 精简版状态（2026-12-21 重写）：心声 + 四个数值，写进同一个 JSON，不再另起 <状态> 块 ----------
+export const STATE_KEYS = [['affection', '好感'], ['anxiety', '焦虑'], ['possession', '占有'], ['desire', '性欲']];
+/** 精简引擎每轮追加的状态规则（短）：当前值 + 增减口径。 */
+export function buildLeanStateRule(state, { reseed = false } = {}) {
+  const s = { ...initialSeed(), ...(state || {}) };
+  const t = desireTier(s.desire, s.affection);
+  return [
+    '【心声和四个数值】JSON 里再加一个 "state"：{"好感":增减,"焦虑":增减,"占有":增减,"性欲":增减,"因为":"一句话说清这轮为什么这样变"}。',
+    reseed ? '这是重新开始，按这段对话给出合理的增减即可。' : `现在：好感 ${clamp(s.affection)}、焦虑 ${clamp(s.anxiety)}、占有 ${clamp(s.possession)}、性欲 ${clamp(s.desire)}（都是 0–100）。`,
+    '- 增减写带正负号的整数（+3、-2），每项 -10 到 +10。她这轮说的每句话都会让你心里动一下：四个数都按她这轮的话认真加减，真的毫无关系才写 0。',
+    '- 好感：关心、分享、依赖、想你↑；敷衍、冷淡、冒犯↓。焦虑：冷淡、不回、要走、提到别人↑；主动找你、安抚、秒回↓。占有：提到别的人、要和别人出去↑；只和你待着、说只要你↓。性欲：暧昧、撩、亲密描写↑；日常、拒绝、划界限↓。',
+    '- thought 就是你的心声：和这四个数对得上（焦虑高就不安、性欲高就克制着发烫），第一人称，不写数值、不写「系统」。' + (s.monologue ? `上一句心声是「${String(s.monologue).slice(0, 30)}」，这次换个说法。` : ''),
+    `- 现在的分寸：${t.effective}。`,
+  ].join('\n');
+}
+/** 从 JSON 回复里取 state 和 thought（宽容解析：模型偶尔多逗号、全角符号）。 */
+export function parseLeanState(raw) {
+  const src = String(raw || '').replace(/＋/g, '+').replace(/－/g, '-').replace(/：/g, ':');
+  const m = src.match(/"state"\s*:\s*\{([^{}]*)\}/);
+  if (!m) return null;
+  const body = m[1];
+  const num = (names) => {
+    for (const n of names) {
+      const r = body.match(new RegExp('"?' + n + '"?\\s*:\\s*"?([+-]?\\s*\\d+)'));
+      if (r) return Math.max(-10, Math.min(10, parseInt(r[1].replace(/\s/g, ''), 10) || 0));
+    }
+    return null;
+  };
+  const d = {
+    affection: num(['好感', '好感度', 'affection']), anxiety: num(['焦虑', '焦虑值', 'anxiety']),
+    possession: num(['占有', '占有欲', 'possession']), desire: num(['性欲', '性欲值', 'desire']),
+  };
+  if (Object.values(d).every(v => v == null)) return null;
+  const why = (body.match(/"?(?:因为|why|reason)"?\s*:\s*"([^"]*)"/) || [])[1] || '';
+  const th = (src.match(/"thought"\s*:\s*"((?:[^"\\]|\\.)*)"/) || [])[1] || '';
+  return { deltas: d, why: why.trim(), thought: th.replace(/\\n/g, ' ').replace(/\\"/g, '"').trim() };
+}
+/** 把增减落到上一轮状态上，返回可存的补丁（含每项 deltas）。 */
+export function applyLeanDeltas(prev, parsed) {
+  const base = { ...initialSeed(), ...(prev || {}) };
+  const out = { deltas: {} };
+  for (const [k] of STATE_KEYS) {
+    const dv = parsed.deltas[k] ?? 0;
+    const nv = clamp((Number(base[k]) || 0) + dv);
+    out[k] = nv; out.deltas[k] = nv - clamp(base[k]);
+  }
+  out.changeNote = parsed.why || '';
+  if (parsed.thought) out.monologue = parsed.thought;
+  out.lastDelta = (out.deltas.affection >= 0 ? '+' : '') + out.deltas.affection;
+  out.desireTier = desireTier(out.desire, out.affection);
+  out.fallback = false;
+  out.updatedAt = new Date().toISOString();
+  return out;
+}
 
 export function initStateRound() {
   window.__pbStateRound = {

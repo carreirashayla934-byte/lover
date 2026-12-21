@@ -1,8 +1,8 @@
 // 角色状态面板：AI 每轮回复末尾额外输出 <状态>...</状态> 块，前端解析剥离、
 // 存 IndexedDB（每角色独立），并渲染成对话流里可折叠的「TA的内心」卡。
 // 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
-import * as store from './store.js?v=20261221132500';
-import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel } from './state-round.js?v=20261221132500';
+import * as store from './store.js?v=20261221143000';
+import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261221143000';
 
 const SETTINGS_KEY = 'statePanelSettings';
 const STORE = 'characterStates'; // DB 对象仓库：{ roleId, ...state }
@@ -173,6 +173,11 @@ export async function getState(roleId) {
 export async function saveState(roleId, patch) {
   const prev = await getState(roleId);
   const next = { ...(prev || {}), ...patch, roleId, personaId: (prev?.personaId || patch?.personaId || roleId) };
+  // 每项增减：没给就按与上一轮的差值算（时间规则、旧格式状态块、本地兜底都能显示 +/-）
+  if (!patch?.deltas && prev && STATE_KEYS.some(([k]) => k in (patch || {}))) {
+    next.deltas = {};
+    for (const [k] of STATE_KEYS) next.deltas[k] = clamp100(next[k]) - clamp100(prev[k]);
+  }
   await store.put(STORE, next);
   bumpAnxiety(roleId, next.anxiety || 0);
   // 每轮状态更新后通知面板实时刷新（此前被测试桩误删，导致心声/数值不随对话更新）
@@ -213,12 +218,24 @@ export async function decayStates(perDay = 3) {
 /** 从一轮回复的原始文本里解析并落库；返回 state 或 null。 */
 export async function consumeReply(raw, roleId, userText = '') {
   const { text, block } = extractState(raw);
+  // 精简引擎：心声 + 四个数值的增减就在 JSON 的 "state" 里
+  if (!block) {
+    const lean = parseLeanState(raw);
+    if (lean) {
+      const prev = await getState(roleId);
+      return { text, state: await saveState(roleId, applyLeanDeltas(prev, lean)) };
+    }
+  }
   if (!block) {
     // 模型漏掉 <状态> 块（严格 JSON 规则压过后台任务时常见）：按数值规则本地推算一轮，
     // 避免面板永远停在初始种子、数值与独白都不动。标 fallback，不抢 AI 真写的结果。
     try {
       const prev = await getState(roleId);
       const patch = fallbackPanel(prev, userText);
+      // 心声只认 AI 真写的 thought；没有就沿用上一句，不拿本地模板句冒充
+      const th = (String(raw || '').match(/"thought"\s*:\s*"((?:[^"\\]|\\.)*)"/) || [])[1];
+      if (patch) patch.monologue = th ? th.replace(/\\n/g, ' ') : (prev?.monologue || '');
+      if (patch) patch.changeNote = '这轮没写数值，按她说的话自动估了一下';
       if (patch) return { text, state: await saveState(roleId, patch), fallback: true };
     } catch (_) {}
     return { text, state: null };
@@ -273,182 +290,64 @@ function escapeText(v) {
   return d.innerHTML;
 }
 
-// ---- 本轮状态 · 点击可查看 ----
-// 数值/心声已经常驻在面板里，这里再给一个可点的详情：当前情绪、最近变动原因、性欲档位与增减。
-let roundOpen = false;
-function roundDetailHtml(st, thought = '') {
-  const d = panelDetail(st);
-  const fmt = (v) => (v >= 0 ? '+' : '') + v;
-  return `<div class="sp-round__inner">
-    <div class="sr-row"><span>当前情绪</span><b>${escapeText(d.emotion || '—')}</b></div>
-    <div class="sr-row"><span>最近心声</span><b>${escapeText(thought || '—')}</b></div>
-    <div class="sr-row"><span>最近变动</span><b>${escapeText(d.changeNote || fmt(Number(String(d.lastDelta).replace('+', '')) || 0))}</b></div>
-    <div class="sr-row"><span>好感增减</span><b>${escapeText(d.lastDelta)}</b></div>
-    <div class="sr-tier"><span class="sr-tier__tag">性欲档位 · ${escapeText(d.tier.label)}</span>
-      <p>${escapeText(d.tier.effective)}</p></div>
-    <div class="sr-vals">${d.values.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('')}</div>
-  </div>`;
+// ---- 心声状态卡（2026-12-21 重写，苹果风）：心声一句 + 四个数值，每项带这轮的 +/- ----
+const ROWS = [['affection', '好感', '#ff375f'], ['anxiety', '焦虑', '#ff9f0a'], ['possession', '占有', '#5e5ce6'], ['desire', '性欲', '#bf5af2']];
+function timeAgo(iso) {
+  const t = new Date(iso || 0).getTime(); if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? '刚刚' : m < 60 ? m + ' 分钟前' : m < 1440 ? Math.round(m / 60) + ' 小时前' : Math.round(m / 1440) + ' 天前';
 }
-function roundBlockHtml(st, thought = '') {
-  return `<div class="sp-round${roundOpen ? ' is-open' : ''}">
-    <button class="sp-round__btn" data-sp-round>本轮状态 · 点击可查看 <span>›</span></button>
-    <div class="sp-round__body" data-sp-round-body>${roundOpen ? roundDetailHtml(st, thought) : ''}</div>
-  </div>`;
-}
-function bindRoundToggle(wrap, st, thought = '') {
-  const btn = wrap.querySelector('[data-sp-round]');
-  if (!btn) return;
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    roundOpen = !roundOpen;
-    const box = wrap.querySelector('.sp-round');
-    box?.classList.toggle('is-open', roundOpen);
-    const body = wrap.querySelector('[data-sp-round-body]');
-    if (body) body.innerHTML = roundOpen ? roundDetailHtml(st, thought) : '';
-    // 面板本身是可滚动卡片，展开后直接滚到详情，避免内容卡在视口下面看不见
-    if (roundOpen) {
-      const card = wrap.querySelector('.sp-card');
-      if (card) requestAnimationFrame(() => { card.scrollTop = card.scrollHeight; });
-    }
-  });
+function cardHtml(st, thought, showValues, name) {
+  const v = n => clamp100(n);
+  const d = st.deltas || {};
+  const chip = (k) => {
+    const x = Number(d[k]) || 0;
+    return `<span class="sp2-chip ${x > 0 ? 'up' : x < 0 ? 'down' : ''}">${x > 0 ? '+' + x : x < 0 ? x : '±0'}</span>`;
+  };
+  const voice = String(thought || st.monologue || '').trim();
+  return `<div class="sp2-grab"></div>
+    <header class="sp2-head"><div><h1>${escapeText(name || 'TA')} 的心声</h1><p>${escapeText(timeAgo(st.updatedAt))}</p></div><button class="sp2-x" data-sp-close aria-label="关闭">✕</button></header>
+    <blockquote class="sp2-voice">${voice ? escapeText(voice) : '<span class="sp2-empty">还没有心声，聊两句就有了</span>'}</blockquote>
+    ${showValues ? `<div class="sp2-list">${ROWS.map(([k, label, color]) => `
+      <div class="sp2-row" style="--c:${color};--v:${v(st[k])}">
+        <span class="sp2-name">${label}</span>
+        <span class="sp2-bar"><i></i></span>
+        <b class="sp2-val">${v(st[k])}</b>${chip(k)}
+      </div>`).join('')}</div>` : ''}
+    ${st.changeNote ? `<p class="sp2-why">${escapeText(st.changeNote)}</p>` : ''}`;
 }
 
-/** 头像点击：按「心声状态栏」CSS 渲染完整状态面板浮层。 */
+/** 头像点击：心声状态卡浮层。 */
 export function renderStatePanel(state, opts = {}) {
   const wrap = document.createElement('div');
-  wrap.className = 'state-panel';
-  const v = (n) => Math.max(0, Math.min(100, Number(n) || 0));
-  const meter = (name, shape, val) => `
-    <div class="meter ${val >= 60 ? 'is-high' : ''}" style="--v:${v(val)}">
-      <div class="meter__row">
-        <span class="meter__name meter__name--${shape}">${name}</span>
-        <span class="meter__val">${v(val)}<em>/100</em></span>
-      </div>
-      <div class="bar"><i class="bar__fill"></i></div>
-    </div>`;
-  const tags = (txt, deep) => String(txt || '').split(/[、,，\s]+/).filter(Boolean)
-    .map((t, i) => `<span class="tag${deep && i < 2 ? ' tag--deep' : ''}">${escapeText(t)}</span>`).join('') || '<span class="tag">—</span>';
+  wrap.className = 'state-panel sp2';
   const showValues = opts.showValues !== false;
-  const collapsed = !!opts.collapsed;
   const st = state || {};
-  wrap.innerHTML = `
-    <div class="state-panel__mask"></div>
-    <section class="sp-card${collapsed ? ' is-collapsed' : ''}" style="--v:${v(st.affection)}">
-      <header class="head">
-        <div class="head__text"><h1>心声状态栏</h1><p>INNER STATE</p></div>
-        ${showValues ? `<div class="ring" role="img" aria-label="好感度 ${v(st.affection)}"><b>${v(st.affection)}</b></div>`
-          : `<div class="ring" role="img" aria-label="好感度 ${v(st.affection)}"><b>—</b></div>`}
-      </header>
-      ${collapsed ? `<div class="sp-brief">好感度 ${v(st.affection)} · 最近变动 ${escapeText(st.lastDelta || '+0')}</div>` : ''}
-      ${showValues ? `<div class="meters">
-        ${meter('好感度', 'dot', st.affection)}
-        ${meter('焦虑值', 'diamond', st.anxiety)}
-        ${meter('性欲值', 'ring', st.desire)}
-        ${meter('占有欲', 'square', st.possession)}
-      </div>` : ''}
-      <div class="moods">
-        <div class="mood"><span class="mood__label">表层情绪</span><div class="tags">${tags(st.surfaceEmotion, false)}</div></div>
-        <div class="mood"><span class="mood__label">深层情绪</span><div class="tags">${tags(st.deepEmotion, true)}</div></div>
-      </div>
-      <div class="inner"><span class="inner__label">内心独白</span><p>${escapeText(st.monologue)}</p></div>
-      ${opts.thought ? `<div class="inner"><span class="inner__label">最近心声</span><p>${escapeText(opts.thought)}</p></div>` : ''}
-      ${roundBlockHtml(st, opts.thought || '')}
-      <div class="state-panel__foot">最近变动 ${escapeText(st.lastDelta)} · 点击空白处关闭</div>
-    </section>`;
-  bindRoundToggle(wrap, st, opts.thought || '');
-  // 状态区 custom 档：把渲染 HTML 沙盒 iframe 追加进面板（不改已有结构）
+  wrap.innerHTML = `<div class="state-panel__mask"></div><section class="sp-card sp2-card">${cardHtml(st, opts.thought || '', showValues, opts.name)}</section>`;
   try { window.pbStatusSandbox?.mountPanelSandbox?.(wrap.querySelector('.sp-card'), { sessionId: opts.chatId || '', roleId: st.roleId || '' }); } catch (_) {}
-  const close = () => wrap.remove();
-  // 折叠/展开：只影响本浮层，不写设置；默认展开时外观与原来完全一致
-  if (collapsed) {
-    const card = wrap.querySelector('.sp-card');
-    card.classList.add('is-collapsible');
-    card.querySelector('.head').addEventListener('click', () => card.classList.toggle('is-collapsed'));
-  }
-  wrap.querySelector('.state-panel__mask').addEventListener('click', close);
-  wrap.querySelector('.sp-card').addEventListener('click', (e) => { if (e.target === wrap.querySelector('.sp-card')) close(); });
-
-  // ---- 实时刷新：面板开着时每来一条 AI 消息 / 状态更新，都重绘数值、情绪、独白与最近心声 ----
-  // 修复「心声没有每条都刷新」：面板原本是一次性快照，主动来信/分段回复/焦虑连发时停在旧内容。
+  let listeners = [], timer = 0;
+  const close = () => { clearTimeout(timer); listeners.forEach(([ev, fn]) => window.removeEventListener(ev, fn)); wrap.remove(); };
+  wrap.addEventListener('click', (e) => { if (e.target.closest('[data-sp-close]') || e.target.classList.contains('state-panel__mask')) close(); });
+  // 实时刷新：面板开着时来了新回复 / 数值变了，原地重画
   if (opts.chatId) {
-    const chatId = opts.chatId;
-    const roleId = st.roleId || opts.roleId || '';
-    let timer = 0;
-    const refresh = async () => {
-      if (!wrap.isConnected) return;
+    const chatId = opts.chatId, roleId = st.roleId || opts.roleId || '';
+    const refresh = () => {
       clearTimeout(timer);
       timer = setTimeout(async () => {
+        if (!wrap.isConnected) return;
         try {
-          const nextState = await getState(roleId);
-          let nextThought = '';
+          const ns = (await getState(roleId)) || st;
           const recs = await store.getByIndex('messages', 'chatId', chatId);
-          const last = recs.filter(m => m && m.extra && m.extra.thought)
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
-          nextThought = last?.extra?.thought || '';
-          // 「最近心声」只认 AI 真正写进 JSON thought 的内心想法（已落进 message.extra）。
-          // 绝不拿台词（message.content）当心声——之前把台词复读成"最近心声"是错的。
-          // 状态块的「内心独白」另有单独一行展示，这里不重复取它。没有 thought 就留空。
-          if (nextState || nextThought) replaceBody(nextState || st, nextThought, showValues, collapsed);
+          const last = recs.filter(m => m?.extra?.thought).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+          const card = wrap.querySelector('.sp2-card');
+          if (card) card.innerHTML = cardHtml(ns, last?.extra?.thought || '', showValues, opts.name);
         } catch (_) {}
       }, 90);
     };
-    const events = ['chat-message-changed', 'proactive-bubble', 'anxiety-message', 'character-state-changed'];
-    const listeners = events.map(ev => {
-      const fn = (e) => { if (!e?.detail || !e.detail.chatId || e.detail.chatId === chatId || ev === 'character-state-changed') refresh(); };
-      window.addEventListener(ev, fn);
-      return [ev, fn];
+    listeners = ['chat-message-changed', 'proactive-bubble', 'anxiety-message', 'character-state-changed'].map(ev => {
+      const fn = (e) => { if (ev === 'character-state-changed' || !e?.detail?.chatId || e.detail.chatId === chatId) refresh(); };
+      window.addEventListener(ev, fn); return [ev, fn];
     });
-    const origClose = close;
-    // 关闭时移除监听（复用 wrap.remove 的场景）
-    const detach = () => { clearTimeout(timer); listeners.forEach(([ev, fn]) => window.removeEventListener(ev, fn)); };
-    wrap.addEventListener('__destroy', detach);
-    // 覆盖关闭：同时移除监听
-    wrap.querySelector('.state-panel__mask').addEventListener('click', detach);
-    wrap.querySelector('.sp-card').addEventListener('click', (e) => { if (e.target === wrap.querySelector('.sp-card')) detach(); });
   }
   return wrap;
-}
-
-// 替换面板内容（保留外层与关闭事件），用于实时刷新
-function replaceBody(st, thought, showValues, collapsed) {
-  // 通过全局记录当前面板节点，直接重建 body 内容
-  const wrap = document.querySelector('.state-panel');
-  if (!wrap) return;
-  const v = (n) => Math.max(0, Math.min(100, Number(n) || 0));
-  const meter = (name, shape, val) => `
-    <div class="meter ${val >= 60 ? 'is-high' : ''}" style="--v:${v(val)}">
-      <div class="meter__row"><span class="meter__name meter__name--${shape}">${name}</span>
-        <span class="meter__val">${v(val)}<em>/100</em></span></div>
-      <div class="bar"><i class="bar__fill"></i></div>
-    </div>`;
-  const tags = (txt, deep) => String(txt || '').split(/[、,，\s]+/).filter(Boolean)
-    .map((t, i) => `<span class="tag${deep && i < 2 ? ' tag--deep' : ''}">${escapeText(t)}</span>`).join('') || '<span class="tag">—</span>';
-  const card = wrap.querySelector('.sp-card');
-  if (!card) return;
-  card.style.setProperty('--v', v(st.affection));
-  card.innerHTML = `
-    <header class="head">
-      <div class="head__text"><h1>心声状态栏</h1><p>INNER STATE</p></div>
-      ${showValues ? `<div class="ring" role="img" aria-label="好感度 ${v(st.affection)}"><b>${v(st.affection)}</b></div>`
-        : `<div class="ring" role="img" aria-label="好感度 ${v(st.affection)}"><b>—</b></div>`}
-    </header>
-    ${collapsed ? `<div class="sp-brief">好感度 ${v(st.affection)} · 最近变动 ${escapeText(st.lastDelta || '+0')}</div>` : ''}
-    ${showValues ? `<div class="meters">
-      ${meter('好感度', 'dot', st.affection)}${meter('焦虑值', 'diamond', st.anxiety)}
-      ${meter('性欲值', 'ring', st.desire)}${meter('占有欲', 'square', st.possession)}
-    </div>` : ''}
-    <div class="moods">
-      <div class="mood"><span class="mood__label">表层情绪</span><div class="tags">${tags(st.surfaceEmotion, false)}</div></div>
-      <div class="mood"><span class="mood__label">深层情绪</span><div class="tags">${tags(st.deepEmotion, true)}</div></div>
-    </div>
-    <div class="inner"><span class="inner__label">内心独白</span><p>${escapeText(st.monologue)}</p></div>
-    ${thought ? `<div class="inner"><span class="inner__label">最近心声</span><p>${escapeText(thought)}</p></div>` : ''}
-    ${roundBlockHtml(st, thought)}
-    <div class="state-panel__foot">最近变动 ${escapeText(st.lastDelta)} · 点击空白处关闭</div>`;
-  bindRoundToggle(wrap, st, thought);
-  // custom 档：每次面板实时刷新后把沙盒渲染块挂回，等于状态区折叠区由 iframe 真接管
-  try {
-    const c = window.pbLive?.getContext?.() || {};
-    window.pbStatusSandbox?.mountPanelSandbox?.(wrap, { sessionId: c.sessionId || '', roleId: c.roleId || '' });
-  } catch (_) {}
 }

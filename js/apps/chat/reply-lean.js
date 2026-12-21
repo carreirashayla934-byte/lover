@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261221132500';
+import * as store from '../../store.js?v=20261221143000';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -51,9 +51,10 @@ export function leanRule(charName, userName, maxSeg = 0) {
 }
 
 /** 精简版记忆：只取已有的注入文本，限长 */
-export async function leanMemory(pid, maxChars = 1200) {
+export async function leanMemory(pid, query = '', maxChars = 1200) {
+  // 每次按「这个角色 + 这轮话题」现算：不用全局快照（快照可能是别的角色的记忆）
   let t = '';
-  try { t = (window.pbLive?.snapshot?.memoryInjection) || (await window.pbSystem?.memory?.formatInjection?.(pid)) || ''; } catch (_) {}
+  try { t = (await window.pbSystem?.memory?.formatInjection?.(pid, query, { maxChars })) || ''; } catch (_) {}
   return t ? cut(t, maxChars) : '';
 }
 
