@@ -2,8 +2,8 @@
 // 滑块 34–58 是预览区的像素语义（46 = 原版观感），桌面/Dock 按同一比例同步缩放：
 // 网格原 60px、Dock 原 54px，scale = icon / 46，因此 46 时与用户原有桌面完全一致。
 // 值存 kv，开机由 main.js 调 applyIconSize() 还原。
-import { kvGet, kvSet } from './store.js?v=20261222023000';
-import { refreshAll } from './optics.js?v=20261222023000';
+import { kvGet, kvSet } from './store.js?v=20261222024500';
+import { refreshAll } from './optics.js?v=20261222024500';
 
 export const ICON_KEY = 'iconSize';
 export const ICON_DEFAULT = 46;

@@ -3,10 +3,10 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222023000';
-import * as store from '../../store.js?v=20261222023000';
-import { completeChatOnce } from '../../api.js?v=20261222023000';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222023000';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222024500';
+import * as store from '../../store.js?v=20261222024500';
+import { completeChatOnce } from '../../api.js?v=20261222024500';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222024500';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -34,7 +34,34 @@ const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 
 /**
  * @param {{chat:object, kind:'voice'|'video', host:HTMLElement, msgs:Array, onLogged?:Function}} o
  */
-export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogged }) {
+// ---- 头像取色 → 通话背景渐变（用户：跟随头像的渐变色）----
+const TONES = [['#3d6be0', '#1f3a96'], ['#6a6585', '#2e2b40'], ['#e690b0', '#9a3f66'], ['#9a9ca6', '#4d4f58'], ['#5b5776', '#262338']];
+const hex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = ([r, g, b], k) => [r * k, g * k, b * k];
+const lift = ([r, g, b]) => { const m = Math.max(r, g, b) || 1; const k = m < 90 ? 90 / m : 1; return [r * k, g * k, b * k]; };
+export async function avatarGradient(avatar, name = '') {
+  let top = null, bot = null;
+  if (avatar) {
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = avatar; });
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data;
+      const avg = (y0, y1) => { let r = 0, g = 0, b = 0, n = 0; for (let y = y0; y < y1; y++) for (let xx = 0; xx < 24; xx++) { const i = (y * 24 + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return [r / n, g / n, b / n]; };
+      top = lift(avg(0, 10)); bot = lift(avg(14, 24));
+    } catch (_) {}
+  }
+  if (!top) {
+    let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    const [a, b] = TONES[h % TONES.length];
+    const p = (s) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+    top = p(a); bot = p(b);
+  }
+  const t1 = hex(...shade(top, .78)), t2 = hex(...shade(top, .5)), b1 = hex(...shade(bot, .42)), b2 = hex(...shade(bot, .2));
+  return `radial-gradient(120% 70% at 15% 0%, ${t1} 0%, transparent 70%), radial-gradient(110% 80% at 100% 100%, ${b1} 0%, transparent 75%), linear-gradient(180deg, ${t2} 0%, ${b2} 100%)`;
+}
+
+export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogged, incoming = false }) {
   if (!chat) return;
   document.querySelectorAll('.ios-call').forEach(x => x.remove());
   const pid = chat.personaId || '';
@@ -43,11 +70,12 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
   const nc = store.kvGet('namecard', {}) || {};
   const bgId = store.kvGet(kind === 'video' ? 'videoBgId' : 'voiceBgId', '');
   const bg = (await mediaUrl(bgId)) || (kind === 'video' ? chat.avatar || '' : '');
+  const grad = bg ? '' : await avatarGradient(chat.avatar || '', name);
   const avatar = chat.avatar || '';
 
   const root = el('div', { class: `ios-call ios-call--${kind}` });
   root.innerHTML = `
-    <div class="ic-bg${bg ? '' : ' ic-bg--plain'}" style="${bg ? `background-image:url('${escapeHtml(bg)}')` : ''}"></div>
+    <div class="ic-bg${bg ? '' : ' ic-bg--plain'}" style="${bg ? `background-image:url('${escapeHtml(bg)}')` : `background:${grad}`}"></div>
     <div class="ic-shade"></div>
     ${kind === 'video' ? `<div class="ic-self">${nc.avatar ? `<img src="${escapeHtml(nc.avatar)}" alt="">` : `<span>${escapeHtml((me || '我').slice(0, 1))}</span>`}</div>` : ''}
     <header class="ic-top">
@@ -124,7 +152,7 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     const mem = await leanMemory(pid, transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '').catch(() => '');
     const rule = `【通话中】你是「${name}」，正在和「${me}」打${kind === 'video' ? '视频' : '语音'}电话。只输出你嘴上说出来的话：口语、自然、1 到 3 句短句；不要 JSON、不要动作描写、不要括号旁白、不要加名字前缀。${kind === 'video' ? '你们能看见彼此，可以提一句看到的对方。' : ''}`;
     const user = [recent ? `【刚才的聊天记录】\n${recent}` : '', callLines ? `【这通电话里说过的】\n${callLines}` : '',
-      opening ? `（电话刚接通，你先开口。）` : `（轮到你说。）`].filter(Boolean).join('\n\n');
+      opening ? (incoming ? `（是你主动打给对方的，对方刚接起来。你先开口，说说为什么打来。）` : `（电话刚接通，你先开口。）`) : `（轮到你说。）`].filter(Boolean).join('\n\n');
     abort = new AbortController();
     let text = '';
     try {
@@ -152,7 +180,7 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     statusEl.textContent = '00:00';
     tick = setInterval(() => { secs++; if (!busy) statusEl.textContent = fmt(secs); }, 1000);
     taReply(true);
-  }, 2200);
+  }, incoming ? 300 : 2200);
 
   // ---- 按钮 ----
   async function end() {
@@ -173,7 +201,7 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
         await store.put('chats', { ...chat, preview: `[${label}]`, updatedAt: Date.now() });
       }
       const logs = store.kvGet('callLogs', []) || [];
-      logs.unshift({ num: name, at: Date.now(), duration: secs, kind, personaId: pid });
+      logs.unshift({ num: name, at: Date.now(), duration: secs, kind, personaId: pid, dir: incoming ? 'in' : 'out' });
       await store.kvSet('callLogs', logs.slice(0, 100));
       onLogged?.(recd);
     } catch (_) {}

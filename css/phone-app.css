@@ -1,6 +1,6 @@
 /* 电话 App · 仿 iOS 26「电话」（js/apps/call.js）*/
 .win-ph .appbar{display:none}
-.win-ph .app-body{padding:0;overflow:hidden;background:#000}
+.win-ph .app-body{padding:0;overflow:hidden}
 .ph-root{position:relative;height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;overflow:hidden}
 .ph-page{position:absolute;inset:0;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 120px;-webkit-overflow-scrolling:touch}
 .ph-page::-webkit-scrollbar{display:none}
@@ -88,3 +88,26 @@
 .ph-az{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;z-index:3}
 .ph-az button{border:0;background:none;color:#0a84ff;font:inherit;font-size:11px;font-weight:600;line-height:1.35;padding:0 4px;cursor:pointer}
 .win-ph .ph-root:not(.on-contacts) .ph-az{display:none}
+
+/* ===== 自己的液态玻璃（2026-12-22，用户：参考图都是玻璃效果；纯黑底把壁纸挡住了）=====
+   底：窗口透明，ph-root 自己做一层深色毛玻璃 → 壁纸被模糊、压暗后透上来。
+   面：每个控件一层「液态玻璃」：上亮下暗的半透明渐变 + 背景模糊增饱和 + 顶部 1px 高光 + 发丝描边 + 柔投影。 */
+.window.win-ph{background:transparent!important}
+.ph-root{--lgx-bg:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.06));
+  --lgx-blur:blur(22px) saturate(1.8);
+  --lgx-edge:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 0 .5px rgba(255,255,255,.2),0 8px 22px -10px rgba(0,0,0,.45);
+  background:rgba(8,8,12,.58)!important;-webkit-backdrop-filter:blur(44px) saturate(1.7);backdrop-filter:blur(44px) saturate(1.7)}
+.ph-root::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 50% at 50% 0%,rgba(255,255,255,.08),transparent 70%)}
+.ph-pill,.ph-seg,.ph-search,.ph-i,.ph-key,.ph-exit,.ph-acts button,.ph-box,.ph-nav{
+  background:var(--lgx-bg)!important;-webkit-backdrop-filter:var(--lgx-blur);backdrop-filter:var(--lgx-blur);box-shadow:var(--lgx-edge)!important}
+.ph-seg button.on,.ph-nav button.on{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.2)}
+.ph-key:active{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.2))!important}
+.ph-dial{background:linear-gradient(180deg,#4be27a,#26b84f);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -8px rgba(48,209,88,.6)}
+.ph-row+.ph-row::before,.ph-clist section h4,.ph-me{border-color:rgba(255,255,255,.14)}
+.ph-row+.ph-row::before{background:rgba(255,255,255,.14)}
+.ph-row-main span,.ph-row time,.ph-clist section h4,.ph-empty{color:rgba(255,255,255,.55)}
+.ph-bs svg{color:rgba(255,255,255,.28)}
+
+
+.ph-av--hero.ph-av--init{font-size:46px;font-weight:500}
+.ph-av--xl.ph-av--init{font-size:32px}

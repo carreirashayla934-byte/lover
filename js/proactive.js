@@ -3,10 +3,10 @@
 // 配置存 IndexedDB（store.kv 的 proactiveConfigs 表，每个角色独立一份）。
 // 与「焦虑连发」互斥：触发前与播放前都检查焦虑连发是否正在运行（本工程暂无该模块，
 // 预留 anxiety-state 事件 / kv.anxietyRunningUntil 接口，不实现焦虑连发本身）。
-import * as store from './store.js?v=20261222023000';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261222023000';
-import { anxietyBoost } from './character-state.js?v=20261222023000';
-import { splitBubbleLines } from './bubble-reply.js?v=20261222023000';
+import * as store from './store.js?v=20261222024500';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261222024500';
+import { anxietyBoost } from './character-state.js?v=20261222024500';
+import { splitBubbleLines } from './bubble-reply.js?v=20261222024500';
 
 const CHECK_MS = 60 * 1000;          // 每分钟检查一次
 const CFG_KEY = 'proactiveConfigs';  // { [roleId]: config }
@@ -171,7 +171,7 @@ async function generate(chat, persona, minutes, cfg) {
   const history = all.slice(-30).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '') }));
   const name = persona?.name || chat.title || '对方';
   let desc = '';
-  try { const { buildPersonaBlock } = await import('./apps/persona.js?v=20261222023000'); desc = buildPersonaBlock(persona).slice(0, 3000); } catch (_) {}
+  try { const { buildPersonaBlock } = await import('./apps/persona.js?v=20261222024500'); desc = buildPersonaBlock(persona).slice(0, 3000); } catch (_) {}
   if (!desc) desc = [persona?.description, persona?.persona, persona?.prompt, persona?.bg].filter(Boolean).join('\n').slice(0, 1200);
   const system = `你是「${name}」，正在一部小手机里和用户私聊。${desc ? '\n角色人设：\n' + desc : ''}\n只输出会发出的消息本身，不要解释、不要引号、不要前缀。可以用 /// 分隔 2-3 条连续短消息。`;
   const prompt = proactivePrompt(name, minutes, persona, cfg.consecutiveUnanswered || 0);
@@ -267,6 +267,17 @@ export async function checkProactiveNow({ now = new Date(), force = false } = {}
       await setConfigFor(roleId, { checkCount: (cfg.checkCount || 0) + 1 });
       results.push({ roleId, skip: 'roll', prob: +prob.toFixed(2) });
       continue;
+    }
+    // 7.5) 用户开了「TA 会主动打电话」：三成概率改成来电（接起来才花 API）
+    if (store.kvGet('soloSet:' + chat.id + ':proactiveCall', 0) && Math.random() < 0.35 && !document.querySelector('.ios-call, .ic-in')) {
+      try {
+        const { ringIncoming } = await import('./apps/chat/call-incoming.js?v=20261222024500');
+        if (await ringIncoming(chat)) {
+          await setConfigFor(roleId, { todayCount: cfg.todayCount + 1, todayDate: todayStr(now), lastProactiveTime: Date.now(),
+            lastUserMessageTime: lastUser, checkCount: 0, consecutiveUnanswered: (cfg.consecutiveUnanswered || 0) + 1 });
+          results.push({ roleId, fired: true, call: true }); continue;
+        }
+      } catch (_) {}
     }
     // 8) 触发：生成 → 播放 → 计数 → 概率重置
     const persona = await personaFor(roleId);

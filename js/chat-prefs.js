@@ -1,6 +1,6 @@
 // 三点聊天设置页：每项设置的统一读写与「预览 / 真实聊天页」双向应用。
 // 配置按 chatId 独立存在 kv.chatPrefs；不写进模型接口设置，也不写进世界书。
-import * as store from './store.js?v=20261222023000';
+import * as store from './store.js?v=20261222024500';
 
 const KEY = 'chatPrefs';
 export const DEFAULT_PREFS = {

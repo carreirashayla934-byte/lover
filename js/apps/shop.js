@@ -1,7 +1,7 @@
 // 购物 App —— 对方「购物」：购物车 / 收藏 / 订单 / 外卖，写进 phonePages。
-import { el, icon } from '../ui.js?v=20261222023000';
-import * as store from '../store.js?v=20261222023000';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261222023000';
+import { el, icon } from '../ui.js?v=20261222024500';
+import * as store from '../store.js?v=20261222024500';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261222024500';
 
 export const id = 'shop';
 export const name = '购物';

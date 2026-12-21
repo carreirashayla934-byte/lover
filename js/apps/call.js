@@ -3,8 +3,8 @@
 // 联系人 = 讯息里的角色（多 AI）；拨号输入 TA 的电话码也能打给 TA。
 // 真正的通话界面复用 chat/call-screen.js（仿 iPhone 通话，AI 实时回话 + 朗读），挂断写 kv callLogs + 聊天里的通话记录。
 // 图标全部自绘细线 SVG（用户规则）。
-import { el, toast, escapeHtml } from '../ui.js?v=20261222023000';
-import * as store from '../store.js?v=20261222023000';
+import { el, toast, escapeHtml } from '../ui.js?v=20261222024500';
+import * as store from '../store.js?v=20261222024500';
 
 export const id = 'call';
 export const name = '通话';
@@ -24,6 +24,7 @@ const I = {
   back: S('<path d="M15 5l-7 7 7 7"/>', 22),
   del: S('<path d="M9 5h11v14H9l-6-7z" fill="currentColor" stroke="none"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5" stroke="#000" stroke-width="1.8"/>', 30, true),
   out: S('<path d="M7 17 17 7M9 7h8v8"/>', 13),
+  inn: S('<path d="M17 7 7 17M15 17H7V9"/>', 13),
   filter: S('<path d="M4 7h16M7 12h10M10 17h4"/>', 22),
   addp: S('<circle cx="14" cy="9" r="3.5"/><path d="M8 19c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M3 13h5M5.5 10.5v5"/>', 26),
   plus: S('<path d="M12 5v14M5 12h14"/>', 24),
@@ -80,7 +81,7 @@ export async function render(root, ctx) {
 
   // ---- 数据：角色 + TA 的单聊 ----
   async function roster() {
-    const { listRoster } = await import('../system/app-engine.js?v=20261222023000');
+    const { listRoster } = await import('../system/app-engine.js?v=20261222024500');
     const ps = await listRoster();
     const chats = ((await store.getAll('chats')) || []).filter(c => !c.mock && c.personaId && c.type !== 'group' && !c.isGroup);
     return ps.map(p => {
@@ -93,7 +94,7 @@ export async function render(root, ctx) {
 
   async function call(p, kind = 'voice') {
     if (!p) return;
-    const { startCall } = await import('./chat/call-screen.js?v=20261222023000');
+    const { startCall } = await import('./chat/call-screen.js?v=20261222024500');
     let msgs = [];
     if (p.chat) try { msgs = ((await store.getAll('messages')) || []).filter(m => m.chatId === p.chat.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); } catch (_) {}
     const chat = p.chat || { id: '', title: p.name, avatar: p.avatar, personaId: p.id };
@@ -132,7 +133,7 @@ export async function render(root, ctx) {
       upd();
     } else if (st.tab === 'recents') {
       let logs = (store.kvGet('callLogs', []) || []).filter(l => l && l.at);
-      const missed = (l) => !l.duration;
+      const missed = (l) => l.dir === 'in' && !l.duration && !l.declined;
       if (st.seg === 'missed') logs = logs.filter(missed);
       page.innerHTML = `
         <div class="ph-top"><button class="ph-pill ph-exit2" aria-label="返回桌面">${I.exit}</button>
@@ -143,7 +144,7 @@ export async function render(root, ctx) {
           const p = byId[l.personaId] || byName(l.num);
           return `<div class="ph-row" data-i="${i}">${avHtml(p)}
             <div class="ph-row-main"><b class="${missed(l) ? 'is-miss' : ''}">${escapeHtml(p?.name || l.num)}</b>
-              <span>${l.kind === 'video' ? I.video : I.out}${l.kind === 'video' ? 'FaceTime 视频' : (missed(l) ? '已取消' : '语音通话')}</span></div>
+              <span>${l.kind === 'video' ? I.video : (l.dir === 'in' ? I.inn : I.out)}${l.kind === 'video' ? 'FaceTime 视频' : (missed(l) ? '未接来电' : l.declined ? '已拒绝' : !l.duration ? '已取消' : l.dir === 'in' ? '来电' : '语音通话')}</span></div>
             <time>${when(l.at)}</time><button class="ph-i" data-pid="${escapeHtml(p?.id || '')}" aria-label="详情">${I.info}</button></div>`;
         }).join('') : `<p class="ph-empty">${st.seg === 'missed' ? '没有未接来电' : '还没有通话记录'}</p>`}</div>`;
       page.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => { st.seg = b.dataset.seg; draw(); }));
@@ -208,7 +209,7 @@ export async function render(root, ctx) {
           <button data-a="video">${I.video}<span>视频</span></button>
         </div></div>
       ${p.code ? `<div class="ph-box"><small>电话</small><b>${escapeHtml(p.code)}</b></div>` : ''}
-      ${logs.length ? `<div class="ph-box"><small>最近通话</small>${logs.map(l => `<div class="ph-hist"><span>${when(l.at)}</span><span>${l.kind === 'video' ? 'FaceTime 视频' : '语音通话'}</span><span>${l.duration ? fmtDur(l.duration) : '已取消'}</span></div>`).join('')}</div>` : ''}
+      ${logs.length ? `<div class="ph-box"><small>最近通话</small>${logs.map(l => `<div class="ph-hist"><span>${when(l.at)}</span><span>${l.kind === 'video' ? 'FaceTime 视频' : l.dir === 'in' ? '来电' : '呼出'}</span><span>${l.duration ? fmtDur(l.duration) : l.dir === 'in' ? (l.declined ? '已拒绝' : '未接') : '已取消'}</span></div>`).join('')}</div>` : ''}
       <div class="ph-box ph-box--btn"><button data-a="fav">${isFav ? '从个人收藏中移除' : '添加到个人收藏'}</button></div>`;
     page.querySelector('.ph-back').addEventListener('click', () => { st.detail = null; draw(); });
     page.querySelector('.ph-card').addEventListener('click', (e) => {
