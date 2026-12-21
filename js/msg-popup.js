@@ -1,8 +1,8 @@
 // 消息弹窗：AI 主动来信 / 等待回复期间切到别的界面时，弹出 iOS 玻璃质感横幅。
 // 完全自包含：监听消息事件 → 判断用户是否正在该聊天页 → 不在则弹横幅 → 点击跳回聊天。
 // 数据/事件全部复用现有：proactive-bubble / anxiety-message / ai-reply（chat.js 派发）。
-import * as store from './store.js?v=20261221214000';
-import { icon } from './ui.js?v=20261221214000';
+import * as store from './store.js?v=20261221222000';
+import { icon } from './ui.js?v=20261221222000';
 
 const SETTINGS_KEY = 'msgPopupEnabled';
 const DURATION = 4200;      // 横幅停留时长

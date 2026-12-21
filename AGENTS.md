@@ -51,3 +51,5 @@
 - 单聊回复默认走 js/apps/chat/reply-lean.js（剧本体上下文，一轮只打 1 次 API）。新增注入内容先想清楚 token，不要在 lean 路径里重复塞聊天记录。
 - 玻璃质感是全局的：#phone[data-glass-tex]（css/glass-tex.css）。新 UI 的卡片/开关沿用 --lg-* 变量即可自动跟随。
 - applyChatPage 会被实时总线高频调用：里面不许做「先清空再异步重建」的 DOM/背景操作。
+
+- 图标规则（用户 2026-12-21）：新 UI 用自己的细线内联 SVG，不用用户的图标包 icon()/ui-icons-58，除非用户点名要用。

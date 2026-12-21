@@ -1920,3 +1920,7 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .theme-dark .tk3-hero,.theme-dark .tk3-hero::before{background:#2a2a2d}
 .theme-dark .tk3-seg{background:#2c2c2e}.theme-dark .tk3-seg button.on{background:#fff;color:#0b0b0b}
 .theme-dark .tk3-pill{background:#2c2c2e}.theme-dark .tk3-bars i{background:#3a3a3c}.theme-dark .tk3-bars i.is-last,.theme-dark .tk3-track i,.theme-dark .tk3-dot{background:#fff}
+.tk3-money{display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.tk3-money small{display:block;font-size:8px;letter-spacing:.14em;color:rgba(255,255,255,.5);margin-bottom:4px}
+.tk3-money b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.tk3-req b small{display:block;font-size:9.5px;font-weight:400;color:#9a9a9a}
