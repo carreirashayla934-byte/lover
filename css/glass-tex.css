@@ -90,3 +90,20 @@
 #phone[data-glass-tex="auto"][data-glass-on] .iset-card .iset-row{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 #phone[data-glass-tex="auto"][data-glass-on] :is(.iset-row,.card,.list,.iset-card) :is(.switch__track,input.switch:not(:checked)){background:rgba(0,0,0,.14)!important}
 #phone[data-glass-tex="auto"][data-glass-on] .tex-pill:not(.on){border-color:rgba(0,0,0,.14)!important}
+
+/* ===== 自适应反色：黑色背景上，文字和图标变白（data-wp-tone 由 glass.js 按壁纸亮度设置） ===== */
+#phone[data-wp-tone="dark"] .desktop{--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
+#phone[data-wp-tone="dark"] .desktop .app-icon__name{color:#F2F3F5;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
+#phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){background:#1c1d21}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261222071500')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261222071500')}
+/* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
+#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{
+  --c-ink:#F2F3F5;--c-ink-soft:rgba(242,243,245,.72);--c-ink-mute:rgba(242,243,245,.5);--c-line:rgba(255,255,255,.16);--c-line-soft:rgba(255,255,255,.1);color:#F2F3F5}
+#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window::before{background:linear-gradient(160deg,rgba(30,30,34,.5),rgba(10,10,12,.58))}
+#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .g-surf{background-color:rgba(60,60,66,var(--ga))!important;background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60%)!important;border-color:rgba(255,255,255,.14)!important;color:#F2F3F5}
+#phone[data-wp-tone="dark"] .widget-card{color:#F2F3F5;--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
+#phone[data-wp-tone="dark"] .widget-card :is(div,span,p,h1,h2,h3,h4,b,strong,small,time){color:inherit}
+#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{--c-surface:#1f2024;--c-surface-2:#2a2b30}

@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261222070000';
+import { kvGet, kvSet } from './store.js?v=20261222071500';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -130,4 +130,39 @@ export function syncGlassSweep() {
     mo.observe(phone, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   }
   queue(phone);
+}
+
+// ===== 自适应反色（2026-12-22）=====
+// 看桌面壁纸亮度：暗壁纸 → #phone[data-wp-tone="dark"]，桌面上的图标、图标名、透明玻璃里的文字和图标都反成白色；亮壁纸保持黑。
+let toneSrc = '';
+export function syncWpTone() {
+  const phone = document.getElementById('phone');
+  const wp = document.getElementById('wallpaper');
+  if (!phone || !wp) return;
+  const set = t => { if (phone.dataset.wpTone !== t) phone.dataset.wpTone = t; };
+  const m0 = /url\((["']?)(.*?)\1\)/.exec(wp.style.backgroundImage || ''); const m = m0 && [m0[0], m0[2]];
+  if (!m) { toneSrc = ''; set(wp.classList.contains('wallpaper--dark') || phone.classList.contains('theme-dark') ? 'dark' : 'light'); return; }
+  if (m[1] === toneSrc) return;
+  toneSrc = m[1];
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 24, 24);
+      const d = g.getImageData(0, 0, 24, 24).data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      set(sum / (d.length / 4) < 128 ? 'dark' : 'light');
+    } catch (_) {}
+  };
+  img.src = toneSrc;
+}
+if (typeof window !== 'undefined') {
+  const boot = () => {
+    syncWpTone();
+    const wp = document.getElementById('wallpaper');
+    if (wp) new MutationObserver(syncWpTone).observe(wp, { attributes: true, attributeFilter: ['style', 'class'] });
+    const ph = document.getElementById('phone');
+    if (ph) new MutationObserver(syncWpTone).observe(ph, { attributes: true, attributeFilter: ['class'] });
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
 }

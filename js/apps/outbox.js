@@ -1,7 +1,7 @@
 // 发件箱 App —— 对方「主动推送 / 云端个人推送 / 预览拆分 / 发件箱」。
-import { el, icon } from '../ui.js?v=20261222070000';
-import * as store from '../store.js?v=20261222070000';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261222070000';
+import { el, icon } from '../ui.js?v=20261222071500';
+import * as store from '../store.js?v=20261222071500';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261222071500';
 
 export const id = 'outbox';
 export const name = '发件箱';
