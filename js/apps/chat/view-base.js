@@ -1,6 +1,6 @@
 // 聊天：贴底滚动、键盘适配、时间格式、头像（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261222024500';
-import * as store from '../../store.js?v=20261222024500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261222030000';
+import * as store from '../../store.js?v=20261222030000';
 
 export let bottomRaf = 0;
 export function scrollChatBottom(wrap, { force = false } = {}) {
@@ -110,7 +110,7 @@ export async function resolveMsgAvatar(me, personaId = '') {
   const own = me.avatar || '';
   if (!store.kvGet('msgAvatarUseMask', false)) return own;
   try {
-    const { resolveActiveMask } = await import('../../mask-engine.js?v=20261222024500');
+    const { resolveActiveMask } = await import('../../mask-engine.js?v=20261222030000');
     const p = personaId || (await store.getAll('personas')).find(x => x.active)?.id || '';
     const mask = await resolveActiveMask(p);
     const src = mask?.avatar || '';

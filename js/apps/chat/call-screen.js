@@ -3,10 +3,10 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222024500';
-import * as store from '../../store.js?v=20261222024500';
-import { completeChatOnce } from '../../api.js?v=20261222024500';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222024500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222030000';
+import * as store from '../../store.js?v=20261222030000';
+import { completeChatOnce } from '../../api.js?v=20261222030000';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222030000';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
