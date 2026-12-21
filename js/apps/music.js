@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261222030000';
-import * as store from '../store.js?v=20261222030000';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261222031500';
+import * as store from '../store.js?v=20261222031500';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -38,12 +38,12 @@ export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261222030000';
+const V = '20261222031500';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261222030000';
+import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261222031500';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -94,6 +94,8 @@ export async function render(root, ctx) {
   const exit = el('button', { class: 'lm-exit', 'aria-label': '返回桌面' });
   exit.innerHTML = icon('back');
   exit.addEventListener('click', () => ctx.goHome());
+  // 用户：点左上角标题字（Listen Now / Library / Search / 一起听）就退出到桌面；子页标题旁有返回键，不算
+  page.addEventListener('click', (e) => { const h = e.target.closest('.lm-h:not(.lm-h--sub) h1'); if (h) ctx.goHome(); });
   root.append(exit, page, nav, disc, fileInput);
 
   fileInput.addEventListener('change', async () => {

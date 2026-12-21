@@ -111,3 +111,9 @@
 
 .ph-av--hero.ph-av--init{font-size:46px;font-weight:500}
 .ph-av--xl.ph-av--init{font-size:32px}
+
+/* 只有黑白（用户 2026-12-22：电话别是彩色的）*/
+.ph-root .ph-i,.ph-root .ph-az button,.ph-root .ph-kp-who,.ph-root .ph-box b,.ph-root .ph-box--btn button,.ph-root .ph-nav button.on{color:#fff}
+.ph-root .ph-row-main b.is-miss{color:#fff;font-weight:700}
+.ph-root .ph-dial{background:linear-gradient(180deg,#fff,#e4e4e7);color:#0b0b0b;box-shadow:inset 0 1px 0 #fff,0 10px 24px -8px rgba(0,0,0,.5)}
+.ph-root .ph-nav button.on svg{color:#fff}

@@ -316,7 +316,7 @@ export async function usageByStore(storeNames = null) {
 
 // 整合导出：所有数据 + kv 写进 data.json，媒体原样放进 media/（不转 base64），打成 zip
 export async function exportZip({ includeMedia = true } = {}) {
-  const { makeZip } = await import('./system/zip.js?v=20261222030000');
+  const { makeZip } = await import('./system/zip.js?v=20261222031500');
   const entries = await Promise.all(DATA_STORES.map(async s => [s, await getAll(s)]));
   const data = Object.fromEntries(entries);
   data.kv = await kvAll();
@@ -335,7 +335,7 @@ export async function exportZip({ includeMedia = true } = {}) {
 export async function readBackupFile(file) {
   const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   if (head[0] === 0x50 && head[1] === 0x4b) {
-    const { readZip } = await import('./system/zip.js?v=20261222030000');
+    const { readZip } = await import('./system/zip.js?v=20261222031500');
     const z = await readZip(file);
     const j = z.get('data.json'); if (!j) throw new Error('zip 里没有 data.json');
     const payload = JSON.parse(new TextDecoder().decode(j));

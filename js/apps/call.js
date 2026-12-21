@@ -3,8 +3,8 @@
 // 联系人 = 讯息里的角色（多 AI）；拨号输入 TA 的电话码也能打给 TA。
 // 真正的通话界面复用 chat/call-screen.js（仿 iPhone 通话，AI 实时回话 + 朗读），挂断写 kv callLogs + 聊天里的通话记录。
 // 图标全部自绘细线 SVG（用户规则）。
-import { el, toast, escapeHtml } from '../ui.js?v=20261222030000';
-import * as store from '../store.js?v=20261222030000';
+import { el, toast, escapeHtml } from '../ui.js?v=20261222031500';
+import * as store from '../store.js?v=20261222031500';
 
 export const id = 'call';
 export const name = '通话';
@@ -54,7 +54,7 @@ function letterOf(name) {
   for (let i = 0; i < PY_B.length; i++) { if (c.localeCompare(PY_B[i], 'zh-Hans-CN') >= 0) L = PY_L[i]; else break; }
   return L;
 }
-const AV_TONES = ['linear-gradient(180deg,#3d6be0,#1f3a96)', 'linear-gradient(180deg,#6a6585,#3e3a55)', 'linear-gradient(180deg,#f2a3bf,#d46b92)', 'linear-gradient(180deg,#b8bac2,#8b8e98)', 'linear-gradient(180deg,#5b5776,#34314a)'];
+const AV_TONES = ['linear-gradient(180deg,#8e8e93,#5a5a5e)', 'linear-gradient(180deg,#6e6e73,#3a3a3c)', 'linear-gradient(180deg,#b0b0b5,#76767b)', 'linear-gradient(180deg,#5a5a5e,#2c2c2e)', 'linear-gradient(180deg,#9c9ca1,#636366)'];
 function initAv(p) {
   if (p.avatar) return `<div class="ph-av"><img src="${escapeHtml(p.avatar)}" alt=""></div>`;
   let h = 0; for (const ch of String(p.name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
@@ -81,7 +81,7 @@ export async function render(root, ctx) {
 
   // ---- 数据：角色 + TA 的单聊 ----
   async function roster() {
-    const { listRoster } = await import('../system/app-engine.js?v=20261222030000');
+    const { listRoster } = await import('../system/app-engine.js?v=20261222031500');
     const ps = await listRoster();
     const chats = ((await store.getAll('chats')) || []).filter(c => !c.mock && c.personaId && c.type !== 'group' && !c.isGroup);
     return ps.map(p => {
@@ -94,7 +94,7 @@ export async function render(root, ctx) {
 
   async function call(p, kind = 'voice') {
     if (!p) return;
-    const { startCall } = await import('./chat/call-screen.js?v=20261222030000');
+    const { startCall } = await import('./chat/call-screen.js?v=20261222031500');
     let msgs = [];
     if (p.chat) try { msgs = ((await store.getAll('messages')) || []).filter(m => m.chatId === p.chat.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); } catch (_) {}
     const chat = p.chat || { id: '', title: p.name, avatar: p.avatar, personaId: p.id };

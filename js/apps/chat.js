@@ -1,28 +1,28 @@
 // 消息 App：完整 Pocket · Chats & Echo 设计稿（果冻导航切 Chats/Echo 两视图）+ 聊天详情页。
 // 无四 tab 栏；数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
 // 数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
-import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261222030000';
-import * as store from '../store.js?v=20261222030000';
-import { completeChatOnce, completeChat, streamChat, getConfig, chatReady } from '../api.js?v=20261222030000';
+import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261222031500';
+import * as store from '../store.js?v=20261222031500';
+import { completeChatOnce, completeChat, streamChat, getConfig, chatReady } from '../api.js?v=20261222031500';
 // AI 回复按 Mio 逻辑：AI 在 JSON.messages 里自己决定分几条 → 一次性取全文 → 逐条入库/播放。
 // 所有气泡文本统一走 splitBubbleLines 规范化：一条气泡永远只有一行。
-import { buildLeanMessages, leanRule, leanMemory, userDisplayName } from './chat/reply-lean.js?v=20261222030000';
-import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261222030000';
+import { buildLeanMessages, leanRule, leanMemory, userDisplayName } from './chat/reply-lean.js?v=20261222031500';
+import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261222031500';
 
 // 全局唯一的规范化入口：任何来源的气泡文本都先拆成单行数组。
 // 幂等，可在每个渲染/入库边界重复调用，保证「时时刻刻」都是一条气泡一行。
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261222030000';
-import * as proactive from '../proactive.js?v=20261222030000';
-import * as characterState from '../character-state.js?v=20261222030000';
-import { buildRoundRule, buildLeanStateRule, applyTimeRules } from '../state-round.js?v=20261222030000';
-import { glyphForIcon } from '../app-icons.js?v=20261222030000';
-import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261222030000';
-import * as chatPrefs from '../chat-prefs.js?v=20261222030000';
-import * as anxiety from '../anxiety.js?v=20261222030000';
-import * as msgPopup from '../msg-popup.js?v=20261222030000';
-import * as panels from '../feature-panels.js?v=20261222030000';
-import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261222030000';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261222031500';
+import * as proactive from '../proactive.js?v=20261222031500';
+import * as characterState from '../character-state.js?v=20261222031500';
+import { buildRoundRule, buildLeanStateRule, applyTimeRules } from '../state-round.js?v=20261222031500';
+import { glyphForIcon } from '../app-icons.js?v=20261222031500';
+import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261222031500';
+import * as chatPrefs from '../chat-prefs.js?v=20261222031500';
+import * as anxiety from '../anxiety.js?v=20261222031500';
+import * as msgPopup from '../msg-popup.js?v=20261222031500';
+import * as panels from '../feature-panels.js?v=20261222031500';
+import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261222031500';
 // 表情包预设（与表情包面板同一份）
 const STICKER_PRESETS = [{ e: '🥹', d: '委屈' }, { e: '😌', d: '安心' }, { e: '🥰', d: '喜欢' }, { e: '😴', d: '困' },
   { e: '😎', d: '酷' }, { e: '🥺', d: '求你' }, { e: '😭', d: '哭' }, { e: '🤔', d: '思考' }];
@@ -104,12 +104,13 @@ window.addEventListener('proactive-bubble', (e) => {
 // 之前 segScroll / scrollBottom / attachKeyboard 三处各自 rAF 滚动，且分段播放用
 // behavior:'smooth' 连续触发会互相打断重启 —— 真机上表现为三点/气泡一顿一顿地卡。
 // 现在所有滚动都走这里：同一帧只滚一次，瞬时到位，气泡自身的淡入动画负责柔和感。
-import { scrollChatBottom, attachKeyboard, fmtTime, fmtDay, fmtMoment, fmtDivider, avatarHtml, resolveMsgAvatar } from './chat/view-base.js?v=20261222030000';
-import { CHAT_SETTINGS_HTML, wireChatSettings, wireProactiveSettings, wireStateSettings, wireFavorites, wireChatDesignSettings, pickChatBgFile } from './chat/settings-panel.js?v=20261222030000';
-import { createProfilePage } from './chat/profile-page.js?v=20261222030000';
-import { createGroupUI } from './chat/group/index.js?v=20261222030000';
-import { createSoloSettings } from './chat/solo-settings.js?v=20261222030000';
-import { SEG_TIMING, segRand, segSleep, attachTranslationUI, chatOrder, chatCreated, sortChats, ensureChatOrder, otherSegmentRow, typingRow, segScroll, animateIn, playSegments, purgeTestChats, purgeSeedCompanion } from './chat/segments.js?v=20261222030000';
+import { scrollChatBottom, attachKeyboard, fmtTime, fmtDay, fmtMoment, fmtDivider, avatarHtml, resolveMsgAvatar } from './chat/view-base.js?v=20261222031500';
+import { CHAT_SETTINGS_HTML, wireChatSettings, wireProactiveSettings, wireStateSettings, wireFavorites, wireChatDesignSettings, pickChatBgFile } from './chat/settings-panel.js?v=20261222031500';
+import { createProfilePage } from './chat/profile-page.js?v=20261222031500';
+import { createGroupUI } from './chat/group/index.js?v=20261222031500';
+import { createSoloSettings } from './chat/solo-settings.js?v=20261222031500';
+import * as Cards from './chat/cards.js?v=20261222031500';
+import { SEG_TIMING, segRand, segSleep, attachTranslationUI, chatOrder, chatCreated, sortChats, ensureChatOrder, otherSegmentRow, typingRow, segScroll, animateIn, playSegments, purgeTestChats, purgeSeedCompanion } from './chat/segments.js?v=20261222031500';
 
 export function render(root, ctx) {
   const win = root.parentElement;
@@ -498,11 +499,11 @@ export function render(root, ctx) {
     const mediaSVG = (kind) => kind === 'wave'
       ? `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f0f0f3"/><g stroke="#cfcfd5" stroke-width="1.4" fill="none"><path d="M24 96c30-44 60-44 90 0s60 44 90 0 60-44 90 0 60 44 66 0"/><path d="M24 116c30-30 60-30 90 0s60 30 90 0 60-30 90 0 60 30 66 0"/></g><circle cx="180" cy="96" r="26" fill="#1f1f23"/><circle cx="180" cy="96" r="8" fill="#f0f0f3"/></svg>`
       : `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f1f1f4"/><circle cx="272" cy="54" r="34" fill="#e2e2e6"/><circle cx="286" cy="46" r="28" fill="#f1f1f4"/><path d="M0 142c70-16 128-18 196-4 54 10 102 8 164-8v50H0z" fill="#e6e6ea"/><path d="M0 154c82-10 154-8 232 2 46 6 86 4 128-4v28H0z" fill="#dcdce1"/><line x1="48" y1="32" x2="48" y2="86" stroke="#c8c8ce" stroke-width="1.5"/><circle cx="48" cy="90" r="2.5" fill="#232326"/></svg>`;
-    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261222030000');
+    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261222031500');
     // 好友申请：被删的角色发来的验证消息，通过就把 TA 的对话加回来
     async function renderFR() {
       const box = $('pc-fr'); if (!box) return;
-      const F = await import('../system/friend-request.js?v=20261222030000');
+      const F = await import('../system/friend-request.js?v=20261222031500');
       const pend = (await F.listRequests()).filter(r => r.status === 'pending');
       const pm = Object.fromEntries(((await store.getAll('personas')) || []).map(x => [x.id, x]));
       box.innerHTML = pend.map(r => { const per = pm[r.characterId] || {}; return `<div class="pc-fr__card">
@@ -744,7 +745,7 @@ export function render(root, ctx) {
         }
         const frb = e.target.closest('[data-fr]');
         if (frb) {
-          const F = await import('../system/friend-request.js?v=20261222030000');
+          const F = await import('../system/friend-request.js?v=20261222031500');
           if (frb.dataset.fr === 'ok') { await F.handleAcceptFriendRequest(frb.dataset.pid); chats = sortChats(await store.getAll('chats')); pcToast('已通过'); }
           else { await F.rejectFriendRequest(frb.dataset.id); pcToast('已拒绝'); }
           renderChats(); return;
@@ -802,7 +803,7 @@ export function render(root, ctx) {
             const ok = await ctx.confirm('删除对话？', `「${c.title}」的消息会一并删除。`, { okText: '删除', danger: true });
             if (ok) { for (const m of allMsgs.filter(m => m.chatId === c.id)) await store.del('messages', m.id); await store.del('chats', c.id); chats = chats.filter(x => x.id !== c.id); renderChats(); pcToast('已删除 ' + c.title);
               // 被删的那个人过一会儿会发来好友申请（按 TA 的人设写验证消息）
-              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261222030000').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
+              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261222031500').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
           }
           return;
         }
@@ -1294,7 +1295,7 @@ export function render(root, ctx) {
         // 世界书分段注入：扫描最新消息 + 最近 6 条聊天记录，按角色过滤绑定
         let world = null;
         try {
-          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261222030000');
+          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261222031500');
           const recentTexts = history.slice(-7, -1).map(m => String(m.content || ''));
           const seg = await buildWorldSegments({ text: userTypedText, recentTexts, personaId: pidOfActive });
           if (seg.before || seg.after) world = seg;
@@ -1311,7 +1312,7 @@ export function render(root, ctx) {
           const leanChar = (ps.find(p => p.id === pidOfActive) || {}).name || chat.title || chat.name || 'TA';
           let leanUser = await userDisplayName();
           let maskCtx = '';
-          try { const { buildMaskContext } = await import('../mask-engine.js?v=20261222030000'); maskCtx = await buildMaskContext(pidOfActive); } catch (_) {}
+          try { const { buildMaskContext } = await import('../mask-engine.js?v=20261222031500'); maskCtx = await buildMaskContext(pidOfActive); } catch (_) {}
           const parts = [world.after, leanRule(leanChar, leanUser, maxSegLimit)];
           if (maskCtx) parts.push('【对方是谁】' + maskCtx);
           const mem = await leanMemory(pidOfActive, userTypedText);
@@ -1466,7 +1467,7 @@ export function render(root, ctx) {
         // 贯通：本周日程 + TA 最近的日记 + 最近的朋友圈，让聊天里的 TA 记得这些事
         try {
           const linked = [];
-          const C = await import('../system/calendar-system.js?v=20261222030000');
+          const C = await import('../system/calendar-system.js?v=20261222031500');
           const sched = await C.formatCalendarScheduleForPrompt(undefined, pidOfActive);
           if (sched) linked.push(sched);
           const diaries = ((await store.getAll('diaryEntries')) || []).filter(d => d.characterId === pidOfActive)
@@ -1480,7 +1481,7 @@ export function render(root, ctx) {
         // 用户面具注入（user 侧，告诉 AI「我是谁」）——按顺序：system 已就位，面具插在聊天记录前
         let maskCtx = '';
         try {
-          const { buildMaskContext } = await import('../mask-engine.js?v=20261222030000');
+          const { buildMaskContext } = await import('../mask-engine.js?v=20261222031500');
           maskCtx = await buildMaskContext(pidOfActive);
         } catch (_) {}
         if (maskCtx) history.unshift({ role: 'user', content: maskCtx });
@@ -1491,7 +1492,7 @@ export function render(root, ctx) {
           if (CE) {
             const prepared = CE.prepareMessagesForApi(history, { visionLimit: 6 });
             const built = CE.buildChatPromptMessages({ system: world || '', history: prepared, opts: { visionLimit: 6 } });
-            const bi = await import('../chat-prefs.js?v=20261222030000');
+            const bi = await import('../chat-prefs.js?v=20261222031500');
             if (bi?.getChatPrefs?.()?.bilingual) history.unshift({ role: 'system', content: CE.buildChatBilingualInstruction() });
             window.pbSystem.lastRound = { ...(window.pbSystem.lastRound || {}),
               chatEngine: { prepared: prepared.length, built: built.length, engine: 'chat-engine' } };
@@ -1503,6 +1504,7 @@ export function render(root, ctx) {
         // 表情包：TA 可以用你的表情包（名字来自你的表情包库），单独一条写成［表情包：名字］
         const stickerLib = [...(store.kvGet('fhStickers', []) || []), ...STICKER_PRESETS].filter(x => x && x.e);
         if (stickerLib.length) world.after = (world.after || '') + '\n\n【表情包】想发表情包时，单独一条写成「［表情包：名字］」。能用的名字：' + [...new Set(stickerLib.map(x => x.d || x.e))].slice(0, 40).join('、') + '。别编不存在的。';
+        world.after = (world.after || '') + '\n\n' + Cards.CARD_RULE;
         // 传入最近图片数：把你最近发的 N 张图原图附在这一轮请求的最后一条里（模型要支持识图）
         const imgN = Math.max(0, Math.min(12, Number(curPrefs.imageCount) || 0));
         if (imgN > 0 && reqMsgs && reqMsgs.length) {
@@ -1570,7 +1572,7 @@ export function render(root, ctx) {
         maybeAutoSummarize(pidOfActive, userTypedText, cleaned);
         // 正则后处理：AI 回复后本地清洗（去标签/去思考链等，走用户设置页规则）
         try {
-          const { applyRegexes } = await import('../mask-engine.js?v=20261222030000');
+          const { applyRegexes } = await import('../mask-engine.js?v=20261222031500');
           cleaned = await applyRegexes(cleaned);
         } catch (_) {}
         // 正则分派：[2]AI输出 环节单独再跑一遍，剧情模式下 [状态栏]/[内心] 原样保留
@@ -1612,7 +1614,9 @@ export function render(root, ctx) {
           if (hit) return [hit.e];
           return curPrefs.dropInvalidSticker ? [] : [seg];
         });
-        if (!segments.length) segments = ['…'];
+        // 卡片标签（音乐/位置/亲属卡/收下退还）→ 抽出来，文字播完再落成卡片
+        const cardX = Cards.extractCardTags(segments); segments = cardX.segments;
+        if (!segments.length && !cardX.acts.length) segments = ['…'];
         // 一条最多 N 条：硬上限。超出部分并入最后一条（不丢任何内容），并同步 thought 归属。
         if (maxSegLimit > 0 && segments.length > maxSegLimit) {
           const tail = segments.slice(maxSegLimit - 1).join(' ');
@@ -1654,6 +1658,20 @@ export function render(root, ctx) {
           },
         });
         runRoleTranslations(segRecs, segNodes);
+        for (const act of cardX.acts) {
+          try {
+            if (act.resolve) {
+              const hit = await Cards.resolveLatest(msgs, act.resolve, act.status);
+              if (hit) { const old = wrap.querySelector(`[data-msg-id="${hit.id}"]`); const nn = bubble(hit, msgs.indexOf(hit), msgs, chat, me); const row = nn && (nn.matches('.msg-row-self, .msg-row-other') ? nn : nn.querySelector('.msg-row-self, .msg-row-other')); if (old && row) old.replaceWith(row); }
+              continue;
+            }
+            const rec = { id: store.uid(), chatId, role: 'assistant', type: act.type, content: Cards.cardLine({ type: act.type, extra: act.extra }), extra: act.extra, createdAt: Date.now() };
+            await store.put('messages', rec); msgs.push(rec);
+            const nn = bubble(rec, msgs.length - 1, msgs, chat, me); if (nn) wrap.append(nn);
+            await store.put('chats', { ...chat, preview: rec.content.slice(0, 40), updatedAt: Date.now() });
+            emitMsgChange(chatId); scrollChatBottom(wrap, { force: true });
+          } catch (_) {}
+        }
         window.fhBeep?.('receive');
         // 纯焦虑驱动：状态链里真有焦虑字段时才按阈值判定，否则沿用原有观察逻辑
         const inner = window.__pbInner;
@@ -1687,7 +1705,7 @@ export function render(root, ctx) {
 
   function bubble(m, index, all, chat, me) {
     if (m.type === 'narration') return null;   // 聊天界面不再出现旁白行
-    const special = m.type === 'image' || m.type === 'transfer' || m.type === 'call';
+    const special = m.type === 'image' || m.type === 'transfer' || m.type === 'call' || Cards.CARD_TYPES.includes(m.type);
     const mine = m.role === 'user';
     const prev = all[index - 1];
     const gap = !prev || (m.createdAt - prev.createdAt > 5 * 60 * 1000);
@@ -1712,7 +1730,9 @@ export function render(root, ctx) {
       // 参考图 Pay Cash 黑卡（用户 IMG_2407–2409）；外形跟我们的气泡走，不带小尾巴。退还 = 金额划线
       const back = !!m.extra?.returned;
       inner = `<div class="cc-pay${back ? ' is-back' : ''}"><div class="cc-pay__brand"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg>Pay Cash</div>
-        <div class="cc-pay__amt">¥${amount}</div>${m.extra?.note ? `<div class="cc-pay__note">备注：${escapeHtml(m.extra.note)}</div>` : ''}${back ? '<div class="cc-pay__st">已退还</div>' : ''}</div>`;
+        <div class="cc-pay__amt">¥${amount}</div>${m.extra?.note ? `<div class="cc-pay__note">备注：${escapeHtml(m.extra.note)}</div>` : ''}${back ? '<div class="cc-pay__st">已退还</div>' : m.extra?.status === 'received' ? '<div class="cc-pay__st">已收款</div>' : ''}</div>`;
+    } else if (Cards.CARD_TYPES.includes(m.type)) {
+      inner = Cards.cardHtml(m, mine, chat, me);
     } else if (m.type === 'call') {
       // 通话记录卡（参考图 Music/Maps 卡的浅灰卡形式）：点一下回拨
       const x = m.extra || {};
@@ -1744,9 +1764,10 @@ export function render(root, ctx) {
         }).catch(() => {});
       }
     }
+    if (Cards.CARD_TYPES.includes(m.type)) Cards.bindCard(node, m, { host: chatPage, chat, rerender: (mm) => { const nn = bubble(mm, all.indexOf(mm), all, chat, me); const row = nn && (nn.matches('.msg-row-self, .msg-row-other') ? nn : nn.querySelector('.msg-row-self, .msg-row-other')); if (row) node.replaceWith(row); } });
     if (m.type === 'call') node.querySelector('[data-callback]')?.addEventListener('click', async (e) => {
       const kind = e.currentTarget.dataset.callback;
-      const { startCall } = await import('./chat/call-screen.js?v=20261222030000');
+      const { startCall } = await import('./chat/call-screen.js?v=20261222031500');
       startCall({ chat, kind, host: chatPage, msgs: all, onLogged: (rec) => { try { const w = chatPage.querySelector('#chatWrap'); if (w) { w.append(bubble(rec, all.length, all, chat, me)); scrollChatBottom(w, { force: true }); } all.push(rec); emitMsgChange(chat.id); } catch (_) {} } });
     });
     try { window.pbMsgEffects?.decorateBubble?.(node, m.id); } catch (_) {}
@@ -1878,6 +1899,9 @@ export function render(root, ctx) {
         <button class="menu-item" data-act="image">${icon('camera')}<span>发送图片</span></button>
         <button class="menu-item" data-act="transfer">${icon('send')}<span>转账</span></button>
         <button class="menu-item" data-act="sticker">${icon('smile')}<span>表情包</span></button>
+        <button class="menu-item" data-act="cmusic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/></svg><span>分享音乐</span></button>
+        <button class="menu-item" data-act="cloc"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.4-6.5-11.5a6.5 6.5 0 0 1 13 0C18.5 14.6 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg><span>发送位置</span></button>
+        <button class="menu-item" data-act="cfam"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="10" r="3"/><circle cx="15.5" cy="10" r="3"/><path d="M3.5 19c.9-2.6 3-4 5.5-4s4.6 1.4 5.5 4M13 15.3c.8-.2 1.6-.3 2.5-.3 2.5 0 4.6 1.4 5.5 4"/></svg><span>亲属卡</span></button>
         <button class="menu-item" data-act="callvoice"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/></svg><span>语音通话</span></button>
         <button class="menu-item" data-act="callvideo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></svg><span>视频通话</span></button>
         <button class="menu-item" data-act="bg">${icon('camera')}<span>更换聊天背景</span></button>
@@ -1896,7 +1920,7 @@ export function render(root, ctx) {
     // 和 TA 打电话（仿 iPhone 电话界面）
     const doCall = async (kind) => {
       close(); if (!threadCtx) return;
-      const { startCall } = await import('./chat/call-screen.js?v=20261222030000');
+      const { startCall } = await import('./chat/call-screen.js?v=20261222031500');
       startCall({ chat: threadCtx.chat, kind, host: chatPage, msgs: threadCtx.msgs, onLogged: async (rec) => {
         try {
           const { msgs: ms, chat: ch } = threadCtx;
@@ -1909,6 +1933,23 @@ export function render(root, ctx) {
       } });
     };
     sheet.querySelector('[data-act="callvoice"]').addEventListener('click', () => doCall('voice'));
+    // 卡片：音乐 / 位置 / 亲属卡（cards.js）
+    const sendCard = (type) => { close(); Cards.sendSheet(type, chatPage, async (extra) => {
+      if (!threadCtx) return;
+      const { chatId: cid, chat: ch, msgs: ms } = threadCtx;
+      const rec = { id: store.uid(), chatId: cid, role: 'user', type, content: Cards.cardLine({ type, extra }), extra, createdAt: Date.now() };
+      await store.put('messages', rec);
+      const wrap = chatPage.querySelector('#chatWrap');
+      const me = (await store.kvAll()).namecard || {};
+      me.avatar = await resolveMsgAvatar(me, ch.personaId);
+      if (wrap) { const nn = bubble(rec, ms.length, ms, ch, me); if (nn) wrap.append(nn); scrollChatBottom(wrap, { force: true }); }
+      ms.push(rec); emitMsgChange(cid);
+      await store.put('chats', { ...ch, preview: rec.content.slice(0, 40), updatedAt: Date.now() });
+      window.fhBeep?.('send');
+    }); };
+    sheet.querySelector('[data-act="cmusic"]').addEventListener('click', () => sendCard('music'));
+    sheet.querySelector('[data-act="cloc"]').addEventListener('click', () => sendCard('location'));
+    sheet.querySelector('[data-act="cfam"]').addEventListener('click', () => sendCard('familycard'));
     sheet.querySelector('[data-act="callvideo"]').addEventListener('click', () => doCall('video'));
     const rst = sheet.querySelector('[data-act="bgreset"]');
     if (rst) rst.addEventListener('click', async () => {
@@ -1978,7 +2019,7 @@ export function render(root, ctx) {
     // 钱包贯通：转账从零钱扣，流水进 walletTransactions
     let W = null;
     const showBal = () => { if (W) sheet.querySelector('#xf-bal').textContent = W.formatWalletAmount(W.getWalletBalance(W.loadWalletState()), 'CNY'); };
-    import('../system/wallet.js?v=20261222030000').then(m => { W = m; showBal(); }).catch(() => {});
+    import('../system/wallet.js?v=20261222031500').then(m => { W = m; showBal(); }).catch(() => {});
     sheet.querySelector('[data-act="topup"]').addEventListener('click', async () => {
       const v = parseFloat(prompt('充值金额（¥）', '200') || '');
       if (!W || !isFinite(v) || v <= 0) return;
@@ -2092,7 +2133,7 @@ export function render(root, ctx) {
     const shell = p.closest('.app-shell');
     if (shell) shell.classList.add('is-masking');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261222030000');
+      const { render: renderMasks } = await import('./masks.js?v=20261222031500');
       await renderMasks(p, ctx, () => renderProfile());
     } catch (e) {
       if (shell) shell.classList.remove('is-masking');
@@ -2108,7 +2149,7 @@ export function render(root, ctx) {
   let autoSummarizing = false;
   async function maybeAutoSummarize(pid, userText, aiText) {
     try {
-      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261222030000');
+      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261222031500');
       const cfg = await getMemConfig();
       if (!cfg.memAuto) return;
       // 每个角色各数各的轮数（以前全局一个计数，几个角色轮着聊会互相串）
@@ -2173,7 +2214,7 @@ export function render(root, ctx) {
     const maskRow = shell.querySelector('.profile-row[data-act="mask"]');
     if (maskRow) {
       try {
-        const { resolveActiveMask } = await import('../mask-engine.js?v=20261222030000');
+        const { resolveActiveMask } = await import('../mask-engine.js?v=20261222031500');
         const activeP = (await store.getAll('personas')).find(x => x.active);
         const mask = await resolveActiveMask(activeP?.id || '');
         const n = maskRow.querySelector('.val');

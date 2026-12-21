@@ -3,10 +3,10 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222030000';
-import * as store from '../../store.js?v=20261222030000';
-import { completeChatOnce } from '../../api.js?v=20261222030000';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222030000';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222031500';
+import * as store from '../../store.js?v=20261222031500';
+import { completeChatOnce } from '../../api.js?v=20261222031500';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222031500';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -35,10 +35,10 @@ const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 
  * @param {{chat:object, kind:'voice'|'video', host:HTMLElement, msgs:Array, onLogged?:Function}} o
  */
 // ---- 头像取色 → 通话背景渐变（用户：跟随头像的渐变色）----
-const TONES = [['#3d6be0', '#1f3a96'], ['#6a6585', '#2e2b40'], ['#e690b0', '#9a3f66'], ['#9a9ca6', '#4d4f58'], ['#5b5776', '#262338']];
+const TONES = [['#6e6e73', '#2c2c2e'], ['#8e8e93', '#3a3a3c'], ['#58585c', '#1c1c1e'], ['#a1a1a6', '#48484a'], ['#636366', '#242426']]; // 只有黑白灰（用户：电话别是彩色的）
 const hex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const shade = ([r, g, b], k) => [r * k, g * k, b * k];
-const lift = ([r, g, b]) => { const m = Math.max(r, g, b) || 1; const k = m < 90 ? 90 / m : 1; return [r * k, g * k, b * k]; };
+const lift = ([r, g, b]) => { const y = Math.max(70, Math.min(190, 0.299 * r + 0.587 * g + 0.114 * b)); return [y, y, y]; }; // 只取头像明暗 → 灰阶
 export async function avatarGradient(avatar, name = '') {
   let top = null, bot = null;
   if (avatar) {
