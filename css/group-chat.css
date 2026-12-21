@@ -290,3 +290,25 @@ label.gc-check b { font-size: 14px; } label.gc-check small { font-size: 12px; co
 
 /* 深色主题 */
 .theme-dark .win-msg .gc-page, .theme-dark .gc-sheet, .theme-dark .gc-row, .theme-dark .gc-card:not(.gc-tf), .theme-dark .gc-mode button:not(.on), .theme-dark .gc-chip:not(.on), .theme-dark .gc-btn:not(.gc-btn--primary):not(.gc-btn--red) { background: #17181b; color: #eee; }
+
+/* ===== 语音红包 · 苹果风（白卡片 + 红色麦克风圆 + 声波） ===== */
+.gc-vrp { display: flex; align-items: center; gap: 12px; width: 236px; padding: 12px 14px; border: 0; border-radius: 22px; background: #fff; color: #111; text-align: left; cursor: pointer; box-sizing: border-box; font-family: -apple-system, "SF Pro Text", "PingFang SC", sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.08); }
+.gc-vrp__mic { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; color: #fff; background: linear-gradient(180deg, #ff5a52, #e3302a); box-shadow: 0 4px 12px rgba(227,48,42,.35); }
+.gc-vrp__mic svg { width: 20px; height: 20px; }
+.gc-vrp__mic.big { width: 64px; height: 64px; } .gc-vrp__mic.big svg { width: 30px; height: 30px; }
+.gc-vrp__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gc-vrp__body small { font-size: 11px; color: #8e8e93; letter-spacing: .2px; }
+.gc-vrp__body b { font-size: 15px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-vrp__wave { display: flex; align-items: center; gap: 2px; height: 14px; }
+.gc-vrp__wave i { width: 2px; border-radius: 2px; background: #e3302a; opacity: .75; height: 30%; }
+.gc-vrp__wave i:nth-child(3n) { height: 80%; } .gc-vrp__wave i:nth-child(4n+1) { height: 55%; } .gc-vrp__wave i:nth-child(5n+2) { height: 100%; }
+.gc-vrp em { align-self: flex-end; font-style: normal; font-size: 10.5px; color: #8e8e93; white-space: nowrap; }
+.gc-vrp.done { opacity: .55; } .gc-vrp.done .gc-vrp__mic { background: #c7c7cc; box-shadow: none; } .gc-vrp.done .gc-vrp__wave i { background: #c7c7cc; }
+.gc-vrpd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px; text-align: center; font-family: -apple-system, "SF Pro Text", "PingFang SC", sans-serif; }
+.gc-vrpd small { font-size: 12px; color: #8e8e93; margin-top: 6px; }
+.gc-vrpd b { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+.gc-vrpd__rec { margin-top: 10px; min-width: 190px; height: 46px; border: 0; border-radius: 999px; background: #111; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.gc-vrpd__rec.on { background: linear-gradient(180deg, #ff5a52, #e3302a); animation: gcVrpPulse 1.2s ease-in-out infinite; }
+@keyframes gcVrpPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(227,48,42,.35); } 50% { box-shadow: 0 0 0 10px rgba(227,48,42,0); } }
+.theme-dark .gc-vrp { background: #1c1c1e; color: #f2f2f7; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.theme-dark .gc-vrpd__rec:not(.on) { background: #f2f2f7; color: #111; }

@@ -1,11 +1,11 @@
 // 群聊引擎：拼上下文 → 一次请求 → 解析 JSON 动作 → 落库。
 // 只有在线（跟随作息）的成员会被安排发言；没配 API 就什么都不写（不放占位内容）。
-import * as store from '../../../store.js?v=20261221125000';
-import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261221125000';
+import * as store from '../../../store.js?v=20261221132500';
+import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261221132500';
 import {
   ME, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, presenceOf, groupMessages, addMsg, putMsg,
   splitLucky, rpState, RP_TTL, stickersFor, saveGroup, loadGroup, money, walletCredit,
-} from './gdata.js?v=20261221125000';
+} from './gdata.js?v=20261221132500';
 
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const fmtClock = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -22,7 +22,7 @@ function lineOf(m) {
     case 'transfer': return `${who}：[转账 #${m.id.slice(0, 6)} ${money(x.amount)} 给 ${x.toName || '?'}${x.note ? '，备注：' + x.note : ''}｜状态：${x.status === 'accepted' ? '已收' : x.status === 'returned' ? '已退回' : '待收'}]`;
     case 'redpacket': {
       const st = rpState(m);
-      const kind = x.kind === 'exclusive' ? `专属红包（只有${x.toName}能领）` : x.kind === 'password' ? `口令红包（口令：${x.password}，要先在群里发口令再领）` : '拼手气红包';
+      const kind = x.kind === 'exclusive' ? `专属红包（只有${x.toName}能领）` : x.kind === 'password' ? `口令红包（口令：${x.password}，要先在群里发口令再领）` : x.kind === 'voice' ? `语音红包（要先发一条语音说出「${x.password}」再领）` : '拼手气红包';
       const gr = (x.grabs || []).map(g => `${g.name}${money(g.amount)}`).join('、');
       return `${who}：[${kind} #${m.id.slice(0, 6)} 共${money(x.total)}/${x.count}个，留言「${x.greeting || '恭喜发财'}」｜已领：${gr || '无'}｜${st === 'open' ? '还能领' : st === 'empty' ? '已领完' : '已过期'}]`;
     }
@@ -47,7 +47,7 @@ async function worldbookText(ids = []) {
 
 async function memoryOf(pid) {
   try {
-    const M = await import('../../../system/memory-system.js?v=20261221125000');
+    const M = await import('../../../system/memory-system.js?v=20261221132500');
     return clip(await M.formatInjection(pid), 600);
   } catch (_) { return ''; }
 }
@@ -128,8 +128,8 @@ export async function buildContext(g, { mode = 'reply', hint = '' } = {}) {
 {"from":"名字","type":"image","desc":"照片内容的描述"}
 {"from":"名字","type":"location","place":"地点"}
 {"from":"名字","type":"transfer","to":"收款人名字${g.includeMe ? '或 我' : ''}","amount":5.2,"note":"备注"}
-{"from":"名字","type":"redpacket","kind":"lucky|exclusive|password","total":20,"count":3,"to":"专属红包的收款人","password":"口令红包的口令","greeting":"留言"}
-{"from":"名字","type":"grab","id":"红包编号"}        领红包（口令红包要先发一条 text 说出口令）
+{"from":"名字","type":"redpacket","kind":"lucky|exclusive|password|voice","total":20,"count":3,"to":"专属红包的收款人","password":"口令红包的口令 / 语音红包要大家说的那句话","greeting":"留言"}
+{"from":"名字","type":"grab","id":"红包编号"}        领红包（口令红包要先发一条 text 说出口令；语音红包要先发一条 voice 说出那句话，可以按人设说得别扭、拖长音）
 {"from":"名字","type":"accept","id":"转账编号"}      收下转给自己的转账；{"from":"名字","type":"return","id":"转账编号"} 退回
 {"from":"名字","type":"vote","id":"投票编号","option":1}
 {"from":"名字","type":"poll","title":"投票标题","options":["A","B"]}
@@ -230,18 +230,25 @@ export async function runTurn(gid, { mode = 'reply', hint = '', signal } = {}) {
     }
     else if (t === 'redpacket') {
       const total = Math.round((Number(a.total) || 0) * 100) / 100; if (total <= 0) continue;
-      const kind = ['lucky', 'exclusive', 'password'].includes(a.kind) ? a.kind : 'lucky';
+      const kind = ['lucky', 'exclusive', 'password', 'voice'].includes(a.kind) ? a.kind : 'lucky';
       let count = kind === 'exclusive' ? 1 : Math.max(1, Math.min(20, Number(a.count) || 3));
       const toMe = kind === 'exclusive' && /^(我|用户)$/.test(String(a.to || '').trim());
       const toId = kind === 'exclusive' ? (toMe && g.includeMe ? ME : byName(a.to)) : '';
       if (kind === 'exclusive' && !toId) continue;
       rec = await addMsg(gid, { ...base, type: 'redpacket', content: '', extra: { kind, total, count, to: toId, toName: toId ? (toId === ME ? '我' : memberOf(g, personas, toId).name) : '',
-        password: kind === 'password' ? clip(a.password || '恭喜发财', 20) : '', greeting: clip(a.greeting || '恭喜发财', 30),
+        password: (kind === 'password' || kind === 'voice') ? clip(a.password || '恭喜发财', 20) : '', greeting: clip(a.greeting || '恭喜发财', 30),
         amounts: kind === 'exclusive' ? [total] : splitLucky(total, count), grabs: [], expiresAt: Date.now() + RP_TTL } });
     }
     else if (t === 'grab') {
       const m = findById([...all, ...out], a.id); if (!m || m.type !== 'redpacket') continue;
       const r = grabPacket(m, pid, name); if (!r.ok) continue;
+      out.push(m); // 红包卡片的「已领 n/x」跟着刷新
+      // 语音红包：这一轮还没发语音说那句话的，替 TA 补一条语音条（气泡上看得到 TA 说了）
+      if (m.extra?.kind === 'voice' && !out.some(o => o.speakerId === pid && o.type === 'voice')) {
+        const vr = await addMsg(gid, { ...base, type: 'voice', content: m.extra.password, extra: { sec: Math.max(1, Math.ceil(String(m.extra.password).length / 4)) } });
+        out.push(vr);
+      }
+
       await putMsg(m);
       if (m.speakerId === ME) { /* 我的红包被领走：钱早已付出 */ }
       rec = await addMsg(gid, { role: 'system', type: 'notice', speakerId: pid, speaker: name, content: `${name} 领取了 ${m.speaker || '我'} 的红包`, extra: { rp: m.id, amount: r.amount } });
@@ -320,7 +327,7 @@ export async function summarize(gid, { manual = false } = {}) {
   // 同步到角色：每个成员各记一条场景记忆，私聊里 TA 也记得群里的事
   if (g.settings.memSync.syncToRole) {
     try {
-      const M = await import('../../../system/memory-system.js?v=20261221125000');
+      const M = await import('../../../system/memory-system.js?v=20261221132500');
       for (const pid of g.memberIds) await M.addScene(pid, '群聊·' + g.name, text, { groupId: g.id });
     } catch (_) {}
   }
@@ -344,7 +351,7 @@ export async function maybeAutoSummary(gid) {
 export async function translateMsg(m, lang) {
   if (!m || !['text', 'voice'].includes(m.type) || !m.content) return '';
   try {
-    const T = await import('../../../translation.js?v=20261221125000');
+    const T = await import('../../../translation.js?v=20261221132500');
     const from = T.detectLanguage(m.content);
     if (from === lang) return '';
     return await T.translateText(m.content, from, lang, { timeout: 8000 });

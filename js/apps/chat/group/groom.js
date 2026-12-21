@@ -1,11 +1,11 @@
 // 群聊聊天页：气泡流 + 功能面板（表情包/语音/图片/OOC/位置/转账/红包/投票/接龙）+ 围观模式（OOC/推动/意见）
-import * as store from '../../../store.js?v=20261221125000';
+import * as store from '../../../store.js?v=20261221132500';
 import {
   ME, loadGroup, saveGroup, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, groupMessages, addMsg, putMsg,
   rpState, RP_TTL, splitLucky, walletPay, walletCredit, walletBalance, money, stickersFor,
-} from './gdata.js?v=20261221125000';
-import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261221125000';
-import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261221125000';
+} from './gdata.js?v=20261221132500';
+import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261221132500';
+import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261221132500';
 
 export function createGroupRoom(D) {
   const page = D.roomPage;
@@ -111,6 +111,11 @@ export function createGroupRoom(D) {
       }
       case 'redpacket': {
         const st = rpState(m);
+        if (x.kind === 'voice') {
+          const mg = (x.grabs || []).find(g => g.who === ME);
+          const ft = mg ? `已领 ${money(mg.amount)}` : st === 'open' ? `${(x.grabs || []).length}/${x.count} 已领` : st === 'empty' ? '已领完' : '已过期';
+          return `<button class="gc-vrp ${st !== 'open' || mg ? 'done' : ''}" data-rp><span class="gc-vrp__mic">${IC.mic}</span><span class="gc-vrp__body"><small>语音红包</small><b>“${esc(x.password)}”</b><span class="gc-vrp__wave">${'<i></i>'.repeat(18)}</span></span><em>${ft}</em></button>`;
+        }
         const kind = x.kind === 'exclusive' ? `给 ${esc(x.toName)} 的专属红包` : x.kind === 'password' ? '口令红包' : '拼手气红包';
         const mineGrab = (x.grabs || []).find(g => g.who === ME);
         const foot = mineGrab ? `已领 ${money(mineGrab.amount)}` : st === 'open' ? `${(x.grabs || []).length}/${x.count} 已领` : st === 'empty' ? '已领完' : '已过期';
@@ -244,6 +249,58 @@ export function createGroupRoom(D) {
     const pw = all.find(m => m.type === 'redpacket' && m.extra?.kind === 'password' && m.extra.password === t && rpState(m) === 'open' && !(m.extra.grabs || []).some(g => g.who === ME));
     if (pw) await doGrab(pw);
   }
+  // 语音红包：发出的语音条里说对了那句话就领
+  const normP = v => String(v || '').replace(/[\s，。！？、,.!?~～…'"“”‘’]/g, '').toLowerCase();
+  function phraseOk(said, want) {
+    const a = normP(said), b = normP(want); if (!a || !b) return false;
+    if (a.includes(b)) return true;
+    let hit = 0; for (const ch of b) if (a.includes(ch)) hit++;
+    return hit / b.length >= 0.8; // 语音识别有误差：八成字对上就算
+  }
+  async function tryPhraseGrab(said, isVoice) {
+    if (!isVoice) return false;
+    const all = await groupMessages(gid);
+    const rp = all.find(m => m.type === 'redpacket' && m.extra?.kind === 'voice' && rpState(m) === 'open' && phraseOk(said, m.extra.password) && !(m.extra.grabs || []).some(g => g.who === ME));
+    if (rp) { await doGrab(rp); return true; }
+    return false;
+  }
+  // 真·说话：浏览器支持语音识别就用麦克风听；不支持就打开「按住说话」的语音条输入
+  function listenOnce(lang = 'zh-CN', ms = 7000) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return Promise.resolve(null);
+    return new Promise((res) => {
+      let done = false; const r = new SR(); r.lang = lang; r.interimResults = false; r.maxAlternatives = 3;
+      const end = v => { if (done) return; done = true; try { r.stop(); } catch (_) {} res(v); };
+      r.onresult = e => end([...e.results[0]].map(x => x.transcript).join(' '));
+      r.onerror = () => end(''); r.onend = () => end('');
+      setTimeout(() => end(''), ms);
+      try { r.start(); } catch (_) { end(''); }
+    });
+  }
+  function voiceGrabSheet(m) {
+    const x = m.extra || {};
+    const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    sheet(page, '语音红包', `<div class="gc-vrpd"><span class="gc-vrp__mic big">${IC.mic}</span>
+        <small>对着麦克风说出</small><b>“${esc(x.password)}”</b>
+        <button class="gc-vrpd__rec" data-rec>${hasSR ? '点一下，开始说' : '发送这句语音'}</button>
+        <p class="gc-hint" data-st>${hasSR ? '说完会自动识别，八成字对上就能领' : '这个浏览器不支持语音识别，会直接以语音条发出这句话'}</p></div>`, (s, close) => {
+      const btn = s.querySelector('[data-rec]'), st = s.querySelector('[data-st]');
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        let said = x.password;
+        if (hasSR) {
+          btn.disabled = true; btn.classList.add('on'); btn.textContent = '正在听…'; st.textContent = '说吧';
+          said = await listenOnce();
+          btn.disabled = false; btn.classList.remove('on'); btn.textContent = '再说一次';
+          if (!said) { st.textContent = '没听清，再试一次（要允许麦克风）'; return; }
+          if (!phraseOk(said, x.password)) { st.textContent = `听到的是“${said}”，不太对，再说一次`; return; }
+        }
+        close();
+        await sendMine({ type: 'voice', content: said, extra: { sec: Math.max(1, Math.min(60, Math.ceil(said.length / 4))) } });
+        if (await tryPhraseGrab(said, true)) scheduleAuto();
+      });
+    });
+  }
 
   function askText(title, hint, done, { value = '', rows = 3, allowEmpty = false } = {}) {
     sheet(page, title, `<p class="gc-hint">${esc(hint)}</p><textarea class="gc-ta" rows="${rows}" data-in>${esc(value)}</textarea><button class="gc-btn gc-btn--primary" data-ok>确定</button>`, (s, close) => {
@@ -262,7 +319,7 @@ export function createGroupRoom(D) {
         const k = e.target.closest('[data-p]')?.dataset.p; if (!k) return;
         close();
         if (k === 'sticker') openStickers();
-        else if (k === 'voice') askText('语音', '输入要说的话，会以语音条发出', (t) => sendMine({ type: 'voice', content: t, extra: { sec: Math.max(1, Math.min(60, Math.ceil(t.length / 4))) } }));
+        else if (k === 'voice') askText('语音', '输入要说的话，会以语音条发出', async (t) => { await sendMine({ type: 'voice', content: t, extra: { sec: Math.max(1, Math.min(60, Math.ceil(t.length / 4))) } }); await tryPhraseGrab(t, true); });
         else if (k === 'image') pickImage();
         else if (k === 'ooc') { askText('OOC 修正', '告诉他们哪里跑偏了，下一轮会按人设纠正', async (t) => { const r = await addMsg(gid, { role: 'system', type: 'ooc', speakerId: ME, content: t }); await append(r); scheduleAuto(); }); }
         else if (k === 'location') askText('发送位置', '写一个地点', (t) => sendMine({ type: 'location', content: t }), { rows: 1 });
@@ -307,11 +364,11 @@ export function createGroupRoom(D) {
   async function sendPacket() {
     const bal = await walletBalance();
     let kind = 'lucky';
-    sheet(page, '发红包', `<div class="gc-chips" data-kinds><button class="gc-chip on" data-k="lucky">拼手气</button><button class="gc-chip" data-k="exclusive">专属</button><button class="gc-chip" data-k="password">口令</button></div>
+    sheet(page, '发红包', `<div class="gc-chips" data-kinds><button class="gc-chip on" data-k="lucky">拼手气</button><button class="gc-chip" data-k="exclusive">专属</button><button class="gc-chip" data-k="password">口令</button><button class="gc-chip" data-k="voice">语音</button></div>
       <label class="gc-field" data-for="exclusive" hidden><span>给谁</span><select data-to>${memberOptions()}</select></label>
       <label class="gc-field" data-for="count"><span>个数</span><input data-count type="number" min="1" max="20" value="${Math.min(5, G.memberIds.length + 1)}"></label>
       <label class="gc-field"><span>总金额 <small>零钱 ${money(bal)}</small></span><input data-amt type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00"></label>
-      <label class="gc-field" data-for="password" hidden><span>口令</span><input data-pw maxlength="20" placeholder="例：八百标兵奔北坡"></label>
+      <label class="gc-field" data-for="password" hidden><span data-pwlabel>口令</span><input data-pw maxlength="20" placeholder="例：八百标兵奔北坡"></label>
       <label class="gc-field" data-for="greet"><span>留言</span><input data-greet maxlength="24" placeholder="恭喜发财，大吉大利"></label>
       <p class="gc-hint">24 小时内没领完的自动退回零钱。</p>
       <button class="gc-btn gc-btn--red" data-ok>塞钱进红包</button>`, (s, close) => {
@@ -319,8 +376,10 @@ export function createGroupRoom(D) {
         s.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
         s.querySelector('[data-for="exclusive"]').hidden = kind !== 'exclusive';
         s.querySelector('[data-for="count"]').hidden = kind === 'exclusive';
-        s.querySelector('[data-for="password"]').hidden = kind !== 'password';
-        s.querySelector('[data-for="greet"]').hidden = kind === 'password';
+        const pwKind = kind === 'password' || kind === 'voice';
+        s.querySelector('[data-for="password"]').hidden = !pwKind;
+        s.querySelector('[data-pwlabel]').textContent = kind === 'voice' ? '要大家说的话' : '口令';
+        s.querySelector('[data-for="greet"]').hidden = pwKind;
       };
       s.querySelector('[data-kinds]').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { kind = b.dataset.k; sync(); } });
       s.querySelector('[data-ok]').addEventListener('click', async () => {
@@ -329,13 +388,13 @@ export function createGroupRoom(D) {
         const count = kind === 'exclusive' ? 1 : Math.max(1, Math.min(20, parseInt(s.querySelector('[data-count]').value, 10) || 1));
         if (total < count * 0.01) { D.toast('每个红包至少 0.01'); return; }
         const pw = s.querySelector('[data-pw]').value.trim();
-        if (kind === 'password' && !pw) { D.toast('填一个口令'); return; }
+        if ((kind === 'password' || kind === 'voice') && !pw) { D.toast(kind === 'voice' ? '填一句要大家说的话' : '填一个口令'); return; }
         const to = kind === 'exclusive' ? s.querySelector('[data-to]').value : '';
         const pay = await walletPay(total, '群红包', G.name);
         if (!pay.ok) { D.toast(pay.error === '余额不足' ? '零钱不足，先去钱包充值' : (pay.error || '支付失败')); return; }
         close();
-        await sendMine({ type: 'redpacket', content: '', extra: { kind, total, count, to, toName: to ? who(to).name : '', password: kind === 'password' ? pw : '',
-          greeting: kind === 'password' ? '口令红包' : (s.querySelector('[data-greet]').value.trim() || '恭喜发财，大吉大利'),
+        await sendMine({ type: 'redpacket', content: '', extra: { kind, total, count, to, toName: to ? who(to).name : '', password: (kind === 'password' || kind === 'voice') ? pw : '',
+          greeting: kind === 'password' ? '口令红包' : kind === 'voice' ? '语音红包' : (s.querySelector('[data-greet]').value.trim() || '恭喜发财，大吉大利'),
           amounts: kind === 'exclusive' ? [total] : splitLucky(total, count), grabs: [], expiresAt: Date.now() + RP_TTL } });
       });
     });
@@ -381,10 +440,11 @@ export function createGroupRoom(D) {
     const x = m.extra || {}; const st = rpState(m);
     const mine = (x.grabs || []).find(g => g.who === ME);
     const canGrab = G.includeMe && st === 'open' && !mine && (x.kind !== 'exclusive' || x.to === ME);
+    if (x.kind === 'voice' && canGrab) { voiceGrabSheet(m); return; }
     const best = (x.grabs || []).length === x.count && x.kind === 'lucky' ? [...x.grabs].sort((a, b) => b.amount - a.amount)[0] : null;
     sheet(page, `${m.speaker} 的红包`, `<div class="gc-rpd"><span class="gc-rp__ic big">${IC.packet}</span>
-        <b>${esc(x.kind === 'password' ? '口令：' + x.password : (x.greeting || '恭喜发财'))}</b>
-        <small>${x.kind === 'exclusive' ? '专属红包 · 给 ' + esc(x.toName) : x.kind === 'password' ? '口令红包 · 在群里发出口令就能领' : '拼手气红包'} · 共 ${money(x.total)} / ${x.count} 个</small>
+        <b>${esc(x.kind === 'password' ? '口令：' + x.password : x.kind === 'voice' ? '“' + x.password + '”' : (x.greeting || '恭喜发财'))}</b>
+        <small>${x.kind === 'exclusive' ? '专属红包 · 给 ' + esc(x.toName) : x.kind === 'password' ? '口令红包 · 在群里发出口令就能领' : x.kind === 'voice' ? '语音红包 · 说出这句话就能领' : '拼手气红包'} · 共 ${money(x.total)} / ${x.count} 个</small>
         ${mine ? `<div class="gc-rpd__amt">${money(mine.amount)}</div><small>已存入零钱</small>` : ''}
         ${canGrab ? `<button class="gc-btn gc-btn--red" data-grab>${x.kind === 'password' ? '发送口令并领取' : '開'}</button>` : `<p class="gc-hint">${st === 'expired' ? '已过期' : st === 'empty' ? '已被领完' : !G.includeMe ? '围观中，不能领' : x.kind === 'exclusive' && x.to !== ME ? '这是给别人的专属红包' : ''}</p>`}
       </div>

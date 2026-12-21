@@ -1,6 +1,6 @@
 // js/system/drawing.js —— 对方 chat-drawing / chat-drawing-model / chat-drawing-group 口径
 // 笔触是数据不是 SVG；轮流共画、每轮一个创作意图、角色评论独立 JSON、单人旁观只评论不落笔。
-import { uid, now, put, all, del, emit, cleanText } from './base.js?v=20261221125000';
+import { uid, now, put, all, del, emit, cleanText } from './base.js?v=20261221132500';
 export const DRAWING_SIZE = { width: 600, height: 800 };
 export const DRAWING_PALETTE = ['#191919', '#e94857', '#eab63c', '#428e70', '#347bc1', '#9861b0'];
 export const DRAWING_WIDTHS = [2, 4, 8];
@@ -60,7 +60,7 @@ export async function runDrawingTurn(boardId, { userText = '' } = {}) {
   const b = await getBoard(boardId); if (!b) return null;
   let raw = '';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261221125000');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261221132500');
     const cfg = await getConfig();
     if (chatReady(cfg)) raw = await completeChat([{ role: 'user', content: userText || drawingSummary(b) }],
       { temperature: .9, maxTokens: 800, system: DRAWING_RULES + '\n' + drawingSummary(b) });
