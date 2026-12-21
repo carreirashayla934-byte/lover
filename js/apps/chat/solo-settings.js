@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221131500';
-import * as store from '../../store.js?v=20261221131500';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221131500';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221131500';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221131500';
-import * as proactive from '../../proactive.js?v=20261221131500';
-import * as characterState from '../../character-state.js?v=20261221131500';
-import { formatPhoneCode } from '../../phone-code.js?v=20261221131500';
-import * as chatPrefs from '../../chat-prefs.js?v=20261221131500';
-import * as anxiety from '../../anxiety.js?v=20261221131500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221125000';
+import * as store from '../../store.js?v=20261221125000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221125000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221125000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221125000';
+import * as proactive from '../../proactive.js?v=20261221125000';
+import * as characterState from '../../character-state.js?v=20261221125000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261221125000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261221125000';
+import * as anxiety from '../../anxiety.js?v=20261221125000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -26,7 +26,7 @@ export function createSoloSettings(D) {
       { k: 'innerArchive', label: '内心档案', type: 'nav', desc: '状态链 · 心声流 · 状态区 · 联动' },
     ]},
     { title: 'AI 设置', items: [
-      { k: 'replyTrigger', label: '回复方式', type: 'quick', desc: '发出生成：每发一条就回；自主生成：连发几条，点「让 TA 回复」才回' },
+      { k: 'replyTrigger', label: '回复方式', type: 'quick', desc: '发出生成：每发一条就回；自主生成：连发几条，空着再点一下发送键才回' },
       { k: 'replyEngine', label: '回复引擎', type: 'quick', desc: '精简：省 token、分清谁说的；完整：旧版全量注入' },
       { k: 'bilingual', label: '双语翻译', type: 'sw', desc: '外语回复自动附中文译文' },
       { k: 'quoteTrans', label: '引文翻译', type: 'sw', desc: '角色复述你的话时，自然转为当前使用的语言' },
@@ -261,7 +261,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221131500');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221125000');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });

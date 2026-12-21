@@ -1,6 +1,6 @@
 // 三点聊天设置页：每项设置的统一读写与「预览 / 真实聊天页」双向应用。
 // 配置按 chatId 独立存在 kv.chatPrefs；不写进模型接口设置，也不写进世界书。
-import * as store from './store.js?v=20261221131500';
+import * as store from './store.js?v=20261221125000';
 
 const KEY = 'chatPrefs';
 export const DEFAULT_PREFS = {
@@ -17,7 +17,7 @@ export const DEFAULT_PREFS = {
   preset: '微信体沉浸式聊天',
   // AI 回复 · 节奏（情绪基调与每条字数已改由 API 按人设自动推导，不再手调）
   maxSegments: 0,          // 一条最多回复几条：0=由 AI 决定；1-20=硬上限（超出并回最后一条）
-  replyTrigger: 'send',    // 回复方式：send=发出生成（每发一条就回）/ manual=自主生成（点「让 TA 回复」才回）
+  replyTrigger: 'send',    // 回复方式：send=发出生成（每发一条就回）/ manual=自主生成（空着再点一下发送键才回）
   replyEngine: 'lean',     // 回复引擎：lean=精简（省 token、剧本体上下文）/ legacy=完整旧版
   replyDelay: 0,           // 自定义几秒后回：0=立即；1-60=收到用户消息后延迟秒数再开始生成
   // yyk chat-settings-panel 单聊分支：主要功能的真实落点
