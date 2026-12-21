@@ -291,3 +291,48 @@
 .lm-np__src:empty { display: none; }
 .lm-np__src a { margin-left: auto; color: var(--lm-ink); text-decoration: none; padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--lm-line); }
 .lm-h:not(.lm-h--sub) h1 { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* 悬浮播放器 v2（2026-12-22）：唱片 ⇄ 迷你播放器，自由拖动，切歌动画 */
+.pb-mf { position: absolute; left: 0; top: 0; z-index: 99990; touch-action: none; opacity: 0; transform: scale(.6); pointer-events: none;
+  transition: opacity .25s, transform .3s cubic-bezier(.2,.9,.3,1.2); }
+.pb-mf.on { opacity: 1; transform: none; pointer-events: auto; }
+.pb-mf.is-drag { transition: none; }
+.pb-mf.is-drag > * { transform: scale(1.04); }
+.pb-mf .pb-mdisc { position: relative; right: auto; left: auto; top: auto; opacity: 1; transform: none; pointer-events: auto; transition: transform .2s; }
+.pb-mf .pb-mdisc .pb-mdisc__who { right: -4px; left: auto; }
+.pb-mf.spin .pb-mdisc__lab { animation: lm-spin 8s linear infinite; }
+.pb-mf.is-open .pb-mdisc { display: none; }
+.pb-mini { display: none; align-items: center; gap: 10px; width: 300px; max-width: calc(100vw - 24px); height: 68px; padding: 8px 8px 8px 8px; box-sizing: border-box; border-radius: 22px;
+  color: #fff; background: rgba(28,28,30,.72); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 .5px rgba(255,255,255,.14), 0 14px 34px -10px rgba(0,0,0,.5); cursor: grab; }
+.pb-mf.is-open .pb-mini { display: flex; animation: mf-pop .32s cubic-bezier(.2,.9,.3,1.15); }
+@keyframes mf-pop { from { opacity: 0; transform: scale(.6); transform-origin: left center; } }
+.pb-mini__art { width: 52px; height: 52px; flex: none; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(140deg,#3a3a3e,#111); font-size: 13px; font-weight: 800; }
+.pb-mini__art img { width: 100%; height: 100%; object-fit: cover; }
+.pb-mf.spin .pb-mini__art { box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
+.pb-mini__txt { flex: 1; min-width: 0; overflow: hidden; }
+.pb-mini__in { display: flex; flex-direction: column; gap: 1px; }
+.pb-mini__in b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-mini__in span { font-size: 12px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-mini__ctl { display: flex; align-items: center; }
+.pb-mini__ctl button, .pb-mini__side button { border: 0; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.pb-mini__ctl button { width: 32px; height: 40px; }
+.pb-mini__ctl [data-m="toggle"] svg { width: 22px; height: 22px; }
+.pb-mini__side { display: flex; flex-direction: column; gap: 2px; padding-left: 2px; border-left: .5px solid rgba(255,255,255,.14); }
+.pb-mini__side button { width: 28px; height: 24px; color: rgba(255,255,255,.7); }
+/* 切歌：从切歌方向滑入 */
+.mf-in-next { animation: mf-next .42s cubic-bezier(.2,.8,.2,1); }
+.mf-in-prev { animation: mf-prev .42s cubic-bezier(.2,.8,.2,1); }
+@keyframes mf-next { from { opacity: 0; transform: translateX(26px) scale(.92); } }
+@keyframes mf-prev { from { opacity: 0; transform: translateX(-26px) scale(.92); } }
+.pb-mdisc.mf-in-next, .pb-mdisc.mf-in-prev { animation: mf-flip .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes mf-flip { from { transform: rotateY(90deg) scale(.8); } }
+
+/* 正在播放：收起键钉在顶上、避开刘海，永远点得到；切歌动画 */
+.lm-np { padding-top: 0; }
+.lm-np__top { position: sticky; top: 0; z-index: 4; margin: 0 -22px; padding: max(env(safe-area-inset-top, 0px), 12px) 14px 8px;
+  background: linear-gradient(180deg, var(--lm-bg1) 70%, transparent); }
+.lm-np__top button { width: 40px; height: 40px; border-radius: 50%; background: var(--lm-chip, rgba(128,128,128,.14)); }
+.lm-np__top span { cursor: pointer; }
+.np-in-next { animation: mf-next .45s cubic-bezier(.2,.8,.2,1); }
+.np-in-prev { animation: mf-prev .45s cubic-bezier(.2,.8,.2,1); }

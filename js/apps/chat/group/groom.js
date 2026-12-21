@@ -1,11 +1,12 @@
 // 群聊聊天页：气泡流 + 功能面板（表情包/语音/图片/OOC/位置/转账/红包/投票/接龙）+ 围观模式（OOC/推动/意见）
-import * as store from '../../../store.js?v=20261222031500';
+import * as store from '../../../store.js?v=20261222033000';
 import {
   ME, loadGroup, saveGroup, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, groupMessages, addMsg, putMsg,
   rpState, RP_TTL, splitLucky, walletPay, walletCredit, walletBalance, money, stickersFor,
-} from './gdata.js?v=20261222031500';
-import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261222031500';
-import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261222031500';
+} from './gdata.js?v=20261222033000';
+import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261222033000';
+import * as STT from '../../../system/stt.js?v=20261222033000';
+import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261222033000';
 
 export function createGroupRoom(D) {
   const page = D.roomPage;
@@ -264,39 +265,35 @@ export function createGroupRoom(D) {
     if (rp) { await doGrab(rp); return true; }
     return false;
   }
-  // 真·说话：浏览器支持语音识别就用麦克风听；不支持就打开「按住说话」的语音条输入
-  function listenOnce(lang = 'zh-CN', ms = 7000) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return Promise.resolve(null);
-    return new Promise((res) => {
-      let done = false; const r = new SR(); r.lang = lang; r.interimResults = false; r.maxAlternatives = 3;
-      const end = v => { if (done) return; done = true; try { r.stop(); } catch (_) {} res(v); };
-      r.onresult = e => end([...e.results[0]].map(x => x.transcript).join(' '));
-      r.onerror = () => end(''); r.onend = () => end('');
-      setTimeout(() => end(''), ms);
-      try { r.start(); } catch (_) { end(''); }
-    });
-  }
+  // 真·说话：浏览器支持语音识别就用麦克风听（js/system/stt.js 绕开 iOS 27「第一次之后就聋」的 bug）。
+  // 听不到 / 超时 / 报错 → 自动回退：直接把这句话作为语音条发出去领取。
   function voiceGrabSheet(m) {
     const x = m.extra || {};
-    const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    const canSR = STT.hasSTT() && !STT.sttDeafNow();
     sheet(page, '语音红包', `<div class="gc-vrpd"><span class="gc-vrp__mic big">${IC.mic}</span>
         <small>对着麦克风说出</small><b>“${esc(x.password)}”</b>
-        <button class="gc-vrpd__rec" data-rec>${hasSR ? '点一下，开始说' : '发送这句语音'}</button>
-        <p class="gc-hint" data-st>${hasSR ? '说完会自动识别，八成字对上就能领' : '这个浏览器不支持语音识别，会直接以语音条发出这句话'}</p></div>`, (s, close) => {
+        <button class="gc-vrpd__rec" data-rec>${canSR ? '点一下，开始说' : '发送这句语音'}</button>
+        <p class="gc-hint" data-st>${canSR ? '说完会自动识别，八成字对上就能领；听不到会自动改成发语音条' : '语音识别现在用不了，会直接以语音条发出这句话'}</p></div>`, (s, close) => {
       const btn = s.querySelector('[data-rec]'), st = s.querySelector('[data-st]');
+      let ctl = null;
       btn.addEventListener('click', async () => {
         if (btn.disabled) return;
-        let said = x.password;
-        if (hasSR) {
+        let said = x.password, fellBack = !canSR;
+        if (canSR) {
           btn.disabled = true; btn.classList.add('on'); btn.textContent = '正在听…'; st.textContent = '说吧';
-          said = await listenOnce();
+          ctl = new AbortController();
+          const r = await STT.listen({ lang: 'zh-CN', maxMs: 8000, signal: ctl.signal, interim: t => { st.textContent = '听到：' + t; } });
+          ctl = null;
           btn.disabled = false; btn.classList.remove('on'); btn.textContent = '再说一次';
-          if (!said) { st.textContent = '没听清，再试一次（要允许麦克风）'; return; }
-          if (!phraseOk(said, x.password)) { st.textContent = `听到的是“${said}”，不太对，再说一次`; return; }
+          if (r.reason === 'cancel') return;
+          if (r.reason === 'ok' && r.text) {
+            if (!phraseOk(r.text, x.password)) { st.textContent = `听到的是“${r.text}”，不太对，再说一次`; return; }
+            said = r.text;
+          } else { fellBack = true; } // 聋了 / 超时 / 报错 / 没结果：回退成语音条
         }
         close();
-        await sendMine({ type: 'voice', content: said, extra: { sec: Math.max(1, Math.min(60, Math.ceil(said.length / 4))) } });
+        if (fellBack && canSR) D.toast('语音识别没反应，已改成发语音条领取');
+        await sendMine({ type: 'voice', content: said, extra: { sec: Math.max(1, Math.min(60, Math.ceil(said.length / 4))), ...(fellBack ? { typed: true } : {}) } });
         if (await tryPhraseGrab(said, true)) scheduleAuto();
       });
     });

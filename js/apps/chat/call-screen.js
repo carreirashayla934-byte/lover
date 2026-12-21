@@ -3,10 +3,11 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222031500';
-import * as store from '../../store.js?v=20261222031500';
-import { completeChatOnce } from '../../api.js?v=20261222031500';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222031500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222033000';
+import * as store from '../../store.js?v=20261222033000';
+import { completeChatOnce } from '../../api.js?v=20261222033000';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222033000';
+import * as STT from '../../system/stt.js?v=20261222033000';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -130,26 +131,54 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
   });
 
   // ---- 你说话：语音识别（有就用），没有就键盘 ----
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  function listen() {
-    if (!SR || muted || ended || busy || !connected) return;
-    try {
-      rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false; rec.continuous = false;
-      rec.onresult = (e) => { const t = Array.from(e.results).map(r => r[0]?.transcript || '').join('').trim(); if (t) userSays(t); };
-      rec.onend = () => { rec = null; if (!busy && !ended) setTimeout(listen, 250); };
-      rec.onerror = () => {};
-      rec.start();
-    } catch (_) { rec = null; }
+  // iOS 27 Safari 识别第一次之后会「聋」，朗读（TTS）之后更容易聋（WebKit 326069 / 321436）。
+  // 走 js/system/stt.js：每次新实例、拆回调再 abort、聋了递增重试；连着聋就自动打开打字框，不让电话卡住。
+  const SR = STT.hasSTT();
+  let listenCtl = null, deafRuns = 0;
+  const showTyping = (why) => {
+    if (!form.hidden) return;
+    form.hidden = false; root.querySelector('[data-a="keypad"]')?.classList.add('on');
+    if (why) toast(why);
+  };
+  async function listen() {
+    if (!SR || muted || ended || busy || !connected || listenCtl) return;
+    if (STT.sttDeafNow()) { showTyping('麦克风暂时没声音，先打字说'); setTimeout(listen, 8000); return; }
+    listenCtl = new AbortController();
+    const ctl = listenCtl;
+    rec = ctl;
+    const r = await STT.listen({ lang: 'zh-CN', maxMs: 12000, signal: ctl.signal });
+    if (listenCtl === ctl) listenCtl = null;
+    rec = null;
+    if (ended || ctl.signal.aborted) return;
+    if (r.reason === 'ok' && r.text) { deafRuns = 0; userSays(r.text); return; }
+    if (r.reason === 'deaf' || r.reason === 'error') {
+      if (++deafRuns >= 1) showTyping('这台手机的语音识别没反应，已打开打字框');
+      setTimeout(listen, 8000); // 过一会儿再试，恢复了就继续用嘴说
+      return;
+    }
+    if (!busy && !ended) setTimeout(listen, 250); // 只是没说话：接着听
   }
-  function stopListen() { try { rec?.abort?.(); } catch (_) {} rec = null; }
+  function stopListen() { try { listenCtl?.abort(); } catch (_) {} listenCtl = null; rec = null; }
 
   async function taReply(opening = false) {
     busy = true; stopListen();
     statusEl.textContent = '…';
-    const recent = msgs.filter(m => (m.role === 'user' || m.role === 'assistant') && m.type !== 'narration').slice(-12)
+    const recent = msgs.filter(m => (m.role === 'user' || m.role === 'assistant') && m.type !== 'narration').slice(-20)
       .map(m => `${m.role === 'user' ? me : name}：${String(m.content || '').replace(/\s+/g, ' ').slice(0, 120)}`).join('\n');
     const callLines = transcript.map(t => `${t.who === 'me' ? me : name}：${t.text}`).join('\n');
     const mem = await leanMemory(pid, transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '').catch(() => '');
+    // 和聊天一样接上：世界书（按最近聊天 + 通话内容命中）、对方是谁（面具）、现在几点
+    const lastSaid = transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '';
+    let wb = { before: '', after: '' };
+    try {
+      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261222033000');
+      wb = await buildWorldSegments({ text: lastSaid, recentTexts: [...msgs.slice(-6).map(m => String(m.content || '')), ...transcript.slice(-4).map(t => t.text)], personaId: pid }) || wb;
+    } catch (_) {}
+    let maskCtx = '';
+    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261222033000'); maskCtx = await buildMaskContext(pid); } catch (_) {}
+    const d = new Date(), h = d.getHours();
+    const part = h < 5 ? '凌晨' : h < 9 ? '早上' : h < 12 ? '上午' : h < 14 ? '中午' : h < 18 ? '下午' : h < 23 ? '晚上' : '深夜';
+    const nowLine = `【现在】${d.toLocaleString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })}（${part}）。说的话要符合这个时间：${h < 5 || h >= 23 ? '这么晚了还在打电话，自然会提到夜深、困、睡不着之类，别说白天才会做的事' : '按这个时间段该在做的事来说'}。`;
     const rule = `【通话中】你是「${name}」，正在和「${me}」打${kind === 'video' ? '视频' : '语音'}电话。只输出你嘴上说出来的话：口语、自然、1 到 3 句短句；不要 JSON、不要动作描写、不要括号旁白、不要加名字前缀。${kind === 'video' ? '你们能看见彼此，可以提一句看到的对方。' : ''}`;
     const user = [recent ? `【刚才的聊天记录】\n${recent}` : '', callLines ? `【这通电话里说过的】\n${callLines}` : '',
       opening ? (incoming ? `（是你主动打给对方的，对方刚接起来。你先开口，说说为什么打来。）` : `（电话刚接通，你先开口。）`) : `（轮到你说。）`].filter(Boolean).join('\n\n');
@@ -157,7 +186,7 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     let text = '';
     try {
       text = await completeChatOnce([{ role: 'user', content: user }], abort.signal,
-        { before: '', after: [rule, mem ? '【记忆】\n' + mem : ''].filter(Boolean).join('\n\n'), roleId: pid });
+        { before: wb.before || '', after: [wb.after, rule, nowLine, maskCtx ? '【对方是谁】' + maskCtx : '', mem ? '【记忆】\n' + mem : ''].filter(Boolean).join('\n\n'), roleId: pid });
     } catch (e) { if (!ended) toast('TA 没听清：' + (e.message || e)); }
     text = String(text || '').replace(/^```[\s\S]*?\n|```$/g, '').replace(/^\s*[{[][\s\S]*$/, (j) => { try { const o = JSON.parse(j); return (o.messages || [o.reply || '']).join(' '); } catch (_) { return ''; } })
       .replace(/[（(][^）)]*[）)]/g, '').replace(new RegExp('^' + name + '[:：]\\s*'), '').trim();

@@ -2,7 +2,7 @@
 // ④ 状态区宏层补齐：custom 档的「渲染 HTML 沙盒 iframe」。
 // 用 iframe[srcdoc] + 空 sandbox 属性（禁脚本/禁同源），纯 HTML 展示，
 // 契约作者可用 {{statusPanel}} {{state}} {{内心}} 等占位符，渲染层只做替换。
-import * as store from './store.js?v=20261222031500';
+import * as store from './store.js?v=20261222033000';
 
 const A = () => window.__pbInner;
 const KV = 'statusSandboxHtml';

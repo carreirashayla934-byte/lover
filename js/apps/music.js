@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261222031500';
-import * as store from '../store.js?v=20261222031500';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261222033000';
+import * as store from '../store.js?v=20261222033000';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -38,12 +38,12 @@ export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261222031500';
+const V = '20261222033000';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261222031500';
+import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261222033000';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -460,12 +460,15 @@ export async function render(root, ctx) {
       const a = b.dataset.np;
       if (a === 'down') { np.classList.remove('show'); const n = np; np = null; setTimeout(() => n.remove(), 260); return; }
       if (a === 'toggle') toggle();
-      if (a === 'next') next(1);
-      if (a === 'prev') prev();
+      if (a === 'next') { np.dataset.dir = 'next'; next(1); }
+      if (a === 'prev') { np.dataset.dir = 'prev'; prev(); }
       if (a === 'shuffle') { shuffle(); toast('已打乱'); }
       if (a === 'like' && P.now) toast(toggleLike(P.now) ? '已加入喜欢' : '已移出喜欢');
       if (a === 'more') { S.tab = 'user'; S.sub = ''; np.querySelector('[data-np="down"]').click(); paint(); }
     }));
+    np.querySelector('.lm-np__top span')?.addEventListener('click', () => np?.querySelector('[data-np="down"]')?.click());
+    { let y0 = null; np.addEventListener('touchstart', e => { y0 = np.scrollTop <= 0 && !e.target.closest('#np-track') ? e.touches[0].clientY : null; }, { passive: true });
+      np.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) np?.querySelector('[data-np="down"]')?.click(); y0 = null; }, { passive: true }); }
     const track = np.querySelector('#np-track');
     const seekAt = e => { const r = track.getBoundingClientRect(); const { len } = progress(); if (len) seek(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * len); };
     track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); seekAt(e); track.onpointermove = seekAt; });
@@ -495,8 +498,15 @@ export async function render(root, ctx) {
     }
     const key = n.key + '|' + (P.room?.characterId || '') + '|' + P.qi;
     if (!force && np.dataset.key === key) return;
+    const prevSong = (np.dataset.key || '').split('|')[0];
     np.dataset.key = key;
     np.querySelector('#np-art').innerHTML = cover(n, 'lm-cover--np');
+    // 切歌动画：封面和竖排歌名从切歌方向滑入
+    if (prevSong && prevSong !== n.key) {
+      const cls = np.dataset.dir === 'prev' ? 'np-in-prev' : 'np-in-next';
+      for (const id of ['#np-art', '.lm-np__vt']) { const e = np.querySelector(id); if (!e) continue; e.classList.remove('np-in-next', 'np-in-prev'); void e.offsetWidth; e.classList.add(cls); }
+      np.dataset.dir = '';
+    }
     np.querySelector('#np-t').textContent = n.title;
     np.querySelector('#np-a').textContent = n.artist || '';
     np.querySelector('#np-q').innerHTML = P.queue.length > 1 ? `<h4>接下来</h4>${P.queue.map((s, i) => i <= P.qi ? '' : `<button data-qi="${i}">${cover(s, 'lm-cover--xs')}<span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></span></button>`).join('').slice(0, 6000)}` : '';

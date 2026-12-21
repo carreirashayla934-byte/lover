@@ -1,5 +1,5 @@
 // 群聊 UI 小件：头像、群头像拼接、底部弹层、细线图标。
-import { escapeHtml } from '../../../ui.js?v=20261222031500';
+import { escapeHtml } from '../../../ui.js?v=20261222033000';
 
 export const esc = escapeHtml;
 const tone = (s) => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'g' + (h % 5 + 1); };
