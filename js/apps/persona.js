@@ -1,9 +1,9 @@
 // 人设卡：TARGET ARCHIVES 档案板。当前激活的人设作为 system prompt 注入聊天。
 // 视觉：拍立得角色卡散落叠放 + 档案纸/胶带/便利贴；世界=persona.world 分组；深浅两套走令牌。
 // 编辑页：按「人设档案模板」6 大分区逐字段填写，支持「AI 提取」从外部原文归类填入（不改写）。
-import { uniquePhoneCode, formatPhoneCode } from '../phone-code.js?v=20261222034500';
-import { el, icon, toast, escapeHtml, confirmDialog } from '../ui.js?v=20261222034500';
-import * as store from '../store.js?v=20261222034500';
+import { uniquePhoneCode, formatPhoneCode } from '../phone-code.js?v=20261222070000';
+import { el, icon, toast, escapeHtml, confirmDialog } from '../ui.js?v=20261222070000';
+import * as store from '../store.js?v=20261222070000';
 
 export const id = 'persona';
 export const name = '人设卡';
@@ -669,7 +669,7 @@ export async function render(root, ctx) {
       aiBtn.classList.add('is-busy');
       aiBtn.querySelector('span').textContent = '提取中…';
       try {
-        const { completeChat } = await import('../api.js?v=20261222034500');
+        const { completeChat } = await import('../api.js?v=20261222070000');
         const out = await completeChat([{ role: 'user', content: raw }], { system, temperature: 0.2, maxTokens: 4000 });
         const mm = out.match(/\{[\s\S]*\}/);
         if (!mm) throw new Error('AI 返回格式无法解析');

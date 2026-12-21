@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261222034500';
+import { kvGet, kvSet } from './store.js?v=20261222070000';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -27,7 +27,7 @@ export function applyGlass() {
 
 // 玻璃质感（全局）：off / frosted 雾面 / clear 清透 / deep 深玻璃。
 // 以前只在聊天设置页生效（beautyPreset），现在挂在 #phone 上，整台手机的卡片、开关、输入框、桌面图标一起变。
-export const GLASS_TEX = ['off', 'frosted', 'clear', 'deep'];
+export const GLASS_TEX = ['off', 'frosted', 'clear', 'deep', 'auto'];
 export function getGlassTex() {
   const v = kvGet('glassTex', 'frosted');
   return GLASS_TEX.includes(v) ? v : 'frosted';
@@ -77,7 +77,9 @@ function classify(el, dark, W, H) {
   if (dark ? !deep : !light) return;
   const r = el.getBoundingClientRect();
   if (r.width < 44 || r.height < 26) return;
-  if (r.width >= W * 0.92 && r.height >= H * 0.55) el.classList.add('g-page');
+  // 整页底才透明：几乎铺满屏、没有大圆角。之前 55% 高就算整页，相册网格 / 群组卡这种大卡片被当成页面，整块全透
+  const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+  if (r.width >= W * 0.92 && r.height >= H * 0.8 && rad < 10) el.classList.add('g-page');
   else el.classList.add('g-surf');
 }
 function sweep() {

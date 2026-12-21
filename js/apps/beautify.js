@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261222034500';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261222034500';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261222034500';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261222034500';
+import { toast } from '../ui.js?v=20261222070000';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261222070000';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261222070000';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261222070000';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -108,6 +108,7 @@ const TEMPLATE = `<div class="btf-page">
         <button type="button" role="radio" class="tex-pill" data-tex="frosted">雾面</button>
         <button type="button" role="radio" class="tex-pill" data-tex="clear">清透</button>
         <button type="button" role="radio" class="tex-pill" data-tex="deep">深玻璃</button>
+        <button type="button" role="radio" class="tex-pill" data-tex="auto">自适应</button>
       </div>
       <p class="tex-note">每个界面一起变玻璃，设置也是；和 设置 首页的「玻璃主题」是同一个开关。</p>
     </section>
@@ -250,7 +251,7 @@ export async function render(root, ctx) {
   }));
 
   /* ---- 玻璃质感（全局） ---- */
-  const TEX_NAME = { off: '关闭', frosted: '雾面', clear: '清透', deep: '深玻璃' };
+  const TEX_NAME = { off: '关闭', frosted: '雾面', clear: '清透', deep: '深玻璃', auto: '自适应' };
   const paintTex = v => $$('.tex-pill').forEach(b => { const on = b.dataset.tex === v; b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); });
   paintTex(getGlassTex());
   $$('.tex-pill').forEach(btn => btn.addEventListener('click', async () => {

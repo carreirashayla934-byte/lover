@@ -74,3 +74,19 @@
 .iset-row.iset-glass{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto}
 .iset-glass .tex-row{display:flex;gap:6px;flex-wrap:wrap}
 .iset-glass .tex-pill{height:32px;padding:0 14px;font-size:13px}
+
+/* ===== 自适应（2026-12-22）：底层黑、上层白卡、文字跟着底色走 =====
+   窗口底 = 壁纸压暗成黑玻璃；卡片 = 近乎实心的白；卡片外的文字（标题、分组名、提示）变白，卡片里的字保持黑。 */
+#phone[data-glass-tex="auto"][data-glass-on]{--ga:.92;--gb:22px;--gs:140%}
+#phone[data-glass-tex="auto"][data-glass-on] .window::before{background:linear-gradient(160deg,rgba(14,14,16,.78),rgba(0,0,0,.86))!important}
+#phone[data-glass-tex="auto"][data-glass-on] .window{--c-ink:#f5f5f7;--c-ink-soft:rgba(245,245,247,.72);--c-ink-mute:rgba(245,245,247,.5);--c-line:rgba(255,255,255,.16);color:#f5f5f7}
+#phone[data-glass-tex="auto"][data-glass-on] .window .appbar{color:#f5f5f7}
+#phone[data-glass-tex="auto"][data-glass-on] .g-surf{--c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;--c-line:#eceef1;color:#111214;
+  background-color:rgba(255,255,255,var(--ga))!important;border-color:rgba(255,255,255,.9)!important}
+/* 自适应：自带液态玻璃的容器（设置卡、列表、弹窗…）也一律变白卡，字回黑 */
+#phone[data-glass-tex="auto"][data-glass-on] :is(.card,.list,.iset-card,.iset-row,.dialog,.sheet,.setting-panel,.ios-form,.btf-card,.btf-custom,.menu-group,.lm-card,.ios-bigbtn){
+  --c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;--c-line:#eceef1;--c-line-soft:#f1f2f4;--c-surface:#fff;color:#111214;
+  background-color:rgba(255,255,255,var(--ga))!important;background-image:none!important;border-color:rgba(255,255,255,.9)!important}
+#phone[data-glass-tex="auto"][data-glass-on] .iset-card .iset-row{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+#phone[data-glass-tex="auto"][data-glass-on] :is(.iset-row,.card,.list,.iset-card) :is(.switch__track,input.switch:not(:checked)){background:rgba(0,0,0,.14)!important}
+#phone[data-glass-tex="auto"][data-glass-on] .tex-pill:not(.on){border-color:rgba(0,0,0,.14)!important}
