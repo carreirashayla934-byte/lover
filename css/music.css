@@ -342,3 +342,4 @@
 .pb-mf.is-drag > * { transform: none; }
 .pb-mdisc__lab { will-change: transform; backface-visibility: hidden; }
 .pb-mf.spin .pb-mdisc__lab, .pb-mdisc.spin .pb-mdisc__lab { animation-duration: 10s; }
+.pb-mini__side { gap: 0; } .pb-mini__side button { height: 21px; }

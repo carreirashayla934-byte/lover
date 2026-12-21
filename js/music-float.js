@@ -2,7 +2,7 @@
 // 收起 = 小唱片；点一下展开成迷你播放器（封面、歌名、上一首/播放/下一首、收起、打开音乐）。
 // 两种形态都能拖到屏幕任意位置（不再只吸左右两边），位置和展开状态都记住。
 // 一起听时带上 TA 的头像；音乐 App 在最上层时隐藏；停止播放就消失。
-import { P, subscribe, toggle, next, prev } from './system/music-player.js?v=20261222034500';
+import { P, subscribe, toggle, next, prev, stop } from './system/music-player.js?v=20261222034500';
 import { kvGet, kvSet } from './store.js?v=20261222034500';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,6 +13,7 @@ const I = {
   next: SV('<path d="M4.5 6v12l8.5-6zM13 6v12l8.5-6z"/>'),
   prev: SV('<path d="M19.5 6v12L11 12zM11 6v12l-8.5-6z"/>'),
   min: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 12h12"/></svg>',
+  x: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   open: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-7 7M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>',
 };
 function topWindow() {
@@ -30,7 +31,7 @@ export function initMusicFloat(openApp) {
       <div class="pb-mini__art"></div>
       <div class="pb-mini__txt"><div class="pb-mini__in"><b></b><span></span></div></div>
       <div class="pb-mini__ctl"><button data-m="prev" aria-label="上一首">${I.prev}</button><button data-m="toggle" aria-label="播放/暂停"></button><button data-m="next" aria-label="下一首">${I.next}</button></div>
-      <div class="pb-mini__side"><button data-m="min" aria-label="收起">${I.min}</button><button data-m="open" aria-label="打开音乐">${I.open}</button></div>
+      <div class="pb-mini__side"><button data-m="min" aria-label="收起">${I.min}</button><button data-m="open" aria-label="打开音乐">${I.open}</button><button data-m="close" aria-label="关闭播放器">${I.x}</button></div>
     </div>`;
   host.append(box);
   const disc = box.querySelector('.pb-mdisc'), mini = box.querySelector('.pb-mini');
@@ -97,6 +98,7 @@ export function initMusicFloat(openApp) {
     else if (a === 'prev') { box.dataset.dir = 'prev'; prev(); }
     else if (a === 'min') setOpen(false);
     else if (a === 'open') openApp('music');
+    else if (a === 'close') { setOpen(false); stop(); } // 停止播放，播放器整个消失
   });
 
   // 拖动：整块拖，松手停在原地（不吸边）；没拖动 = 点击
