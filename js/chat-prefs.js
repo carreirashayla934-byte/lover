@@ -1,6 +1,6 @@
 // 三点聊天设置页：每项设置的统一读写与「预览 / 真实聊天页」双向应用。
 // 配置按 chatId 独立存在 kv.chatPrefs；不写进模型接口设置，也不写进世界书。
-import * as store from './store.js?v=20261221222000';
+import * as store from './store.js?v=20261221234000';
 
 const KEY = 'chatPrefs';
 export const DEFAULT_PREFS = {
@@ -146,6 +146,13 @@ async function bgUrl(id) {
 
 // ---------- 真实聊天详情页 ----------
 export async function applyChatPage(page, prefs, chat) {
+  // 自定义 CSS：每次进聊天都按这段对话自己的那份挂上（换会话即换）
+  try {
+    let st = document.getElementById('solo-custom-css');
+    if (!st) { st = document.createElement('style'); st.id = 'solo-custom-css'; document.head.appendChild(st); }
+    const css = String(prefs?.customCSS || '').trim();
+    st.textContent = css ? `.win-msg.chat-page { ${css} }` : '';
+  } catch (_) {}
   if (!page) return;
   page.dataset.shape = prefs.bubbleShape;
   page.dataset.darkbubble = prefs.darkBubble ? '1' : '0';

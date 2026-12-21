@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221222000';
-import * as store from '../../store.js?v=20261221222000';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221222000';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221222000';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221222000';
-import * as proactive from '../../proactive.js?v=20261221222000';
-import * as characterState from '../../character-state.js?v=20261221222000';
-import { formatPhoneCode } from '../../phone-code.js?v=20261221222000';
-import * as chatPrefs from '../../chat-prefs.js?v=20261221222000';
-import * as anxiety from '../../anxiety.js?v=20261221222000';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221234000';
+import * as store from '../../store.js?v=20261221234000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221234000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221234000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221234000';
+import * as proactive from '../../proactive.js?v=20261221234000';
+import * as characterState from '../../character-state.js?v=20261221234000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261221234000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261221234000';
+import * as anxiety from '../../anxiety.js?v=20261221234000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -21,8 +21,6 @@ export function createSoloSettings(D) {
     { title: '功能设置', items: [
       { k: 'pin', label: '置顶聊天', type: 'sw', desc: '把这段对话固定在列表最前' },
       { k: 'search', label: '查找聊天记录', type: 'nav' },
-      { k: 'nativeStatus', label: '原生状态栏', type: 'sw', desc: '状态值与内心的默认输出（关闭后整块从提示词移除）', on: 1 },
-      { k: 'customStatus', label: '自定义状态栏', type: 'nav' },
       { k: 'innerArchive', label: '内心档案', type: 'nav', desc: '状态链 · 心声流 · 状态区 · 联动' },
     ]},
     { title: 'AI 设置', items: [
@@ -34,26 +32,21 @@ export function createSoloSettings(D) {
       { k: 'bilingualPrompt', label: '双语提示词', type: 'nav' },
       { k: 'streamOnline', label: '线上流式生成', type: 'sw', desc: '仅当前会话：线上 AI 回复边生成边显示' },
       { k: 'streamOffline', label: '线下流式生成', type: 'sw', desc: '仅当前会话：线下 AI 回复边生成边显示' },
-      { k: 'imageCount', label: '传入最近图片数', type: 'quick' },
-      { k: 'agentComputer', label: 'TA 的电脑', type: 'nav', desc: '角色可使用的本地工具清单' },
+      { k: 'imageCount', label: '传入最近图片数', type: 'quick', desc: '把最近几张你发的图片原图一起给模型看（模型要支持识图）' },
     ]},
     { title: '外观与体验', items: [
       { k: 'chatBg', label: '聊天背景', type: 'quick', desc: '点一下直接选图，不进下一层' },
-      { k: 'videoBg', label: '视频通话背景', type: 'quick' },
-      { k: 'voiceBg', label: '语音通话背景', type: 'quick' },
       { k: 'darkBubble', label: '深色气泡', type: 'sw', desc: '黑白极简配色' },
       { k: 'bubbleShape', label: '气泡样式', type: 'quick', desc: '大圆角 / 方角 / 极简' },
       { k: 'fontSize', label: '聊天字号', type: 'quick', desc: '预览与气泡同步' },
       { k: 'wallpaper', label: '聊天壁纸', type: 'quick', desc: '网格 / 圆点 / 纯黑' },
-      { k: 'voiceStyle', label: '语音卡样式', type: 'quick', desc: 'iPod / 唱片 / 便签 / 纯文本' },
       { k: 'contextCount', label: '上下文条数', type: 'quick', desc: '送入模型的最近消息数' },
-      { k: 'dropSticker', label: '丢弃无效表情包', type: 'sw', desc: '角色发送不存在的表情包时自动丢弃该消息' },
+      { k: 'dropSticker', label: '丢弃无效表情包', type: 'sw', desc: 'TA 会用你的表情包；发了你没有的那个就整条丢掉（关=按文字显示）' },
       { k: 'screenFx', label: '全屏特效', type: 'nav', desc: '消息包含触发词时播放表情雨/礼花' },
       { k: 'customCSS', label: '自定义 CSS 样式', type: 'nav' },
     ]},
     { title: '角色状态', items: [
       { k: 'stateEnabled', label: '状态面板总开关', type: 'sw', desc: '关掉后不再要求 AI 输出状态块', on: 1 },
-      { k: 'stateDefaultOpen', label: '默认展开状态栏', type: 'sw' },
       { k: 'stateShowValues', label: '显示具体数值', type: 'sw', desc: '关=只看情绪和内心独白', on: 1 },
       { k: 'stateRoleCard', label: '本角色显示状态卡', type: 'sw', on: 1 },
       { k: 'schedule', label: '状态与作息', type: 'nav', desc: '在线 / 忙碌 / 离线，或按起床睡觉时间自动；群聊按这个决定 TA 在不在' },
@@ -261,7 +254,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221222000');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221234000');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });

@@ -1,28 +1,45 @@
 // 消息 App：完整 Pocket · Chats & Echo 设计稿（果冻导航切 Chats/Echo 两视图）+ 聊天详情页。
 // 无四 tab 栏；数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
 // 数据全部走 store；聊天沿用真实 API + 世界书/记忆注入 + 自动总结。
-import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261221222000';
-import * as store from '../store.js?v=20261221222000';
-import { completeChatOnce, completeChat, getConfig, chatReady } from '../api.js?v=20261221222000';
+import { el, icon64 as icon, escapeHtml, toast } from '../ui.js?v=20261221234000';
+import * as store from '../store.js?v=20261221234000';
+import { completeChatOnce, completeChat, streamChat, getConfig, chatReady } from '../api.js?v=20261221234000';
 // AI 回复按 Mio 逻辑：AI 在 JSON.messages 里自己决定分几条 → 一次性取全文 → 逐条入库/播放。
 // 所有气泡文本统一走 splitBubbleLines 规范化：一条气泡永远只有一行。
-import { buildLeanMessages, leanRule, leanMemory, userDisplayName } from './chat/reply-lean.js?v=20261221222000';
-import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261221222000';
+import { buildLeanMessages, leanRule, leanMemory, userDisplayName } from './chat/reply-lean.js?v=20261221234000';
+import { MIO_SEGMENT_RULE, parseAIReply, splitBubbleLines } from '../bubble-reply.js?v=20261221234000';
 
 // 全局唯一的规范化入口：任何来源的气泡文本都先拆成单行数组。
 // 幂等，可在每个渲染/入库边界重复调用，保证「时时刻刻」都是一条气泡一行。
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261221222000';
-import * as proactive from '../proactive.js?v=20261221222000';
-import * as characterState from '../character-state.js?v=20261221222000';
-import { buildRoundRule, buildLeanStateRule, applyTimeRules } from '../state-round.js?v=20261221222000';
-import { glyphForIcon } from '../app-icons.js?v=20261221222000';
-import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261221222000';
-import * as chatPrefs from '../chat-prefs.js?v=20261221222000';
-import * as anxiety from '../anxiety.js?v=20261221222000';
-import * as msgPopup from '../msg-popup.js?v=20261221222000';
-import * as panels from '../feature-panels.js?v=20261221222000';
-import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261221222000';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize, modeAOn, modeBOn, targetLangFor, translateUserInput, translateRoleReply, isForeign } from '../translation.js?v=20261221234000';
+import * as proactive from '../proactive.js?v=20261221234000';
+import * as characterState from '../character-state.js?v=20261221234000';
+import { buildRoundRule, buildLeanStateRule, applyTimeRules } from '../state-round.js?v=20261221234000';
+import { glyphForIcon } from '../app-icons.js?v=20261221234000';
+import { uniquePhoneCode, formatPhoneCode, normalizePhoneCode, findPersonaByCode, ensurePhoneCodes } from '../phone-code.js?v=20261221234000';
+import * as chatPrefs from '../chat-prefs.js?v=20261221234000';
+import * as anxiety from '../anxiety.js?v=20261221234000';
+import * as msgPopup from '../msg-popup.js?v=20261221234000';
+import * as panels from '../feature-panels.js?v=20261221234000';
+import { resolvePersonaTone, buildPersonaToneRule } from '../system/persona-tone.js?v=20261221234000';
+// 表情包预设（与表情包面板同一份）
+const STICKER_PRESETS = [{ e: '🥹', d: '委屈' }, { e: '😌', d: '安心' }, { e: '🥰', d: '喜欢' }, { e: '😴', d: '困' },
+  { e: '😎', d: '酷' }, { e: '🥺', d: '求你' }, { e: '😭', d: '哭' }, { e: '🤔', d: '思考' }];
+/** 流式预览：从还没写完的 JSON 里取「messages」最后一句正在写的话；不是 JSON 就取最后一行 */
+function streamPreview(acc) {
+  const s = String(acc || '');
+  const i = s.indexOf('"messages"');
+  if (i >= 0) {
+    const strs = [...s.slice(i + 10).matchAll(/"((?:[^"\\]|\\.)*)("?)/g)].map(m => m[1]);
+    const last = strs[strs.length - 1];
+    if (last) { try { return JSON.parse('"' + last.replace(/\\$/, '') + '"'); } catch (_) { return last; } }
+    return '';
+  }
+  if (/^\s*[{\[]/.test(s)) return '';
+  return s.replace(/<[^>]*>?/g, '').trim().split('\n').pop().slice(-120);
+}
+
 
 export const id = 'chat';
 export const name = '消息';
@@ -87,12 +104,12 @@ window.addEventListener('proactive-bubble', (e) => {
 // 之前 segScroll / scrollBottom / attachKeyboard 三处各自 rAF 滚动，且分段播放用
 // behavior:'smooth' 连续触发会互相打断重启 —— 真机上表现为三点/气泡一顿一顿地卡。
 // 现在所有滚动都走这里：同一帧只滚一次，瞬时到位，气泡自身的淡入动画负责柔和感。
-import { scrollChatBottom, attachKeyboard, fmtTime, fmtDay, fmtMoment, fmtDivider, avatarHtml, resolveMsgAvatar } from './chat/view-base.js?v=20261221222000';
-import { CHAT_SETTINGS_HTML, wireChatSettings, wireProactiveSettings, wireStateSettings, wireFavorites, wireChatDesignSettings, pickChatBgFile } from './chat/settings-panel.js?v=20261221222000';
-import { createProfilePage } from './chat/profile-page.js?v=20261221222000';
-import { createGroupUI } from './chat/group/index.js?v=20261221222000';
-import { createSoloSettings } from './chat/solo-settings.js?v=20261221222000';
-import { SEG_TIMING, segRand, segSleep, attachTranslationUI, chatOrder, chatCreated, sortChats, ensureChatOrder, otherSegmentRow, typingRow, segScroll, animateIn, playSegments, purgeTestChats, purgeSeedCompanion } from './chat/segments.js?v=20261221222000';
+import { scrollChatBottom, attachKeyboard, fmtTime, fmtDay, fmtMoment, fmtDivider, avatarHtml, resolveMsgAvatar } from './chat/view-base.js?v=20261221234000';
+import { CHAT_SETTINGS_HTML, wireChatSettings, wireProactiveSettings, wireStateSettings, wireFavorites, wireChatDesignSettings, pickChatBgFile } from './chat/settings-panel.js?v=20261221234000';
+import { createProfilePage } from './chat/profile-page.js?v=20261221234000';
+import { createGroupUI } from './chat/group/index.js?v=20261221234000';
+import { createSoloSettings } from './chat/solo-settings.js?v=20261221234000';
+import { SEG_TIMING, segRand, segSleep, attachTranslationUI, chatOrder, chatCreated, sortChats, ensureChatOrder, otherSegmentRow, typingRow, segScroll, animateIn, playSegments, purgeTestChats, purgeSeedCompanion } from './chat/segments.js?v=20261221234000';
 
 export function render(root, ctx) {
   const win = root.parentElement;
@@ -481,11 +498,11 @@ export function render(root, ctx) {
     const mediaSVG = (kind) => kind === 'wave'
       ? `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f0f0f3"/><g stroke="#cfcfd5" stroke-width="1.4" fill="none"><path d="M24 96c30-44 60-44 90 0s60 44 90 0 60-44 90 0 60 44 66 0"/><path d="M24 116c30-30 60-30 90 0s60 30 90 0 60-30 90 0 60 30 66 0"/></g><circle cx="180" cy="96" r="26" fill="#1f1f23"/><circle cx="180" cy="96" r="8" fill="#f0f0f3"/></svg>`
       : `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><rect width="360" height="180" fill="#f1f1f4"/><circle cx="272" cy="54" r="34" fill="#e2e2e6"/><circle cx="286" cy="46" r="28" fill="#f1f1f4"/><path d="M0 142c70-16 128-18 196-4 54 10 102 8 164-8v50H0z" fill="#e6e6ea"/><path d="M0 154c82-10 154-8 232 2 46 6 86 4 128-4v28H0z" fill="#dcdce1"/><line x1="48" y1="32" x2="48" y2="86" stroke="#c8c8ce" stroke-width="1.5"/><circle cx="48" cy="90" r="2.5" fill="#232326"/></svg>`;
-    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261221222000');
+    const ECHO_ENG = () => import('../system/moments-engine.js?v=20261221234000');
     // 好友申请：被删的角色发来的验证消息，通过就把 TA 的对话加回来
     async function renderFR() {
       const box = $('pc-fr'); if (!box) return;
-      const F = await import('../system/friend-request.js?v=20261221222000');
+      const F = await import('../system/friend-request.js?v=20261221234000');
       const pend = (await F.listRequests()).filter(r => r.status === 'pending');
       const pm = Object.fromEntries(((await store.getAll('personas')) || []).map(x => [x.id, x]));
       box.innerHTML = pend.map(r => { const per = pm[r.characterId] || {}; return `<div class="pc-fr__card">
@@ -727,7 +744,7 @@ export function render(root, ctx) {
         }
         const frb = e.target.closest('[data-fr]');
         if (frb) {
-          const F = await import('../system/friend-request.js?v=20261221222000');
+          const F = await import('../system/friend-request.js?v=20261221234000');
           if (frb.dataset.fr === 'ok') { await F.handleAcceptFriendRequest(frb.dataset.pid); chats = sortChats(await store.getAll('chats')); pcToast('已通过'); }
           else { await F.rejectFriendRequest(frb.dataset.id); pcToast('已拒绝'); }
           renderChats(); return;
@@ -785,7 +802,7 @@ export function render(root, ctx) {
             const ok = await ctx.confirm('删除对话？', `「${c.title}」的消息会一并删除。`, { okText: '删除', danger: true });
             if (ok) { for (const m of allMsgs.filter(m => m.chatId === c.id)) await store.del('messages', m.id); await store.del('chats', c.id); chats = chats.filter(x => x.id !== c.id); renderChats(); pcToast('已删除 ' + c.title);
               // 被删的那个人过一会儿会发来好友申请（按 TA 的人设写验证消息）
-              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261221222000').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
+              if (c.personaId) { const pid = c.personaId; const d = store.kvGet('echoReactDelay', null); setTimeout(() => { import('../system/friend-request.js?v=20261221234000').then(F => F.triggerDeleteFriendReaction(pid)).catch(() => {}); }, d != null ? Number(d) : 8000 + Math.random() * 12000); } }
           }
           return;
         }
@@ -1276,7 +1293,7 @@ export function render(root, ctx) {
         // 世界书分段注入：扫描最新消息 + 最近 6 条聊天记录，按角色过滤绑定
         let world = null;
         try {
-          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261221222000');
+          const { buildWorldSegments } = await import('../worldbook-engine.js?v=20261221234000');
           const recentTexts = history.slice(-7, -1).map(m => String(m.content || ''));
           const seg = await buildWorldSegments({ text: userTypedText, recentTexts, personaId: pidOfActive });
           if (seg.before || seg.after) world = seg;
@@ -1293,7 +1310,7 @@ export function render(root, ctx) {
           const leanChar = (ps.find(p => p.id === pidOfActive) || {}).name || chat.title || chat.name || 'TA';
           let leanUser = await userDisplayName();
           let maskCtx = '';
-          try { const { buildMaskContext } = await import('../mask-engine.js?v=20261221222000'); maskCtx = await buildMaskContext(pidOfActive); } catch (_) {}
+          try { const { buildMaskContext } = await import('../mask-engine.js?v=20261221234000'); maskCtx = await buildMaskContext(pidOfActive); } catch (_) {}
           const parts = [world.after, leanRule(leanChar, leanUser, maxSegLimit)];
           if (maskCtx) parts.push('【对方是谁】' + maskCtx);
           const mem = await leanMemory(pidOfActive, userTypedText);
@@ -1448,7 +1465,7 @@ export function render(root, ctx) {
         // 贯通：本周日程 + TA 最近的日记 + 最近的朋友圈，让聊天里的 TA 记得这些事
         try {
           const linked = [];
-          const C = await import('../system/calendar-system.js?v=20261221222000');
+          const C = await import('../system/calendar-system.js?v=20261221234000');
           const sched = await C.formatCalendarScheduleForPrompt(undefined, pidOfActive);
           if (sched) linked.push(sched);
           const diaries = ((await store.getAll('diaryEntries')) || []).filter(d => d.characterId === pidOfActive)
@@ -1462,7 +1479,7 @@ export function render(root, ctx) {
         // 用户面具注入（user 侧，告诉 AI「我是谁」）——按顺序：system 已就位，面具插在聊天记录前
         let maskCtx = '';
         try {
-          const { buildMaskContext } = await import('../mask-engine.js?v=20261221222000');
+          const { buildMaskContext } = await import('../mask-engine.js?v=20261221234000');
           maskCtx = await buildMaskContext(pidOfActive);
         } catch (_) {}
         if (maskCtx) history.unshift({ role: 'user', content: maskCtx });
@@ -1473,15 +1490,49 @@ export function render(root, ctx) {
           if (CE) {
             const prepared = CE.prepareMessagesForApi(history, { visionLimit: 6 });
             const built = CE.buildChatPromptMessages({ system: world || '', history: prepared, opts: { visionLimit: 6 } });
-            const bi = await import('../chat-prefs.js?v=20261221222000');
+            const bi = await import('../chat-prefs.js?v=20261221234000');
             if (bi?.getChatPrefs?.()?.bilingual) history.unshift({ role: 'system', content: CE.buildChatBilingualInstruction() });
             window.pbSystem.lastRound = { ...(window.pbSystem.lastRound || {}),
               chatEngine: { prepared: prepared.length, built: built.length, engine: 'chat-engine' } };
           }
         } catch (_) { /* 对齐层不拖垮主请求 */ }
         } // end legacy
-        // 非流式一次性取全文（Mio 的 askClean）
-        let raw = await completeChatOnce(reqMsgs || history, abortCtrl.signal, world);
+        // 引文翻译：角色复述你的话时换成 TA 自己正在说的语言
+        if (curPrefs.quoteTranslation) world.after = (world.after || '') + '\n\n【引文翻译】你复述或引用对方说过的话时，换成你自己当前在用的语言说出来，不要照抄原文。';
+        // 表情包：TA 可以用你的表情包（名字来自你的表情包库），单独一条写成［表情包：名字］
+        const stickerLib = [...(store.kvGet('fhStickers', []) || []), ...STICKER_PRESETS].filter(x => x && x.e);
+        if (stickerLib.length) world.after = (world.after || '') + '\n\n【表情包】想发表情包时，单独一条写成「［表情包：名字］」。能用的名字：' + [...new Set(stickerLib.map(x => x.d || x.e))].slice(0, 40).join('、') + '。别编不存在的。';
+        // 传入最近图片数：把你最近发的 N 张图原图附在这一轮请求的最后一条里（模型要支持识图）
+        const imgN = Math.max(0, Math.min(12, Number(curPrefs.imageCount) || 0));
+        if (imgN > 0 && reqMsgs && reqMsgs.length) {
+          try {
+            const imgs = msgs.filter(m => m.role === 'user' && m.type === 'image' && m.extra?.mediaId).slice(-imgN);
+            const urls = [];
+            for (const m of imgs) {
+              const rec = await store.getMedia(m.extra.mediaId);
+              const blob = rec?.blob || rec;
+              if (blob instanceof Blob) urls.push(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(''); fr.readAsDataURL(blob); }));
+            }
+            const last = reqMsgs[reqMsgs.length - 1];
+            if (urls.filter(Boolean).length) reqMsgs[reqMsgs.length - 1] = { role: last.role, content: [{ type: 'text', text: String(last.content) }, ...urls.filter(Boolean).map(u => ({ type: 'image_url', image_url: { url: u } }))] };
+          } catch (_) {}
+        }
+        // 流式：线上 / 线下各一个开关。边生成边把正在写的那句显示在「正在输入」气泡里，写完再正常分条落地
+        const streamOn = curPrefs.offlineMode ? !!curPrefs.streamOffline : !!curPrefs.streamOnline;
+        let raw;
+        if (streamOn) {
+          const live = typing.querySelector('.msg-bubble-other');
+          let acc = '', t0 = 0;
+          raw = await streamChat(reqMsgs || history, (d) => {
+            acc += d;
+            const now = Date.now(); if (now - t0 < 60 || !live) return; t0 = now;
+            const tail = streamPreview(acc);
+            if (tail) { live.textContent = tail; live.classList.add('is-streaming'); scrollBottom(); }
+          }, abortCtrl.signal, world);
+        } else {
+          // 非流式一次性取全文（Mio 的 askClean）
+          raw = await completeChatOnce(reqMsgs || history, abortCtrl.signal, world);
+        }
         typing.remove();
         // 回复侧插件 transform：llmResponse 瀑布 + messageReceived 只读广播
         try {
@@ -1518,7 +1569,7 @@ export function render(root, ctx) {
         maybeAutoSummarize(pidOfActive, userTypedText, cleaned);
         // 正则后处理：AI 回复后本地清洗（去标签/去思考链等，走用户设置页规则）
         try {
-          const { applyRegexes } = await import('../mask-engine.js?v=20261221222000');
+          const { applyRegexes } = await import('../mask-engine.js?v=20261221234000');
           cleaned = await applyRegexes(cleaned);
         } catch (_) {}
         // 正则分派：[2]AI输出 环节单独再跑一遍，剧情模式下 [状态栏]/[内心] 原样保留
@@ -1552,6 +1603,15 @@ export function render(root, ctx) {
         let thoughtText = String(parsed.thought || '').trim();
         if (!looksLikeThought(thoughtText)) thoughtText = '';
         let segments = normalizeSegments(parsed.messages);
+        // TA 发的表情包：库里有就换成那个表情；没有时开了「丢弃无效表情包」就整条丢掉，否则留文字
+        segments = segments.flatMap(seg => {
+          const m = String(seg).trim().match(/^[［\[]\s*表情包\s*[:：]\s*(.+?)\s*[］\]]$/);
+          if (!m) return [seg];
+          const hit = stickerLib.find(x => x.d === m[1] || x.e === m[1]);
+          if (hit) return [hit.e];
+          return curPrefs.dropInvalidSticker ? [] : [seg];
+        });
+        if (!segments.length) segments = ['…'];
         // 一条最多 N 条：硬上限。超出部分并入最后一条（不丢任何内容），并同步 thought 归属。
         if (maxSegLimit > 0 && segments.length > maxSegLimit) {
           const tail = segments.slice(maxSegLimit - 1).join(' ');
@@ -1882,7 +1942,7 @@ export function render(root, ctx) {
     // 钱包贯通：转账从零钱扣，流水进 walletTransactions
     let W = null;
     const showBal = () => { if (W) sheet.querySelector('#xf-bal').textContent = W.formatWalletAmount(W.getWalletBalance(W.loadWalletState()), 'CNY'); };
-    import('../system/wallet.js?v=20261221222000').then(m => { W = m; showBal(); }).catch(() => {});
+    import('../system/wallet.js?v=20261221234000').then(m => { W = m; showBal(); }).catch(() => {});
     sheet.querySelector('[data-act="topup"]').addEventListener('click', async () => {
       const v = parseFloat(prompt('充值金额（¥）', '200') || '');
       if (!W || !isFinite(v) || v <= 0) return;
@@ -1996,7 +2056,7 @@ export function render(root, ctx) {
     const shell = p.closest('.app-shell');
     if (shell) shell.classList.add('is-masking');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261221222000');
+      const { render: renderMasks } = await import('./masks.js?v=20261221234000');
       await renderMasks(p, ctx, () => renderProfile());
     } catch (e) {
       if (shell) shell.classList.remove('is-masking');
@@ -2012,7 +2072,7 @@ export function render(root, ctx) {
   let autoSummarizing = false;
   async function maybeAutoSummarize(pid, userText, aiText) {
     try {
-      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261221222000');
+      const { getMemConfig, summarizeChat } = await import('../memory-engine.js?v=20261221234000');
       const cfg = await getMemConfig();
       if (!cfg.memAuto) return;
       // 每个角色各数各的轮数（以前全局一个计数，几个角色轮着聊会互相串）
@@ -2077,7 +2137,7 @@ export function render(root, ctx) {
     const maskRow = shell.querySelector('.profile-row[data-act="mask"]');
     if (maskRow) {
       try {
-        const { resolveActiveMask } = await import('../mask-engine.js?v=20261221222000');
+        const { resolveActiveMask } = await import('../mask-engine.js?v=20261221234000');
         const activeP = (await store.getAll('personas')).find(x => x.active);
         const mask = await resolveActiveMask(activeP?.id || '');
         const n = maskRow.querySelector('.val');

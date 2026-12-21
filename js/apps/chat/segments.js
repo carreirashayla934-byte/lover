@@ -1,9 +1,10 @@
 // 聊天：AI 分段气泡播放、翻译条、会话排序（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221222000';
-import * as store from '../../store.js?v=20261221222000';
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261221222000';
-import { ensurePhoneCodes } from '../../phone-code.js?v=20261221222000';
-import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261221222000';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221234000';
+import * as store from '../../store.js?v=20261221234000';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261221234000';
+import { ensurePhoneCodes } from '../../phone-code.js?v=20261221234000';
+import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261221234000';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261221234000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 // ===== AI 气泡回复（按 Mio 逻辑）=====
 // 全程只有一个「···」打字气泡（请求期间）；拿到全文后 AI 决定分几条，
@@ -35,8 +36,13 @@ export function attachTranslationUI(node, rec) {
   const small = el('div', { class: 'msg-translation', text: other });
   col.insertBefore(small, bub.nextSibling);
   bub.classList.add('has-trans');
+  // 折叠中文译文：开着时译文先藏起来，点一下气泡才出现；再点才是原文/译文对调
+  let collapsed = false;
+  try { collapsed = !!getChatPrefs(rec.chatId).collapseBilingualTranslation; } catch (_) {}
+  if (collapsed) { small.hidden = true; bub.classList.add('trans-folded'); }
   let flipped = false;
   bub.addEventListener('click', () => {
+    if (small.hidden) { small.hidden = false; bub.classList.remove('trans-folded'); return; }
     flipped = !flipped;
     bub.textContent = flipped ? other : foreign;
     small.textContent = flipped ? foreign : other;
