@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261221205500';
+import { kvGet, kvSet } from './store.js?v=20261221211500';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -22,6 +22,7 @@ export function applyGlass() {
   phone.classList.toggle('glass-liquid', liquid);
   phone.classList.toggle('liquid-global', liquid && isLiquidGlobal());
   phone.dataset.glassTex = getGlassTex();
+  syncGlassSweep();
 }
 
 // 玻璃质感（全局）：off / frosted 雾面 / clear 清透 / deep 深玻璃。
@@ -48,4 +49,65 @@ export async function setLiquidGlobal(on) {
   await kvSet('liquidGlobal', on ? 1 : 0);
   applyGlass();
   return !!on;
+}
+
+// ===== 全局玻璃主题（2026-12-21）=====
+// 每个界面都要玻璃：不靠一个个 App 去写类名，而是扫一遍屏幕里「不透明的白底/黑底」元素，
+// 整页底 → .g-page（透明，露出背后的模糊壁纸），卡片/列表/按钮面 → .g-surf（磨砂玻璃）。
+// 聊天气泡区和 iMessage 输入条不动（用户规则：聊天框保持 iMessage）。新开的界面用 MutationObserver 跟着扫。
+const SKIP = '.chat-wrap, .input-area, .booting, .lockscreen, .desktop, .state-panel__mask, canvas, video, img, svg, input[type="range"], .sp3-stone, .gc-vrp';
+let mo = null, pending = new Set(), timer = 0;
+function rgbaOf(str) {
+  const m = String(str).match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+  return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+}
+function classify(el, dark, W, H) {
+  if (!(el instanceof HTMLElement) || el.classList.contains('g-surf') || el.classList.contains('g-page')) return;
+  if (el.closest(SKIP)) return;
+  const cs = getComputedStyle(el);
+  const c = rgbaOf(cs.backgroundColor);
+  if (!c || c.a < 0.82) return;
+  const light = c.r >= 228 && c.g >= 228 && c.b >= 228;
+  const deep = c.r <= 48 && c.g <= 48 && c.b <= 52;
+  if (dark ? !deep : !light) return;
+  const r = el.getBoundingClientRect();
+  if (r.width < 44 || r.height < 26) return;
+  if (r.width >= W * 0.92 && r.height >= H * 0.55) el.classList.add('g-page');
+  else el.classList.add('g-surf');
+}
+function sweep() {
+  timer = 0;
+  const phone = document.getElementById('phone');
+  if (!phone || !phone.hasAttribute('data-glass-on')) { pending.clear(); return; }
+  const screen = document.getElementById('screen') || phone;
+  const box = screen.getBoundingClientRect();
+  const dark = /dark/.test(document.documentElement.className + ' ' + phone.className + ' ' + document.body.className);
+  const roots = [...pending]; pending.clear();
+  let n = 0;
+  for (const root of roots) {
+    if (!root.isConnected) continue;
+    const list = [root, ...root.querySelectorAll('*')];
+    for (const el of list) { classify(el, dark, box.width, box.height); if (++n > 4000) break; }
+  }
+}
+function queue(node) {
+  if (node && node.nodeType === 1) pending.add(node);
+  if (!timer) timer = setTimeout(sweep, 80);
+}
+function unsweep() {
+  document.querySelectorAll('.g-surf, .g-page').forEach(el => el.classList.remove('g-surf', 'g-page'));
+}
+export function syncGlassSweep() {
+  const phone = document.getElementById('phone');
+  if (!phone) return;
+  const on = getGlassTex() !== 'off';
+  phone.toggleAttribute('data-glass-on', on);
+  if (!on) { mo?.disconnect(); mo = null; unsweep(); return; }
+  unsweep();
+  if (!mo) {
+    mo = new MutationObserver(recs => { for (const r of recs) { if (r.type === 'childList') r.addedNodes.forEach(queue); else queue(r.target); } });
+    mo.observe(phone, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  queue(phone);
 }

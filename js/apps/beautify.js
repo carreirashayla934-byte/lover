@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261221205500';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261221205500';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261221205500';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261221205500';
+import { toast } from '../ui.js?v=20261221211500';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261221211500';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261221211500';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261221211500';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -102,14 +102,14 @@ const TEMPLATE = `<div class="btf-page">
 
     <!-- 玻璃质感（全局） -->
     <section class="sec" aria-labelledby="sec-tex">
-      <div class="sec-head"><h2 id="sec-tex">玻璃质感</h2><span class="sec-tag" aria-hidden="true">TEXTURE</span></div>
+      <div class="sec-head"><h2 id="sec-tex">玻璃主题 · 全局</h2><span class="sec-tag" aria-hidden="true">TEXTURE</span></div>
       <div class="tex-row" role="radiogroup" aria-labelledby="sec-tex">
         <button type="button" role="radio" class="tex-pill" data-tex="off">关闭</button>
         <button type="button" role="radio" class="tex-pill" data-tex="frosted">雾面</button>
         <button type="button" role="radio" class="tex-pill" data-tex="clear">清透</button>
         <button type="button" role="radio" class="tex-pill" data-tex="deep">深玻璃</button>
       </div>
-      <p class="tex-note">整台手机一起变：卡片、列表、开关、输入框、桌面 App 图标，深浅跟随主题。</p>
+      <p class="tex-note">每个界面一起变玻璃，设置也是；和 设置 首页的「玻璃主题」是同一个开关。</p>
     </section>
 
     <!-- 液态开关 -->

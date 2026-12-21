@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261221205500';
-import * as store from '../store.js?v=20261221205500';
-import { kvGet, kvSet } from '../store.js?v=20261221205500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261221211500';
+import * as store from '../store.js?v=20261221211500';
+import { kvGet, kvSet } from '../store.js?v=20261221211500';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261221205500';
-import { render as renderDataManage } from './datamanage.js?v=20261221205500';
-import { render as renderRegex } from './regex.js?v=20261221205500';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261221205500';
-import * as msgPopup from '../msg-popup.js?v=20261221205500';
-import * as preset from '../preset.js?v=20261221205500';
-import * as panels from '../feature-panels.js?v=20261221205500';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261221205500';
-import * as sound from '../sound.js?v=20261221205500';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261221205500';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261221205500';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261221211500';
+import { render as renderDataManage } from './datamanage.js?v=20261221211500';
+import { render as renderRegex } from './regex.js?v=20261221211500';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261221211500';
+import * as msgPopup from '../msg-popup.js?v=20261221211500';
+import * as preset from '../preset.js?v=20261221211500';
+import * as panels from '../feature-panels.js?v=20261221211500';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261221211500';
+import * as sound from '../sound.js?v=20261221211500';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261221211500';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261221211500';
 
 export const id = 'settings';
 export const name = '设置';
@@ -151,6 +151,17 @@ export async function render(root, ctx) {
     darkCard.append(sw);
     wrap.append(darkCard);
 
+    // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261221211500');
+    const glassCard = el('div', { class: 'iset-row iset-glass' });
+    const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃']];
+    glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico">${icon('sparkle')}</span><span class="iset-row__label">玻璃主题 · 全局</span></span>
+      <div class="tex-row" role="radiogroup">${TEX.map(([k, n]) => `<button type="button" role="radio" class="tex-pill" data-tex="${k}">${n}</button>`).join('')}</div>`;
+    const paintG = v => glassCard.querySelectorAll('.tex-pill').forEach(b => { const on = b.dataset.tex === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    paintG(getGlassTex());
+    glassCard.querySelectorAll('.tex-pill').forEach(b => b.addEventListener('click', async () => { paintG(await setGlassTex(b.dataset.tex)); toast(b.dataset.tex === 'off' ? '已关闭玻璃主题' : '玻璃主题：' + b.textContent); }));
+    wrap.append(glassCard);
+
     // iOS 分组卡片：一张白卡内多行、细线分隔；图标黑白方块（跟随主题反色）
     wrap.append(el('div', { class: 'iset-group__title', text: '设备' }));
     const g1 = el('div', { class: 'iset-card' });
@@ -176,7 +187,7 @@ export async function render(root, ctx) {
       isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261221205500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261221211500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -249,7 +260,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261221205500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261221211500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -709,7 +720,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261221205500');
+      const { render: renderMasks } = await import('./masks.js?v=20261221211500');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));

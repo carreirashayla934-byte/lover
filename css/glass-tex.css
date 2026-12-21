@@ -50,3 +50,27 @@
 .tex-pill { height: 36px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--c-line, rgba(0,0,0,.12)); background: transparent; color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
 .tex-pill.on { background: var(--c-black, #111); color: #fff; border-color: var(--c-black, #111); }
 .tex-note { margin: 10px 2px 0; font-size: 12px; opacity: .6; }
+
+/* ===== 全局玻璃主题：每个界面（含设置）都变玻璃 ===== */
+#phone[data-glass-on]{--ga:.5;--gb:18px;--gs:150%}
+#phone[data-glass-tex="clear"][data-glass-on]{--ga:.26;--gb:10px;--gs:130%}
+#phone[data-glass-tex="deep"][data-glass-on]{--ga:.62;--gb:32px;--gs:190%}
+/* App 窗口：底透明，铺一层模糊壁纸当「玻璃后面的东西」 */
+#phone[data-glass-on] .window{background:transparent!important;isolation:isolate}
+#phone[data-glass-on] .window::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(226,226,226,.30));
+  -webkit-backdrop-filter:blur(calc(var(--gb) * 1.6)) saturate(var(--gs));backdrop-filter:blur(calc(var(--gb) * 1.6)) saturate(var(--gs))}
+#phone[data-glass-on] .g-page{background-color:transparent!important;background-image:none!important}
+#phone[data-glass-on] .g-surf{
+  background-color:rgba(255,255,255,var(--ga))!important;background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 60%)!important;
+  -webkit-backdrop-filter:blur(var(--gb)) saturate(var(--gs));backdrop-filter:blur(var(--gb)) saturate(var(--gs));
+  border-color:rgba(255,255,255,.62)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 .5px rgba(255,255,255,.5),0 8px 24px -14px rgba(0,0,0,.18)!important}
+.theme-dark #phone[data-glass-on] .window::before,#phone.theme-dark[data-glass-on] .window::before{background:linear-gradient(160deg,rgba(20,20,22,.55),rgba(8,8,10,.6))}
+.theme-dark #phone[data-glass-on] .g-surf,#phone.theme-dark[data-glass-on] .g-surf{
+  background-color:rgba(38,38,42,var(--ga))!important;background-image:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 60%)!important;
+  border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px -14px rgba(0,0,0,.5)!important}
+/* 设置首页的玻璃主题卡 */
+.iset-row.iset-glass{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto}
+.iset-glass .tex-row{display:flex;gap:6px;flex-wrap:wrap}
+.iset-glass .tex-pill{height:32px;padding:0 14px;font-size:13px}
