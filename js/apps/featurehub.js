@@ -1,9 +1,9 @@
 // 功能一览 App —— 清单总览（黑白灰极简）+ 缺失功能补全入口
 // 已有功能：点击直达对应 App / 面板；缺失功能：在本模块内做成真实可用的子页。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261221234000';
-import * as store from '../store.js?v=20261221234000';
-import { getConfig, setConfig } from '../api.js?v=20261221234000';
-import * as sound from '../sound.js?v=20261221234000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261222000500';
+import * as store from '../store.js?v=20261222000500';
+import { getConfig, setConfig } from '../api.js?v=20261222000500';
+import * as sound from '../sound.js?v=20261222000500';
 
 export const id = 'featurehub';
 export const name = '功能一览';

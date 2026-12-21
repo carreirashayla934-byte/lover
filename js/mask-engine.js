@@ -1,6 +1,6 @@
 // 面具引擎：解析当前角色绑定的面具 → 构造 user 侧「我是谁」注入；AI 回复后本地正则清洗。
 // 数据全部走 store。注入顺序由 chat.js 负责组装：预设→世界书→面具→聊天记录。
-import * as store from './store.js?v=20261221234000';
+import * as store from './store.js?v=20261222000500';
 
 /**
  * 解析当前生效的面具：优先当前角色(personaId)绑定的 maskId，其次全局 activeMaskId。

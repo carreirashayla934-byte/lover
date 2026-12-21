@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221234000';
-import * as store from '../../store.js?v=20261221234000';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221234000';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221234000';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221234000';
-import * as proactive from '../../proactive.js?v=20261221234000';
-import * as characterState from '../../character-state.js?v=20261221234000';
-import { formatPhoneCode } from '../../phone-code.js?v=20261221234000';
-import * as chatPrefs from '../../chat-prefs.js?v=20261221234000';
-import * as anxiety from '../../anxiety.js?v=20261221234000';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261222000500';
+import * as store from '../../store.js?v=20261222000500';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261222000500';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261222000500';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261222000500';
+import * as proactive from '../../proactive.js?v=20261222000500';
+import * as characterState from '../../character-state.js?v=20261222000500';
+import { formatPhoneCode } from '../../phone-code.js?v=20261222000500';
+import * as chatPrefs from '../../chat-prefs.js?v=20261222000500';
+import * as anxiety from '../../anxiety.js?v=20261222000500';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -36,6 +36,8 @@ export function createSoloSettings(D) {
     ]},
     { title: '外观与体验', items: [
       { k: 'chatBg', label: '聊天背景', type: 'quick', desc: '点一下直接选图，不进下一层' },
+      { k: 'videoBg', label: '视频通话背景', type: 'quick', desc: '视频通话里 TA 的画面' },
+      { k: 'voiceBg', label: '语音通话背景', type: 'quick', desc: '语音通话的虚化背景' },
       { k: 'darkBubble', label: '深色气泡', type: 'sw', desc: '黑白极简配色' },
       { k: 'bubbleShape', label: '气泡样式', type: 'quick', desc: '大圆角 / 方角 / 极简' },
       { k: 'fontSize', label: '聊天字号', type: 'quick', desc: '预览与气泡同步' },
@@ -254,7 +256,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221234000');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261222000500');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });

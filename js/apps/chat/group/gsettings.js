@@ -1,11 +1,11 @@
 // 群聊设置：头部（编辑群资料）/ 设定 / 美化 / 会话；成员管理与角色名片
-import * as store from '../../../store.js?v=20261221234000';
+import * as store from '../../../store.js?v=20261222000500';
 import {
   ME, loadGroup, saveGroup, deleteGroup, personasAll, memberOf, roleOf, ROLE_LABEL, groupMessages, resolveMask,
   presenceOf, scheduleEditorHtml, wireScheduleEditor, readScheduleEditor, stickerGroups,
-} from './gdata.js?v=20261221234000';
-import { buildContext, estimateTokens, summarize, DEFAULT_SUMMARY_PROMPT, presenceMap } from './gengine.js?v=20261221234000';
-import { esc, avatar, groupAvatar, IC, pickFile, compressToBlob } from './gview.js?v=20261221234000';
+} from './gdata.js?v=20261222000500';
+import { buildContext, estimateTokens, summarize, DEFAULT_SUMMARY_PROMPT, presenceMap } from './gengine.js?v=20261222000500';
+import { esc, avatar, groupAvatar, IC, pickFile, compressToBlob } from './gview.js?v=20261222000500';
 
 const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch']];
 const BUBBLES = [['mono', '黑白'], ['soft', '浅灰'], ['ink', '全黑'], ['paper', '纸感'], ['line', '描边']];
