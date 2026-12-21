@@ -1,31 +1,31 @@
 // 启动入口：初始化数据层、锁屏、桌面、液态玻璃、全局交互。
-import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261221143000';
-import { openApp, goHome, currentApps } from './router.js?v=20261221143000';
-import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261221143000';
-import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261221143000';
-import { getConfig, chatReady } from './api.js?v=20261221143000';
-import { createOptics, refreshAll } from './optics.js?v=20261221143000';
-import { applyGlass } from './glass.js?v=20261221143000';
-import { startReminderLoop, nextOccurrence } from './notify.js?v=20261221143000';
-import { initChrome } from './chrome.js?v=20261221143000';
-import { startProactive } from './proactive.js?v=20261221143000';
-import { initMsgPopup } from './msg-popup.js?v=20261221143000';
-import { initEventBridge } from './event-bridge.js?v=20261221143000';
-import * as sound from './sound.js?v=20261221143000';
-import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261221143000';
-import { applyIconSize } from './icon-size.js?v=20261221143000';
-import { appIcon } from './app-icons.js?v=20261221143000';
-import { appLineIcon } from './app-line-icons.js?v=20261221143000';
-import { appIcon58 } from './app-icons-58.js?v=20261221143000';
-import { initInnerLogic } from './inner-logic.js?v=20261221143000';
-import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261221143000';
-import { initStateRound } from './state-round.js?v=20261221143000';
-import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261221143000';
-import { initStatusSandbox } from './status-sandbox.js?v=20261221143000';
-import { initGroupEngine } from './group-engine.js?v=20261221143000';
-import { initMessageEffects } from './message-effects.js?v=20261221143000';
-import { initRegexScopes } from './regex-scopes.js?v=20261221143000';
-import { initPushService } from './push-service.js?v=20261221143000';
+import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261221174000';
+import { openApp, goHome, currentApps } from './router.js?v=20261221174000';
+import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261221174000';
+import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261221174000';
+import { getConfig, chatReady } from './api.js?v=20261221174000';
+import { createOptics, refreshAll } from './optics.js?v=20261221174000';
+import { applyGlass } from './glass.js?v=20261221174000';
+import { startReminderLoop, nextOccurrence } from './notify.js?v=20261221174000';
+import { initChrome } from './chrome.js?v=20261221174000';
+import { startProactive } from './proactive.js?v=20261221174000';
+import { initMsgPopup } from './msg-popup.js?v=20261221174000';
+import { initEventBridge } from './event-bridge.js?v=20261221174000';
+import * as sound from './sound.js?v=20261221174000';
+import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261221174000';
+import { applyIconSize } from './icon-size.js?v=20261221174000';
+import { appIcon } from './app-icons.js?v=20261221174000';
+import { appLineIcon } from './app-line-icons.js?v=20261221174000';
+import { appIcon58 } from './app-icons-58.js?v=20261221174000';
+import { initInnerLogic } from './inner-logic.js?v=20261221174000';
+import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261221174000';
+import { initStateRound } from './state-round.js?v=20261221174000';
+import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261221174000';
+import { initStatusSandbox } from './status-sandbox.js?v=20261221174000';
+import { initGroupEngine } from './group-engine.js?v=20261221174000';
+import { initMessageEffects } from './message-effects.js?v=20261221174000';
+import { initRegexScopes } from './regex-scopes.js?v=20261221174000';
+import { initPushService } from './push-service.js?v=20261221174000';
 
 const QUOTES = [
   '今天也要好好生活呀。',
@@ -225,7 +225,7 @@ function bindEditBar() {
   if (add) add.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
-      const X = window.pbExtras || await import('./extras.js?v=20261221143000');
+      const X = window.pbExtras || await import('./extras.js?v=20261221174000');
       const mode = X.cycleWidgetMode();
       toast('小组件：' + (X.WIDGET_LABEL?.[mode] || mode));
     } catch (_) { toast('小组件暂不可用'); }
@@ -392,7 +392,7 @@ async function boot() {
     window.fhBeep = (kind) => sound.play(kind);   // 全局提示音（支持上传，聊天发送/接收调用）
     startProactive();   // 角色主动发信息：每分钟检查一次（不连酒馆）
     initMsgPopup((id) => openApp(id, ctx));  // 消息弹窗：AI 来信时若不在该聊天页，弹玻璃横幅
-    import('./music-float.js?v=20261221143000').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
+    import('./music-float.js?v=20261221174000').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
     initEventBridge((id) => openApp(id, ctx)); // 角色动态（朋友圈/日记/日程）→ 横幅 + 桌面角标
     initInnerLogic();       // 内心逻辑引擎：契约 / 容错解析 / 状态链 / 状态区 / 补提 / 心声档案
     initInnerArchiveUI();   // 内心档案弹层（自创 UI，不改已有界面）

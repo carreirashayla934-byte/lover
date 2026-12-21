@@ -1852,3 +1852,11 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .dm-zip b { font-size: 15px; } .dm-zip small { font-size: 12px; opacity: .6; }
 .dm-zip em { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
 .dm-zip:active { opacity: .85; }
+/* Token 每次请求明细（黑白细线） */
+.tk-log{margin-top:12px;border-top:1px solid var(--c-line,#e8e8e8);padding-top:10px}
+.tk-log__h{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 4px;font-size:11px;color:#9a9a9a}
+.tk-log__list{max-height:260px;overflow:auto}
+.tk-log__row{display:grid;grid-template-columns:1fr auto auto auto 56px;gap:8px;align-items:center;padding:8px 0;font-size:12px;color:#6c6c70;border-bottom:1px solid #f2f2f2;font-variant-numeric:tabular-nums}
+.tk-log__row b{font-weight:500;color:#0b0b0b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-log__row em{font-style:normal;font-weight:600;color:#0b0b0b;text-align:right}
+.tk-log__empty{font-size:12px;color:#9a9a9a;padding:10px 0;text-align:center}

@@ -118,3 +118,23 @@
 .theme-dark .sp2-list{background:#1c1c1e;border-color:#38383a}
 .theme-dark .sp2-row+.sp2-row{border-color:#38383a}
 .theme-dark .sp2-x,.theme-dark .sp2-bar,.theme-dark .sp2-chip{background:#2c2c2e}
+/* v2 · 黑白极简（UI素材会2.0）：白卡细线、黑色只给涨的胶囊和数值条 */
+.state-panel.sp2 .sp-card.sp2-card{background:#fff;color:#0b0b0b;border:1px solid #e8e8e8;border-bottom:0;box-shadow:0 -6px 30px rgba(0,0,0,.08)}
+.sp2-head h1{font-size:19px;font-weight:600;letter-spacing:0}
+.sp2-head p{font-size:10px;letter-spacing:.14em;color:#9a9a9a;margin-top:4px}
+.sp2-x{background:#fff;border:1px solid #e8e8e8;color:#0b0b0b;font-size:12px}
+.sp2-voice{background:#fff;border:1px solid #e8e8e8;border-radius:22px;font-size:15px;line-height:1.7;color:#0b0b0b;padding:18px 20px 18px 34px}
+.sp2-voice::before{content:"";left:18px;top:20px;bottom:20px;width:2px;height:auto;border-radius:1px;background:#0b0b0b}
+.sp2-list{border:1px solid #e8e8e8;border-radius:22px}
+.sp2-row{grid-template-columns:64px 1fr 30px 44px;padding:14px 16px}
+.sp2-row+.sp2-row{border-top:1px solid #f0f0f0}
+.sp2-name{display:flex;flex-direction:column;font-size:14px;font-weight:500;line-height:1.2}
+.sp2-name small{font-size:8px;letter-spacing:.12em;color:#b0b0b0;font-weight:400;margin-top:3px}
+.sp2-bar{height:4px;border-radius:2px;background:#f0f0f0}
+.sp2-bar i{background:#0b0b0b;border-radius:2px}
+.sp2-val{font-weight:600;color:#0b0b0b}
+.sp2-chip{background:#fff;border:1px solid #e8e8e8;color:#9a9a9a;font-weight:500}
+.sp2-chip.up{background:#0b0b0b;border-color:#0b0b0b;color:#fff}
+.sp2-chip.down{background:#fff;border-color:#0b0b0b;color:#0b0b0b}
+.sp2-why{font-size:12px;color:#9a9a9a;padding-left:2px}
+.sp2-grab{background:#e0e0e0;width:32px;height:4px}

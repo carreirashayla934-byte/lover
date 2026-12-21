@@ -1,8 +1,8 @@
 // 角色状态面板：AI 每轮回复末尾额外输出 <状态>...</状态> 块，前端解析剥离、
 // 存 IndexedDB（每角色独立），并渲染成对话流里可折叠的「TA的内心」卡。
 // 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
-import * as store from './store.js?v=20261221143000';
-import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261221143000';
+import * as store from './store.js?v=20261221174000';
+import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261221174000';
 
 const SETTINGS_KEY = 'statePanelSettings';
 const STORE = 'characterStates'; // DB 对象仓库：{ roleId, ...state }
@@ -291,7 +291,7 @@ function escapeText(v) {
 }
 
 // ---- 心声状态卡（2026-12-21 重写，苹果风）：心声一句 + 四个数值，每项带这轮的 +/- ----
-const ROWS = [['affection', '好感', '#ff375f'], ['anxiety', '焦虑', '#ff9f0a'], ['possession', '占有', '#5e5ce6'], ['desire', '性欲', '#bf5af2']];
+const ROWS = [['affection', '好感', 'AFFECTION'], ['anxiety', '焦虑', 'ANXIETY'], ['possession', '占有', 'POSSESSION'], ['desire', '性欲', 'DESIRE']];
 function timeAgo(iso) {
   const t = new Date(iso || 0).getTime(); if (!t) return '';
   const m = Math.round((Date.now() - t) / 60000);
@@ -306,11 +306,11 @@ function cardHtml(st, thought, showValues, name) {
   };
   const voice = String(thought || st.monologue || '').trim();
   return `<div class="sp2-grab"></div>
-    <header class="sp2-head"><div><h1>${escapeText(name || 'TA')} 的心声</h1><p>${escapeText(timeAgo(st.updatedAt))}</p></div><button class="sp2-x" data-sp-close aria-label="关闭">✕</button></header>
+    <header class="sp2-head"><div><h1>${escapeText(name || 'TA')} 的心声</h1><p>INNER VOICE · ${escapeText(timeAgo(st.updatedAt))}</p></div><button class="sp2-x" data-sp-close aria-label="关闭">✕</button></header>
     <blockquote class="sp2-voice">${voice ? escapeText(voice) : '<span class="sp2-empty">还没有心声，聊两句就有了</span>'}</blockquote>
     ${showValues ? `<div class="sp2-list">${ROWS.map(([k, label, color]) => `
-      <div class="sp2-row" style="--c:${color};--v:${v(st[k])}">
-        <span class="sp2-name">${label}</span>
+      <div class="sp2-row" style="--v:${v(st[k])}">
+        <span class="sp2-name">${label}<small>${color}</small></span>
         <span class="sp2-bar"><i></i></span>
         <b class="sp2-val">${v(st[k])}</b>${chip(k)}
       </div>`).join('')}</div>` : ''}
