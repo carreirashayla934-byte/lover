@@ -46,3 +46,8 @@
 
 ## 备份
 设置 › 数据管理：「整合导出」出一个 .zip（data.json + media/ 原文件），导入同时认 .zip 和旧 .json。换设备、换浏览器、换网址都靠它。
+
+## 2026-12-21
+- 单聊回复默认走 js/apps/chat/reply-lean.js（剧本体上下文，一轮只打 1 次 API）。新增注入内容先想清楚 token，不要在 lean 路径里重复塞聊天记录。
+- 玻璃质感是全局的：#phone[data-glass-tex]（css/glass-tex.css）。新 UI 的卡片/开关沿用 --lg-* 变量即可自动跟随。
+- applyChatPage 会被实时总线高频调用：里面不许做「先清空再异步重建」的 DOM/背景操作。

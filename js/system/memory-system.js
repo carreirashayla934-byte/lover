@@ -1,6 +1,6 @@
 // js/system/memory-system.js —— 对方「记忆体系」
 // 核心记忆构建 / 注入格式化 / 摘要 / Embedding 语义检索 / 场景记忆 / 便签墙记忆。
-import { cleanText, clamp, similarity, put, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261221123000';
+import { cleanText, clamp, similarity, put, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261221131500';
 
 const CFG = 'sysMemoryCfg';
 export const DEFAULT_MEM_CFG = { coreLimit: 12, halfLifeDays: 30, digestLen: 160, embedTopK: 6 };
@@ -96,14 +96,15 @@ export async function writeDigest(personaId, kind, messages = []) {
   // AI 摘要：一次轻量请求出「一句话摘要」，没配 API / 失败静默降级为截取拼接
   let text = '', source = 'local';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261221123000');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261221131500');
     const acfg = await getConfig();
-    if (chatReady(acfg) && ['轮次', '日', '月', '手动总结', '剧情'].includes(kind)) {
+    // 省 token：每轮都会写一条「轮次」摘要，以前每轮都额外打一次 API；现在轮次只走本地抽取，AI 摘要留给手动 / 日 / 月 / 剧情
+    if (chatReady(acfg) && ['日', '月', '手动总结', '剧情'].includes(kind)) {
       const instruction = kind === '日' ? '写成一段第一人称的当日日记，80字以内，口语化，只输出正文。'
         : kind === '月' ? '提炼这个月值得记住的事，写成一段简短的月度总结，100字以内，只输出正文。'
         : '把下面这段对话压缩成一句不超过 ' + cfg.digestLen + ' 字的中文摘要，只输出摘要本身，不要解释、不要引号。';
       const ai = await completeChat([
-        { role: 'user', content: lines.slice(-12).join('\n') },
+        { role: 'user', content: messages.filter(m => cleanText(m.content || '')).slice(-12).map(m => (m.role === 'user' ? '她' : m.role === 'assistant' ? 'TA' : '') + (m.role === 'user' || m.role === 'assistant' ? '：' : '') + cleanText(m.content || '')).join('\n') },
       ], { temperature: kind === '轮次' ? 0.3 : 0.55, maxTokens: 200, system: instruction });
       const got = cleanText(ai).slice(0, cfg.digestLen);
       if (got) { text = got; source = 'ai'; }

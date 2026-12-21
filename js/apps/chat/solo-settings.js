@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221123000';
-import * as store from '../../store.js?v=20261221123000';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221123000';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221123000';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221123000';
-import * as proactive from '../../proactive.js?v=20261221123000';
-import * as characterState from '../../character-state.js?v=20261221123000';
-import { formatPhoneCode } from '../../phone-code.js?v=20261221123000';
-import * as chatPrefs from '../../chat-prefs.js?v=20261221123000';
-import * as anxiety from '../../anxiety.js?v=20261221123000';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261221131500';
+import * as store from '../../store.js?v=20261221131500';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261221131500';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261221131500';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261221131500';
+import * as proactive from '../../proactive.js?v=20261221131500';
+import * as characterState from '../../character-state.js?v=20261221131500';
+import { formatPhoneCode } from '../../phone-code.js?v=20261221131500';
+import * as chatPrefs from '../../chat-prefs.js?v=20261221131500';
+import * as anxiety from '../../anxiety.js?v=20261221131500';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -26,6 +26,8 @@ export function createSoloSettings(D) {
       { k: 'innerArchive', label: '内心档案', type: 'nav', desc: '状态链 · 心声流 · 状态区 · 联动' },
     ]},
     { title: 'AI 设置', items: [
+      { k: 'replyTrigger', label: '回复方式', type: 'quick', desc: '发出生成：每发一条就回；自主生成：连发几条，点「让 TA 回复」才回' },
+      { k: 'replyEngine', label: '回复引擎', type: 'quick', desc: '精简：省 token、分清谁说的；完整：旧版全量注入' },
       { k: 'bilingual', label: '双语翻译', type: 'sw', desc: '外语回复自动附中文译文' },
       { k: 'quoteTrans', label: '引文翻译', type: 'sw', desc: '角色复述你的话时，自然转为当前使用的语言' },
       { k: 'collapseTrans', label: '折叠中文译文', type: 'sw', desc: '关闭后默认直接展开中文' },
@@ -39,7 +41,6 @@ export function createSoloSettings(D) {
       { k: 'chatBg', label: '聊天背景', type: 'quick', desc: '点一下直接选图，不进下一层' },
       { k: 'videoBg', label: '视频通话背景', type: 'quick' },
       { k: 'voiceBg', label: '语音通话背景', type: 'quick' },
-      { k: 'beautyPreset', label: '玻璃质感', type: 'quick', desc: '雾面 / 清透 / 深玻璃，跟随主题' },
       { k: 'darkBubble', label: '深色气泡', type: 'sw', desc: '黑白极简配色' },
       { k: 'bubbleShape', label: '气泡样式', type: 'quick', desc: '大圆角 / 方角 / 极简' },
       { k: 'fontSize', label: '聊天字号', type: 'quick', desc: '预览与气泡同步' },
@@ -93,7 +94,8 @@ export function createSoloSettings(D) {
     wallpaper:    { vals:['default','grid','dots','ink'],   labels:['默认','网格','圆点','纯黑'],       pref:'wallpaper' },
     voiceStyle:   { vals:['ipod','vinyl','note','plain'],   labels:['iPod','唱片','便签','纯文本'],     pref:'voiceStyle' },
     contextCount: { vals:[10,20,30,50],                     labels:['10','20','30','50'],               pref:'contextCount' },
-    beautyPreset: { vals:['frosted','clear','deep'],       labels:['雾面','清透','深玻璃'],             pref:'beautyPreset' },
+    replyTrigger: { vals:['send','manual'],                labels:['发出生成','自主生成'],              pref:'replyTrigger' },
+    replyEngine:  { vals:['lean','legacy'],                 labels:['精简','完整'],                      pref:'replyEngine' },
     imageCount:   { vals:[0,3,6,12],                        labels:['0 张','3 张','6 张','12 张'],      pref:'imageCount' },
     dailyCap:     { vals:[3,10,30],                         labels:['3 条/天','10 条/天','不限'],       global:'maxDailyMessages' },
   };
@@ -238,7 +240,7 @@ export function createSoloSettings(D) {
     const bar = el('div', { class: 'more-top' });
     bar.innerHTML = `<div class="more-back" data-act="back">${icon('back')}</div><div class="more-title">${escapeHtml(title)}</div><div class="more-top-spacer"></div>`;
     const body = el('div', { class: 'more-body has-chat-settings pcg-yyk solo-yyk' });
-    body.dataset.beauty = chatPrefs.getChatPrefs(chat.id).beautyPreset || 'frosted';
+    body.dataset.beauty = 'global';
     body.innerHTML = `<div class="chat-info-menu"><section class="chat-settings-section"><h2>${escapeHtml(title)}</h2>
       <div class="menu-group pcg-set-editor">${inner}</div></section>
       <div class="solo-sub-foot"><button class="ui-btn" data-solo-back>返回</button></div></div>`;
@@ -259,7 +261,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221123000');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261221131500');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -440,7 +442,7 @@ export function createSoloSettings(D) {
     morePage.innerHTML = '';
     // 顶栏整行删掉：MONO 大标题移到页面最顶，且「聊天设置」本身就是退出键。
     const body = el('div', { class: 'more-body has-chat-settings pcg-yyk solo-yyk' });
-    body.dataset.beauty = chatPrefs.getChatPrefs(chat.id).beautyPreset || 'frosted';
+    body.dataset.beauty = 'global';
     const bits = ['BOUND · POCKET OS'];
     if (soloSwState(chat, 'pin')) bits.push('PINNED');
     body.innerHTML = `<div class="mono-title" data-solo-exit role="button" aria-label="聊天设置 · 点此退出"><div><h1>聊天设置</h1><small>CHAT SETTINGS / 01</small></div><span class="mk">«</span></div>

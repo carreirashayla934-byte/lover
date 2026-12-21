@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261221123000';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261221123000';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal } from '../glass.js?v=20261221123000';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261221123000';
+import { toast } from '../ui.js?v=20261221131500';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261221131500';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261221131500';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261221131500';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -98,6 +98,18 @@ const TEMPLATE = `<div class="btf-page">
           <span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg></span>
         </button>
       </div>
+    </section>
+
+    <!-- 玻璃质感（全局） -->
+    <section class="sec" aria-labelledby="sec-tex">
+      <div class="sec-head"><h2 id="sec-tex">玻璃质感</h2><span class="sec-tag" aria-hidden="true">TEXTURE</span></div>
+      <div class="tex-row" role="radiogroup" aria-labelledby="sec-tex">
+        <button type="button" role="radio" class="tex-pill" data-tex="off">关闭</button>
+        <button type="button" role="radio" class="tex-pill" data-tex="frosted">雾面</button>
+        <button type="button" role="radio" class="tex-pill" data-tex="clear">清透</button>
+        <button type="button" role="radio" class="tex-pill" data-tex="deep">深玻璃</button>
+      </div>
+      <p class="tex-note">整台手机一起变：卡片、列表、开关、输入框、桌面 App 图标，深浅跟随主题。</p>
     </section>
 
     <!-- 液态开关 -->
@@ -235,6 +247,14 @@ export async function render(root, ctx) {
     root.dataset.glass = state.glass;
     $$('.glass-card').forEach(b => b.setAttribute('aria-checked', String(b === btn)));
     toast(`已切换到${GLASS_NAME[state.glass]}`);
+  }));
+
+  /* ---- 玻璃质感（全局） ---- */
+  const TEX_NAME = { off: '关闭', frosted: '雾面', clear: '清透', deep: '深玻璃' };
+  const paintTex = v => $$('.tex-pill').forEach(b => { const on = b.dataset.tex === v; b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); });
+  paintTex(getGlassTex());
+  $$('.tex-pill').forEach(btn => btn.addEventListener('click', async () => {
+    const v = await setGlassTex(btn.dataset.tex); paintTex(v); toast('玻璃质感 · ' + TEX_NAME[v]);
   }));
 
   /* ---- 全局液态开关（仅 liquid 模式生效，沿用站点规则） ---- */

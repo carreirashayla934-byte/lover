@@ -1,8 +1,8 @@
 // 全局悬浮小唱片：只要有歌在放（或暂停中），桌面和每个 App 上都浮着；
 // 一起听时带上 TA 的头像；可拖到左右两边；点一下回到音乐（一起听中直接回房间）；
 // 音乐 App 自己在最上层时隐藏（它有自己的小唱片）；停止播放就收起。
-import { P, subscribe } from './system/music-player.js?v=20261221123000';
-import { kvGet, kvSet } from './store.js?v=20261221123000';
+import { P, subscribe } from './system/music-player.js?v=20261221131500';
+import { kvGet, kvSet } from './store.js?v=20261221131500';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function topWindow() {

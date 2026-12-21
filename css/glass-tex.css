@@ -1,0 +1,52 @@
+/* ============================================================
+   玻璃质感（全局）· 美化 › 玻璃质感
+   #phone[data-glass-tex] = off / frosted / clear / deep
+   复用 liquid.css 的 --lg-fill / --lg-surface / --lg-edge / --lg-shadow，只调模糊档位。
+   ============================================================ */
+#phone[data-glass-tex="frosted"] { --lg-filter: blur(6px) saturate(120%); }
+#phone[data-glass-tex="clear"]   { --lg-filter: blur(2px) saturate(115%); }
+#phone[data-glass-tex="deep"]    { --lg-filter: blur(14px) saturate(180%); }
+
+/* 卡片 / 列表 / 面板 / 弹层 */
+#phone:not([data-glass-tex="off"]) :is(.card, .list, .iset-card, .dialog, .sheet, .setting-panel, .ios-form, .btf-card, .menu-group, .lm-card) {
+  background-color: var(--lg-fill);
+  background-image: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-filter);
+          backdrop-filter: var(--lg-filter);
+  border-color: var(--lg-edge);
+  box-shadow: var(--lg-shadow);
+}
+/* 开关：关着是玻璃槽，开着仍是黑色药丸 */
+#phone:not([data-glass-tex="off"]) .switch__track,
+#phone:not([data-glass-tex="off"]) .ui-toggle:not([data-checked]) {
+  background-color: var(--lg-fill);
+  background-image: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-filter);
+          backdrop-filter: var(--lg-filter);
+  box-shadow: inset 0 0 0 1px var(--lg-edge), var(--lg-shadow);
+}
+#phone:not([data-glass-tex="off"]) .switch input:checked + .switch__track { background: var(--c-black); box-shadow: none; }
+/* 输入框 */
+#phone:not([data-glass-tex="off"]) :is(.input, .ui-input, .ui-textarea, .textarea):not(.chat-textarea) {
+  background-color: var(--lg-fill);
+  -webkit-backdrop-filter: var(--lg-filter);
+          backdrop-filter: var(--lg-filter);
+  border-color: var(--lg-edge);
+}
+/* 桌面 App 图标（自定义图片图标保留图片，只加玻璃描边） */
+#phone:not([data-glass-tex="off"]) .desktop .app-icon__box:not(.app-icon__box--img) {
+  background-color: var(--lg-fill);
+  -webkit-backdrop-filter: var(--lg-filter);
+          backdrop-filter: var(--lg-filter);
+  border: 1px solid var(--lg-edge);
+  box-shadow: var(--lg-shadow);
+}
+/* 线稿 / 58 图标（不是雪碧图）才叠高光渐变；雪碧图图标的 background-image 是图标本身，不能盖 */
+#phone:not([data-glass-tex="off"]) .desktop .app-icon__box:is(.app-icon__box--line, .app-icon__box--i58) { background-image: var(--lg-surface); }
+#phone:not([data-glass-tex="off"]) .desktop .app-icon__box--img { box-shadow: var(--lg-shadow), inset 0 0 0 1px var(--lg-edge); }
+
+/* 美化页：质感选择药丸 */
+.tex-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.tex-pill { height: 36px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--c-line, rgba(0,0,0,.12)); background: transparent; color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
+.tex-pill.on { background: var(--c-black, #111); color: #fff; border-color: var(--c-black, #111); }
+.tex-note { margin: 10px 2px 0; font-size: 12px; opacity: .6; }

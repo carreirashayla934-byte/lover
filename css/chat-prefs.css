@@ -116,3 +116,8 @@
 /* 定位到聊天时气泡闪一下 */
 .win-msg .msg-bubble-self.fav-flash,.win-msg .msg-bubble-other.fav-flash{animation:favFlash 1.8s ease-out}
 @keyframes favFlash{0%,100%{box-shadow:none}18%,55%{box-shadow:0 0 0 3px rgba(10,10,20,.35)}}
+
+/* 自主生成：让 TA 回复 */
+.win-msg .msg-reply-chip{display:flex;justify-content:center;flex:none;padding:6px 0 2px}
+.win-msg .msg-reply-chip[hidden]{display:none}
+.win-msg .msg-reply-chip button{border:0;border-radius:999px;padding:8px 18px;background:#111;color:#fff;font:inherit;font-size:13px;letter-spacing:.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}

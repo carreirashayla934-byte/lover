@@ -1,31 +1,31 @@
 // 启动入口：初始化数据层、锁屏、桌面、液态玻璃、全局交互。
-import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261221123000';
-import { openApp, goHome, currentApps } from './router.js?v=20261221123000';
-import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261221123000';
-import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261221123000';
-import { getConfig, chatReady } from './api.js?v=20261221123000';
-import { createOptics, refreshAll } from './optics.js?v=20261221123000';
-import { applyGlass } from './glass.js?v=20261221123000';
-import { startReminderLoop, nextOccurrence } from './notify.js?v=20261221123000';
-import { initChrome } from './chrome.js?v=20261221123000';
-import { startProactive } from './proactive.js?v=20261221123000';
-import { initMsgPopup } from './msg-popup.js?v=20261221123000';
-import { initEventBridge } from './event-bridge.js?v=20261221123000';
-import * as sound from './sound.js?v=20261221123000';
-import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261221123000';
-import { applyIconSize } from './icon-size.js?v=20261221123000';
-import { appIcon } from './app-icons.js?v=20261221123000';
-import { appLineIcon } from './app-line-icons.js?v=20261221123000';
-import { appIcon58 } from './app-icons-58.js?v=20261221123000';
-import { initInnerLogic } from './inner-logic.js?v=20261221123000';
-import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261221123000';
-import { initStateRound } from './state-round.js?v=20261221123000';
-import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261221123000';
-import { initStatusSandbox } from './status-sandbox.js?v=20261221123000';
-import { initGroupEngine } from './group-engine.js?v=20261221123000';
-import { initMessageEffects } from './message-effects.js?v=20261221123000';
-import { initRegexScopes } from './regex-scopes.js?v=20261221123000';
-import { initPushService } from './push-service.js?v=20261221123000';
+import { APPS, DOCK_IDS, getApp } from './registry.js?v=20261221131500';
+import { openApp, goHome, currentApps } from './router.js?v=20261221131500';
+import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261221131500';
+import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261221131500';
+import { getConfig, chatReady } from './api.js?v=20261221131500';
+import { createOptics, refreshAll } from './optics.js?v=20261221131500';
+import { applyGlass } from './glass.js?v=20261221131500';
+import { startReminderLoop, nextOccurrence } from './notify.js?v=20261221131500';
+import { initChrome } from './chrome.js?v=20261221131500';
+import { startProactive } from './proactive.js?v=20261221131500';
+import { initMsgPopup } from './msg-popup.js?v=20261221131500';
+import { initEventBridge } from './event-bridge.js?v=20261221131500';
+import * as sound from './sound.js?v=20261221131500';
+import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261221131500';
+import { applyIconSize } from './icon-size.js?v=20261221131500';
+import { appIcon } from './app-icons.js?v=20261221131500';
+import { appLineIcon } from './app-line-icons.js?v=20261221131500';
+import { appIcon58 } from './app-icons-58.js?v=20261221131500';
+import { initInnerLogic } from './inner-logic.js?v=20261221131500';
+import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261221131500';
+import { initStateRound } from './state-round.js?v=20261221131500';
+import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261221131500';
+import { initStatusSandbox } from './status-sandbox.js?v=20261221131500';
+import { initGroupEngine } from './group-engine.js?v=20261221131500';
+import { initMessageEffects } from './message-effects.js?v=20261221131500';
+import { initRegexScopes } from './regex-scopes.js?v=20261221131500';
+import { initPushService } from './push-service.js?v=20261221131500';
 
 const QUOTES = [
   '今天也要好好生活呀。',
@@ -161,56 +161,59 @@ function exitEditMode() {
 }
 
 function bindGridIconDrag(btn) {
+  // 长按 0.5 秒进入编辑态并直接拿起；图标跟手走，经过别的图标时实时让位（像 iOS），松手存顺序
   let timer = null;
-  let startX = 0, startY = 0;
+  let startX = 0, startY = 0, grabX = 0, grabY = 0, lastTarget = null;
   const cancelTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  const follow = (x, y) => {
+    btn.style.transform = '';
+    const r = btn.getBoundingClientRect();
+    btn.style.transform = `translate(${x - grabX - r.left}px, ${y - grabY - r.top}px)`;
+  };
+  const pickUp = (e) => {
+    const r = btn.getBoundingClientRect();
+    grabX = e.clientX - r.left; grabY = e.clientY - r.top;
+    dragEl = btn; lastTarget = null;
+    btn.classList.add('is-dragging');
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    try { navigator.vibrate?.(10); } catch (_) {}
+  };
   const onDown = (e) => {
     if (e.button != null && e.button !== 0) return;
     startX = e.clientX; startY = e.clientY;
-    // 已在编辑态：按住即进入拖动（捕获指针，保证移出图标后仍收到 move/up）
-    if (editing) {
-      dragEl = btn;
-      btn.classList.add('is-dragging');
-      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-      return;
-    }
-    timer = setTimeout(() => {
-      timer = null;
-      enterEditMode();
-      dragEl = btn;
-      btn.classList.add('is-dragging');
-      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-    }, 520);
+    if (editing) { pickUp(e); return; }
+    timer = setTimeout(() => { timer = null; enterEditMode(); pickUp(e); }, 500);
   };
   const onMove = (e) => {
     if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) cancelTimer();
     if (!editing || dragEl !== btn) return;
+    e.preventDefault?.();
+    const grid = $('#app-grid');
+    btn.style.visibility = 'hidden';
     const under = document.elementFromPoint(e.clientX, e.clientY);
+    btn.style.visibility = '';
     const target = under && under.closest('.app-icon');
-    document.querySelectorAll('.app-icon.is-drop-target').forEach(n => n.classList.remove('is-drop-target'));
-    if (target && target !== btn && target.parentElement === $('#app-grid')) target.classList.add('is-drop-target');
+    if (target && target !== btn && target.parentElement === grid && target !== lastTarget) {
+      lastTarget = target;
+      const kids = [...grid.children];
+      if (kids.indexOf(btn) < kids.indexOf(target)) target.after(btn); else target.before(btn);
+    } else if (!target) lastTarget = null;
+    follow(e.clientX, e.clientY);
   };
   const onUp = () => {
     cancelTimer();
-    if (!editing || dragEl !== btn) return;
-    const target = $('#app-grid').querySelector('.app-icon.is-drop-target');
-    if (target && target !== btn) {
-      const grid = $('#app-grid');
-      const a = btn, b = target;
-      const an = a.nextSibling === b ? a : a.nextSibling;
-      const bn = b.nextSibling === a ? b : b.nextSibling;
-      grid.insertBefore(a, bn);
-      grid.insertBefore(b, an);
-      saveGridOrder();
-    }
+    if (dragEl !== btn) return;
     btn.classList.remove('is-dragging');
-    dragEl = null;
-    document.querySelectorAll('.app-icon.is-drop-target').forEach(n => n.classList.remove('is-drop-target'));
+    btn.style.transform = '';
+    dragEl = null; lastTarget = null;
+    saveGridOrder();
   };
   btn.addEventListener('pointerdown', onDown);
   btn.addEventListener('pointermove', onMove);
   btn.addEventListener('pointerup', onUp);
   btn.addEventListener('pointercancel', onUp);
+  btn.addEventListener('touchmove', (e) => { if (dragEl === btn) e.preventDefault(); }, { passive: false });
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
   // 编辑态下点击图标不打开 App
   btn.addEventListener('click', (e) => { if (editing) e.stopPropagation(); }, true);
 }
@@ -222,7 +225,7 @@ function bindEditBar() {
   if (add) add.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
-      const X = window.pbExtras || await import('./extras.js?v=20261221123000');
+      const X = window.pbExtras || await import('./extras.js?v=20261221131500');
       const mode = X.cycleWidgetMode();
       toast('小组件：' + (X.WIDGET_LABEL?.[mode] || mode));
     } catch (_) { toast('小组件暂不可用'); }
@@ -389,7 +392,7 @@ async function boot() {
     window.fhBeep = (kind) => sound.play(kind);   // 全局提示音（支持上传，聊天发送/接收调用）
     startProactive();   // 角色主动发信息：每分钟检查一次（不连酒馆）
     initMsgPopup((id) => openApp(id, ctx));  // 消息弹窗：AI 来信时若不在该聊天页，弹玻璃横幅
-    import('./music-float.js?v=20261221123000').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
+    import('./music-float.js?v=20261221131500').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
     initEventBridge((id) => openApp(id, ctx)); // 角色动态（朋友圈/日记/日程）→ 横幅 + 桌面角标
     initInnerLogic();       // 内心逻辑引擎：契约 / 容错解析 / 状态链 / 状态区 / 补提 / 心声档案
     initInnerArchiveUI();   // 内心档案弹层（自创 UI，不改已有界面）

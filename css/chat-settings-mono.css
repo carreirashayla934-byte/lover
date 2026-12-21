@@ -164,9 +164,7 @@
    页面本体仍是不透明纸感，玻璃浮在它上面 —— 这才是「里面本来就有的玻璃」。
    ============================================================ */
 /* 玻璃质感三档：只调这套既有玻璃的模糊程度，颜色/描边/高光一律不动 */
-.win-msg .page-more .solo-yyk{--lg-filter:blur(6px) saturate(120%); --mono-hint-h:0px}
-.win-msg .page-more .solo-yyk[data-beauty="clear"]{--lg-filter:blur(2px) saturate(115%)}
-.win-msg .page-more .solo-yyk[data-beauty="deep"]{--lg-filter:blur(14px) saturate(180%)}
+.win-msg .page-more .solo-yyk{--mono-hint-h:0px}
 
 /* 宿主里的「添加到主屏」引导条：只在非设置页给滚动余量；设置页打开时直接收起，
    不再让 fixed 浮层压住首屏最后一行（真机截图里「双语翻译」被啃半行就是这个）。 */
@@ -198,44 +196,44 @@ html.is-browser-frame .win-msg .page-more .solo-yyk{padding-top:0}
 .win-msg .page-more .solo-yyk .mono-foot{padding-bottom:calc(6px + var(--mono-hint-h))}
 
 /* 玻璃态：卡片 / 标题 / 编辑器 / 输入 / 开关 / 结果块，全部用项目既有 .lg-glass 材质 */
-.win-msg .page-more .solo-yyk[data-beauty] .menu-group,
-.win-msg .page-more .solo-yyk[data-beauty] .pcg-set-editor,
-.win-msg .page-more .solo-yyk[data-beauty] .solo-test-out,
-.win-msg .page-more .solo-yyk[data-beauty] .solo-hit{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .menu-group,
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .pcg-set-editor,
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .solo-test-out,
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .solo-hit{
   background-color:var(--lg-fill); background-image:var(--lg-surface);
   border-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
   box-shadow:var(--lg-shadow);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .mono-title{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .mono-title{
   background-color:var(--lg-fill); background-image:var(--lg-surface);
   border-bottom-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .chat-settings-avatar{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .chat-settings-avatar{
   background:var(--lg-fill); border-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .ui-input,
-.win-msg .page-more .solo-yyk[data-beauty] .ui-textarea{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-input,
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-textarea{
   background-color:var(--lg-fill); border-color:var(--lg-edge); color:var(--mono-ink);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .ui-toggle{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-toggle{
   background-color:var(--lg-fill); border-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .ui-toggle[data-checked]{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-toggle[data-checked]{
   background:var(--mono-ink); border-color:var(--mono-ink);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .ui-btn{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-btn{
   background-color:var(--lg-fill); border:1px solid var(--lg-edge); color:var(--mono-ink);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-.win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{
+#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{
   background:var(--mono-ink); color:#fff; border-color:var(--mono-ink);
 }
-.theme-dark .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{color:#000}
+#phone.theme-dark:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{color:#000}
 /* 一键直达徽标：右侧数字，点行直接加背景，不再出现第二层界面 */
 .win-msg .page-more .solo-yyk .solo-quick-box{
   display:inline-flex; align-items:center; gap:6px; flex:none;

@@ -1,6 +1,6 @@
 // 三点聊天设置页：每项设置的统一读写与「预览 / 真实聊天页」双向应用。
 // 配置按 chatId 独立存在 kv.chatPrefs；不写进模型接口设置，也不写进世界书。
-import * as store from './store.js?v=20261221123000';
+import * as store from './store.js?v=20261221131500';
 
 const KEY = 'chatPrefs';
 export const DEFAULT_PREFS = {
@@ -17,6 +17,8 @@ export const DEFAULT_PREFS = {
   preset: '微信体沉浸式聊天',
   // AI 回复 · 节奏（情绪基调与每条字数已改由 API 按人设自动推导，不再手调）
   maxSegments: 0,          // 一条最多回复几条：0=由 AI 决定；1-20=硬上限（超出并回最后一条）
+  replyTrigger: 'send',    // 回复方式：send=发出生成（每发一条就回）/ manual=自主生成（点「让 TA 回复」才回）
+  replyEngine: 'lean',     // 回复引擎：lean=精简（省 token、剧本体上下文）/ legacy=完整旧版
   replyDelay: 0,           // 自定义几秒后回：0=立即；1-60=收到用户消息后延迟秒数再开始生成
   // yyk chat-settings-panel 单聊分支：主要功能的真实落点
   quoteTranslation: false,          // 引文翻译
@@ -130,6 +132,18 @@ export async function applyPreview(root, prefs, chatId = '') {
   if (voiceVal) voiceVal.textContent = VOICE_LABELS[prefs.voiceStyle] || 'iPod';
 }
 
+// 壁纸 objectURL 按 mediaId 缓存：同一张图只解码一次，不会每次重绘都换新地址
+const BG_URLS = new Map();
+async function bgUrl(id) {
+  if (BG_URLS.has(id)) return BG_URLS.get(id);
+  try {
+    const rec = await store.getMedia(id);
+    const url = rec?.blob ? URL.createObjectURL(rec.blob) : '';
+    if (url) BG_URLS.set(id, url);
+    return url;
+  } catch (_) { return ''; }
+}
+
 // ---------- 真实聊天详情页 ----------
 export async function applyChatPage(page, prefs, chat) {
   if (!page) return;
@@ -139,22 +153,18 @@ export async function applyChatPage(page, prefs, chat) {
   page.style.setProperty('--chat-font-size', prefs.fontSize + 'px');
   const wrap = page.querySelector('#chatWrap');
   if (!wrap) return;
-  wrap.classList.remove('wp-grid', 'wp-dots', 'wp-ink', 'wp-photo');
-  wrap.style.backgroundImage = '';
-  if (prefs.wallpaper && prefs.wallpaper !== 'default') wrap.classList.add('wp-' + prefs.wallpaper);
-  if (prefs.wallpaper === 'photo' && prefs.wallpaperMediaId) {
-    try {
-      const rec = await store.getMedia(prefs.wallpaperMediaId);
-      if (rec) wrap.style.backgroundImage = `url("${URL.createObjectURL(rec.blob)}")`;
-    } catch (_) {}
-  } else if (prefs.wallpaper === 'default') {
-    // 没选内置壁纸时，沿用聊天页 + 号菜单里设置的自定义背景
-    const id = store.kvGet('chatBgId', '');
-    if (id) {
-      try {
-        const rec = await store.getMedia(id);
-        if (rec) wrap.style.backgroundImage = `url("${URL.createObjectURL(rec.blob)}")`;
-      } catch (_) {}
+  // 每条消息落库都会经实时总线重跑一遍这里。以前是「先清空背景 → await 读图 → 新建 objectURL 再贴」，
+  // 壁纸每条气泡都会白一下再重新解码 —— AI 回复时一卡一卡、闪屏就是这个。现在只在壁纸真的变了才动。
+  const cls = prefs.wallpaper && prefs.wallpaper !== 'default' ? 'wp-' + prefs.wallpaper : '';
+  ['wp-grid', 'wp-dots', 'wp-ink', 'wp-photo'].forEach(c => { if (c !== cls) wrap.classList.remove(c); });
+  if (cls) wrap.classList.add(cls);
+  const mediaId = prefs.wallpaper === 'photo' ? (prefs.wallpaperMediaId || '') : prefs.wallpaper === 'default' ? (store.kvGet('chatBgId', '') || '') : '';
+  if (wrap.dataset.bgId !== mediaId) {
+    wrap.dataset.bgId = mediaId;
+    if (!mediaId) wrap.style.backgroundImage = '';
+    else {
+      const url = await bgUrl(mediaId);
+      if (wrap.dataset.bgId === mediaId) wrap.style.backgroundImage = url ? `url("${url}")` : '';
     }
   }
   const name = page.querySelector('.header-name');
