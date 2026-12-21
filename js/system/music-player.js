@@ -1,6 +1,6 @@
 // 全局播放器状态：音乐 App 和全局悬浮小唱片共用（换页、关 App 都不断）
-import * as store from '../store.js?v=20261220225000';
-import { toast } from '../ui.js?v=20261220225000';
+import * as store from '../store.js?v=20261221123000';
+import { toast } from '../ui.js?v=20261221123000';
 
 export const P = { audio: null, now: null, room: null, queue: [], qi: -1 };
 export const FAKE_LEN = 210000; // 推荐歌没有音源：按 3:30 走
@@ -30,11 +30,68 @@ export async function play(song, queue = null) {
       P.audio.play().catch(() => { if (P.now) P.now.paused = true; toast('点一下播放键开始'); tell(); });
     }
   }
+  else attachPreview(song);
   clearInterval(fakeTimer); fakeTimer = setInterval(() => {
     const n = P.now; if (!n) return;
     if (!P.audio && !n.paused) { n.elapsed += 1000; if (n.elapsed >= FAKE_LEN) { next(); return; } }
     tell();
   }, 1000);
+  tell();
+}
+// ===== iTunes 30 秒试听（仅推广用途；旁边必须放商店链接 trackViewUrl）=====
+const PV_KEY = 'itunesPreview';
+const pvCache = () => store.kvGet(PV_KEY, {}) || {};
+function jsonp(url, ms = 7000) {
+  return new Promise((res, rej) => {
+    const cb = '__itp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const sc = document.createElement('script');
+    const done = () => { delete window[cb]; sc.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { done(); rej(new Error('timeout')); }, ms);
+    window[cb] = d => { done(); res(d); };
+    sc.onerror = () => { done(); rej(new Error('net')); };
+    sc.src = url + '&callback=' + cb;
+    document.head.append(sc);
+  });
+}
+const norm = x => String(x || '').toLowerCase().replace(/[\s·・()（）\[\]【】'"’‘“”\-_.,，。!！?？&]/g, '');
+/** 查试听：返回 { previewUrl, trackViewUrl, artwork } 或 null。失败不缓存，查不到缓存 3 天 */
+export async function lookupPreview(song) {
+  const k = norm(song.title) + '|' + norm(song.artist);
+  if (!norm(song.title)) return null;
+  const c = pvCache()[k];
+  if (c && (c.hit || Date.now() - c.at < 3 * 864e5)) return c.hit || null;
+  const term = encodeURIComponent([song.title, song.artist].filter(Boolean).join(' '));
+  // 先查中国区；结果为空（部分网络下 cn 区搜索返回 0）再试港区、美区
+  let list = [], ok = false;
+  for (const cc of ['cn', 'hk', 'us']) {
+    try {
+      const d = await jsonp(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&country=${cc}&limit=10`);
+      ok = true; list = (d?.results || []).filter(r => r.previewUrl);
+      if (list.length) break;
+    } catch (_) { /* 网络失败：换下一个区 */ }
+  }
+  if (!ok) return null; // 全部失败不缓存
+  const t = norm(song.title), a = norm(song.artist);
+  const score = r => (norm(r.trackName) === t ? 4 : norm(r.trackName).includes(t) || t.includes(norm(r.trackName)) ? 2 : 0)
+    + (a && (norm(r.artistName).includes(a) || a.includes(norm(r.artistName))) ? 3 : 0);
+  const best = list.map(r => [score(r), r]).sort((x, y) => y[0] - x[0])[0];
+  const r = best && best[0] >= 2 ? best[1] : null;
+  const hit = r ? { previewUrl: r.previewUrl, trackViewUrl: r.trackViewUrl || r.collectionViewUrl || '', artwork: (r.artworkUrl100 || '').replace('100x100', '600x600') } : null;
+  const all = pvCache(); all[k] = { at: Date.now(), hit }; store.kvSet(PV_KEY, all);
+  return hit;
+}
+async function attachPreview(song) {
+  const key = songKey(song);
+  const hit = await lookupPreview(song);
+  const n = P.now;
+  if (!hit || !n || n.key !== key || P.audio) return; // 换歌了 / 没找到：保持计时逻辑
+  const a = new Audio(hit.previewUrl);
+  a.onended = () => next();
+  a.onerror = () => { if (P.audio === a) { P.audio = null; n.preview = null; tell(); } }; // 预览坏了：退回计时
+  P.audio = a;
+  n.preview = { storeUrl: hit.trackViewUrl };
+  if (!n.cover && hit.artwork) n.cover = hit.artwork;
+  if (!n.paused) a.play().catch(() => { n.paused = true; tell(); });
   tell();
 }
 export function next(step = 1) {

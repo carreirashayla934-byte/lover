@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261220225000';
-import * as store from '../store.js?v=20261220225000';
-import { kvGet, kvSet } from '../store.js?v=20261220225000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261221123000';
+import * as store from '../store.js?v=20261221123000';
+import { kvGet, kvSet } from '../store.js?v=20261221123000';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261220225000';
-import { render as renderDataManage } from './datamanage.js?v=20261220225000';
-import { render as renderRegex } from './regex.js?v=20261220225000';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261220225000';
-import * as msgPopup from '../msg-popup.js?v=20261220225000';
-import * as preset from '../preset.js?v=20261220225000';
-import * as panels from '../feature-panels.js?v=20261220225000';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261220225000';
-import * as sound from '../sound.js?v=20261220225000';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261220225000';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261220225000';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261221123000';
+import { render as renderDataManage } from './datamanage.js?v=20261221123000';
+import { render as renderRegex } from './regex.js?v=20261221123000';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261221123000';
+import * as msgPopup from '../msg-popup.js?v=20261221123000';
+import * as preset from '../preset.js?v=20261221123000';
+import * as panels from '../feature-panels.js?v=20261221123000';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261221123000';
+import * as sound from '../sound.js?v=20261221123000';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261221123000';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261221123000';
 
 export const id = 'settings';
 export const name = '设置';
@@ -176,7 +176,7 @@ export async function render(root, ctx) {
       isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261220225000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261221123000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -249,7 +249,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261220225000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261221123000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -692,7 +692,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261220225000');
+      const { render: renderMasks } = await import('./masks.js?v=20261221123000');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));

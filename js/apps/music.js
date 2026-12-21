@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261220225000';
-import * as store from '../store.js?v=20261220225000';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261221123000';
+import * as store from '../store.js?v=20261221123000';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -38,12 +38,12 @@ export const id = 'music';
 export const name = '音乐';
 export const iconName = 'music';
 
-const V = '20261220225000';
+const V = '20261221123000';
 const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261220225000';
+import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261221123000';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -444,6 +444,7 @@ export async function render(root, ctx) {
         <div class="lm-np__vt"><b id="np-t"></b><small id="np-a"></small></div>
       </div>
       <div class="lm-np__with" id="np-with"></div>
+      <div class="lm-np__src" id="np-src"></div>
       <div class="lm-np__ctl">
         <button data-np="shuffle" aria-label="随机">${icon('shuffle')}</button>
         <button data-np="prev" aria-label="上一首" class="lm-np__skip">${icon('prev')}</button>
@@ -483,6 +484,13 @@ export async function render(root, ctx) {
     np.querySelector('#np-knob').style.top = (f * 100) + '%';
     np.querySelector('#np-pp').innerHTML = icon(n.paused ? 'play' : 'pause');
     np.querySelector('#np-like').classList.toggle('on', isLiked(n));
+    const src = np.querySelector('#np-src');
+    const sv = n.preview?.storeUrl || '';
+    if (src.dataset.v !== (n.preview ? 'p:' + sv : '')) {
+      src.dataset.v = n.preview ? 'p:' + sv : '';
+      src.innerHTML = n.preview ? `<span>Apple Music · 30 秒试听</span>${sv ? `<a href="${esc(sv)}" target="_blank" rel="noopener">在 Apple Music 中收听</a>` : ''}` : '';
+      if (n.preview) force = true; // 换上封面
+    }
     const key = n.key + '|' + (P.room?.characterId || '') + '|' + P.qi;
     if (!force && np.dataset.key === key) return;
     np.dataset.key = key;

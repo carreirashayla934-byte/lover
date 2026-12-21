@@ -285,3 +285,8 @@
 .lm-np__top button:first-child svg, .lm-np__ctl .lm-np__skip:first-of-type, .lm-np__ctl [data-np="prev"] { transform: none; }
 .lm-np__ctl button svg { width: 22px; height: 22px; }
 #np-like.on svg { fill: currentColor; stroke: currentColor; }
+
+/* iTunes 试听来源 + 商店链接 */
+.lm-np__src { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--lm-sub); }
+.lm-np__src:empty { display: none; }
+.lm-np__src a { margin-left: auto; color: var(--lm-ink); text-decoration: none; padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--lm-line); }
