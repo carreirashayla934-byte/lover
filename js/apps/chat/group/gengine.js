@@ -1,11 +1,11 @@
 // 群聊引擎：拼上下文 → 一次请求 → 解析 JSON 动作 → 落库。
 // 只有在线（跟随作息）的成员会被安排发言；没配 API 就什么都不写（不放占位内容）。
-import * as store from '../../../store.js?v=20261222033000';
-import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261222033000';
+import * as store from '../../../store.js?v=20261222034500';
+import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261222034500';
 import {
   ME, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, presenceOf, groupMessages, addMsg, putMsg,
   splitLucky, rpState, RP_TTL, stickersFor, saveGroup, loadGroup, money, walletCredit,
-} from './gdata.js?v=20261222033000';
+} from './gdata.js?v=20261222034500';
 
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const fmtClock = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -47,7 +47,7 @@ async function worldbookText(ids = []) {
 
 async function memoryOf(pid) {
   try {
-    const M = await import('../../../system/memory-system.js?v=20261222033000');
+    const M = await import('../../../system/memory-system.js?v=20261222034500');
     return clip(await M.formatInjection(pid, '', { maxChars: 600 }), 600);
   } catch (_) { return ''; }
 }
@@ -327,7 +327,7 @@ export async function summarize(gid, { manual = false } = {}) {
   // 同步到角色：每个成员各记一条场景记忆，私聊里 TA 也记得群里的事
   if (g.settings.memSync.syncToRole) {
     try {
-      const M = await import('../../../system/memory-system.js?v=20261222033000');
+      const M = await import('../../../system/memory-system.js?v=20261222034500');
       for (const pid of g.memberIds) await M.addScene(pid, '群聊·' + g.name, text, { groupId: g.id });
     } catch (_) {}
   }
@@ -351,7 +351,7 @@ export async function maybeAutoSummary(gid) {
 export async function translateMsg(m, lang) {
   if (!m || !['text', 'voice'].includes(m.type) || !m.content) return '';
   try {
-    const T = await import('../../../translation.js?v=20261222033000');
+    const T = await import('../../../translation.js?v=20261222034500');
     const from = T.detectLanguage(m.content);
     if (from === lang) return '';
     return await T.translateText(m.content, from, lang, { timeout: 8000 });

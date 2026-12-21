@@ -336,3 +336,9 @@
 .lm-np__top span { cursor: pointer; }
 .np-in-next { animation: mf-next .45s cubic-bezier(.2,.8,.2,1); }
 .np-in-prev { animation: mf-prev .45s cubic-bezier(.2,.8,.2,1); }
+/* 顺滑：拖动和转唱片都在合成层上做 */
+.pb-mf { will-change: transform; contain: layout style; }
+.pb-mf.is-drag, .pb-mf.is-drag * { transition: none !important; }
+.pb-mf.is-drag > * { transform: none; }
+.pb-mdisc__lab { will-change: transform; backface-visibility: hidden; }
+.pb-mf.spin .pb-mdisc__lab, .pb-mdisc.spin .pb-mdisc__lab { animation-duration: 10s; }

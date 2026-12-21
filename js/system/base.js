@@ -1,6 +1,6 @@
 // js/system/base.js —— 体系层公共底座
 // 以对方完整功能体系为基础：统一 id / 时间 / 文本清洗 / 事件 / 表读写薄封装。
-import * as store from '../store.js?v=20261222033000';
+import * as store from '../store.js?v=20261222034500';
 
 export const uid = (p = 's') => `${p}_${store.uid()}`;
 export const now = () => Date.now();

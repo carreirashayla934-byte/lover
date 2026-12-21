@@ -1,6 +1,6 @@
 // js/system/retry-versions.js —— 对方 chat-retry-versions 口径
 // 重试不是覆盖：同一条消息形成版本序列，可来回切换，删会话时一起清干净。
-import { uid, now, put, byIndex, all, del, emit } from './base.js?v=20261222033000';
+import { uid, now, put, byIndex, all, del, emit } from './base.js?v=20261222034500';
 export const retryMessageStart = (m) => (m?.extra?.retryRootId || m?.id || '');
 export async function findRetrySeries(messageId) {
   const rows = (await byIndex('retryVersions', 'messageId', messageId)) || [];

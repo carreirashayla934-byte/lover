@@ -2,8 +2,8 @@
 // 收起 = 小唱片；点一下展开成迷你播放器（封面、歌名、上一首/播放/下一首、收起、打开音乐）。
 // 两种形态都能拖到屏幕任意位置（不再只吸左右两边），位置和展开状态都记住。
 // 一起听时带上 TA 的头像；音乐 App 在最上层时隐藏；停止播放就消失。
-import { P, subscribe, toggle, next, prev } from './system/music-player.js?v=20261222033000';
-import { kvGet, kvSet } from './store.js?v=20261222033000';
+import { P, subscribe, toggle, next, prev } from './system/music-player.js?v=20261222034500';
+import { kvGet, kvSet } from './store.js?v=20261222034500';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SV = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">${d}</svg>`;
@@ -110,10 +110,13 @@ export function initMusicFloat(openApp) {
   box.addEventListener('pointermove', e => {
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
-    drag.moved = true; box.classList.add('is-drag');
-    const W = drag.rect.width, H = drag.rect.height, w = box.offsetWidth, h = box.offsetHeight;
-    box.style.left = Math.min(W - w - 6, Math.max(6, e.clientX - drag.rect.left - drag.ox)) + 'px';
-    box.style.top = Math.min(H - h - 24, Math.max(44, e.clientY - drag.rect.top - drag.oy)) + 'px';
+    if (!drag.moved) { drag.moved = true; box.classList.add('is-drag'); drag.w = box.offsetWidth; drag.h = box.offsetHeight; drag.l0 = box.offsetLeft; drag.t0 = box.offsetTop; }
+    // 拖动只改 transform（合成层），不改 left/top，不触发重排；松手再落位
+    const W = drag.rect.width, H = drag.rect.height;
+    const L = Math.min(W - drag.w - 6, Math.max(6, e.clientX - drag.rect.left - drag.ox));
+    const T = Math.min(H - drag.h - 24, Math.max(44, e.clientY - drag.rect.top - drag.oy));
+    drag.L = L; drag.T = T;
+    if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) { drag.raf = 0; box.style.transform = `translate3d(${drag.L - drag.l0}px, ${drag.T - drag.t0}px, 0)`; } });
   });
   const end = e => {
     if (!drag) return;
@@ -124,6 +127,8 @@ export function initMusicFloat(openApp) {
       if (!open) setOpen(true); else if (e.target.closest('.pb-mini__art, .pb-mini__txt')) openApp('music');
       return;
     }
+    if (d.raf) cancelAnimationFrame(d.raf);
+    box.style.transform = ''; box.style.left = d.L + 'px'; box.style.top = d.T + 'px';
     const r = box.getBoundingClientRect();
     pos = { x: (r.left - d.rect.left + r.width / 2) / d.rect.width, y: (r.top - d.rect.top + r.height / 2) / d.rect.height };
     kvSet('musicFloatPos', pos);
@@ -134,7 +139,7 @@ export function initMusicFloat(openApp) {
   subscribe(paint);
   window.addEventListener('resize', place);
   const wins = document.getElementById('windows') || host;
-  new MutationObserver(() => paint()).observe(wins, { childList: true, subtree: false, attributes: true, attributeFilter: ['style', 'class'] });
+  let pq = 0; new MutationObserver(() => { if (!pq) pq = requestAnimationFrame(() => { pq = 0; paint(); }); }).observe(wins, { childList: true, subtree: false, attributes: true, attributeFilter: ['class', 'style'] });
   window.pbMusicFloat = { paint, open: () => setOpen(true), close: () => setOpen(false) };
   box.classList.toggle('is-open', open);
   paint(); requestAnimationFrame(place);

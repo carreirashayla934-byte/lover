@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261222033000';
+import { kvGet, kvSet } from './store.js?v=20261222034500';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -83,11 +83,13 @@ function classify(el, dark, W, H) {
 function sweep() {
   timer = 0;
   const phone = document.getElementById('phone');
-  if (!phone || !phone.hasAttribute('data-glass-on')) { pending.clear(); return; }
+  if (!phone || !phone.hasAttribute('data-glass-on')) { pending.clear(); single.clear(); return; }
   const screen = document.getElementById('screen') || phone;
   const box = screen.getBoundingClientRect();
   const dark = /dark/.test(document.documentElement.className + ' ' + phone.className + ' ' + document.body.className);
   const roots = [...pending]; pending.clear();
+  const ones = [...single]; single.clear();
+  for (const el of ones) if (el.isConnected) classify(el, dark, box.width, box.height);
   let n = 0;
   for (const root of roots) {
     if (!root.isConnected) continue;
@@ -95,9 +97,11 @@ function sweep() {
     for (const el of list) { classify(el, dark, box.width, box.height); if (++n > 4000) break; }
   }
 }
+const single = new Set();
+const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 300 }) : (f) => setTimeout(f, 120);
 function queue(node) {
   if (node && node.nodeType === 1) pending.add(node);
-  if (!timer) timer = setTimeout(sweep, 80);
+  if (!timer) timer = idle(sweep) || 1; // 空闲时再扫，不抢动画帧
 }
 function unsweep() {
   document.querySelectorAll('.g-surf, .g-page').forEach(el => el.classList.remove('g-surf', 'g-page'));
@@ -112,10 +116,13 @@ export function syncGlassSweep() {
   if (!mo) {
     mo = new MutationObserver(recs => {
       for (const r of recs) {
-        if (r.type === 'childList') r.addedNodes.forEach(queue);
+        if (r.type === 'childList') { if (!(r.target instanceof Element && r.target.closest('.pb-mf, .ic-captions'))) r.addedNodes.forEach(queue); }
         else if (r.attributeName === 'style') { // 只看这一个元素：后来才设上的壁纸要把玻璃类摘掉
           const t = r.target; if (t instanceof HTMLElement && /url\(/.test(t.style.backgroundImage || '')) t.classList.remove('g-surf', 'g-page');
-        } else queue(r.target);
+        } else { // class 变化：只看这个元素本身，不再整棵子树重扫（之前转唱片、拖动、动画类一变就全屏 getComputedStyle + 量尺寸，卡）
+          const t = r.target;
+          if (t instanceof HTMLElement && !t.closest('.pb-mf, .msg-row-self, .msg-row-other, .lm-np') && !t.classList.contains('g-surf') && !t.classList.contains('g-page')) single.add(t), queue(null);
+        }
       }
     });
     mo.observe(phone, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });

@@ -45,7 +45,7 @@ export const del = (p, b) => call(p, { method: 'DELETE', body: b || {} });
 export async function apiTable(path, method, body) {
   const r = await call(path, { method, body });
   if (r.via === 'api') return r;
-  try { const S = await import('./store.js?v=20261222033000');
+  try { const S = await import('./store.js?v=20261222034500');
     const key = (path.replace(/^\/api\//,'').replace(/\//g,'_'));
     if (method === 'GET') return { ok:true, via:'local', data:{ ok:true, items: (await S.getAll(key)) || [] } };
     if (method === 'POST' || method === 'PUT' || method === 'PATCH') return { ok:true, via:'local', data:{ ok:true, item: await S.put(key, body) } };

@@ -3,13 +3,13 @@
 // TA 也能发：回复里单独一条写标签，这里解析成卡片或动作：
 //   ［音乐：歌名｜歌手］ ［位置：地名｜距离］ ［亲属卡：每月额度］
 //   ［收下转账］ ［退还转账］ ［收下亲属卡］ ［退还亲属卡］
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222033000';
-import * as store from '../../store.js?v=20261222033000';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222034500';
+import * as store from '../../store.js?v=20261222034500';
 
 export const CARD_TYPES = ['music', 'location', 'familycard'];
 
-export const CARD_RULE = '【卡片】想分享歌就单独一条写「［音乐：歌名｜歌手］」；发位置写「［位置：地名｜大概距离］」；送对方亲属卡写「［亲属卡：每月额度数字］」。'
-  + '对方给你转账或亲属卡时，你决定收不收：单独一条写「［收下转账］」「［退还转账］」「［收下亲属卡］」「［退还亲属卡］」。没有就别写。';
+export const CARD_RULE = '【卡片·你可以主动用】你不只会打字，还能像真人一样发卡片。聊到歌、心情、想让对方听点什么时，单独一条写「［音乐：歌名｜歌手］」（真实存在的歌）；说起自己在哪、想见面、报平安时，单独一条写「［位置：地名｜大概距离］」；想照顾对方、关系够近时，可以单独一条写「［亲属卡：每月额度数字］」送亲属卡。'
+  + '对方给你转账或亲属卡、你还没处理时，按你的性格决定收不收：单独一条写「［收下转账］」「［退还转账］」「［收下亲属卡］」「［退还亲属卡］」。合适就用，不必每轮都用；标签要单独成一条，前后别带其它字。';
 
 const TAG = /^[［\[]\s*(音乐|位置|亲属卡|收下转账|退还转账|收下亲属卡|退还亲属卡)\s*(?:[:：]\s*(.*?))?\s*[］\]]$/;
 
@@ -83,7 +83,7 @@ export function bindCard(node, m, ctx) {
   const box = node.querySelector('[data-cc]'); if (!box) return;
   const x = m.extra || {};
   if (m.type === 'music') {
-    import('../../system/music-player.js?v=20261222033000').then(async (MP) => {
+    import('../../system/music-player.js?v=20261222034500').then(async (MP) => {
       if (!x.cover) try { const hit = await MP.lookupPreview({ title: x.title, artist: x.artist }); if (hit?.artwork) { const art = box.querySelector('.cc-music__art'); if (art) { art.style.backgroundImage = `url('${hit.artwork}')`; art.innerHTML = ''; } } } catch (_) {}
       box.addEventListener('click', () => { MP.play({ title: x.title, artist: x.artist }); toast('正在播放 ' + x.title); });
     }).catch(() => {});
@@ -133,7 +133,7 @@ export async function resolveLatest(msgs, kind, status) {
     await setStatus(m, status);
     if (kind === 'transfer' && status === 'returned') {
       // 退回的钱回到零钱
-      try { const W = await import('../../system/wallet.js?v=20261222033000'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
+      try { const W = await import('../../system/wallet.js?v=20261222034500'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
     }
     return m;
   }
