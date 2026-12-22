@@ -1,7 +1,7 @@
 // js/push-service.js
 // ③ 主动推送：推送服务 / 发件箱 / 预览拆分 / 云端个人推送（本地占位可配置）。
 // 不接管系统通知权限，只在站内维护一条发件箱 + 横幅预览，复用已有 msg-popup 语汇。
-import * as store from './store.js?v=20261222173000';
+import * as store from './store.js?v=20261222180000';
 
 const KV_OUT = 'pushOutbox';      // [{ id, chatId, title, preview, body, at, read, source }]
 const KV_CFG = 'pushServiceCfg';  // { enabled, cloudUrl, splitPreview, maxKeep }

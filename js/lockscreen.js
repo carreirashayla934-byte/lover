@@ -1,0 +1,102 @@
+// 锁屏（2026-12-22 重做）：参考用户 iPhone 液态玻璃锁屏。
+// - 壁纸：kv lockWpId（美化 › 锁屏壁纸）→ 没设置就跟桌面壁纸走
+// - 日期行带农历（Intl chinese 历法），大号玻璃时间
+// - 玻璃通知卡：未读聊天（chats.unread>0）最近 4 条
+// - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
+// 玻璃：CSS 定形（圆角/层级）+ 左上右下边缘高光；不依赖 WebGL，iOS Safari 上稳定。
+import { $, escapeHtml } from './ui.js?v=20261222180000';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261222180000';
+
+const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+const CN_MON = { '一月': '正月', '十一月': '冬月', '十二月': '腊月' };
+
+export function lunarText(d = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(d);
+    const o = {}; parts.forEach(p => { o[p.type] = (o[p.type] || '') + p.value; });
+    const year = o.yearName ? o.yearName + '年' : '';
+    let mon = o.month || ''; mon = CN_MON[mon] || mon;
+    let day = o.day || ''; const n = parseInt(day, 10); if (n >= 1 && n <= 30) day = CN_DAY[n - 1];
+    return year + mon + day;
+  } catch (_) { return ''; }
+}
+
+let wpUrl = '';
+async function applyWp() {
+  const ls = $('#lockscreen'); if (!ls) return;
+  let id = kvGet('lockWpId', '') || kvGet('deskWpId', '');
+  if (wpUrl) { URL.revokeObjectURL(wpUrl); wpUrl = ''; }
+  if (id) {
+    try { const rec = await getMedia(id); if (rec?.blob) wpUrl = URL.createObjectURL(rec.blob); } catch (_) {}
+  }
+  ls.style.setProperty('--lock-wp', wpUrl ? `url("${wpUrl}")` : 'none');
+  ls.classList.toggle('has-wp', !!wpUrl);
+}
+
+function ago(t) {
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return '现在'; if (m < 60) return m + '分钟前';
+  const h = Math.round(m / 60); if (h < 24) return h + '小时前';
+  return Math.round(h / 24) + '天前';
+}
+
+async function renderNotes() {
+  const box = $('#lock-notes'); if (!box) return;
+  let html = '';
+  try {
+    const chats = (await getAll('chats')).filter(c => Number(c.unread) > 0);
+    if (chats.length) {
+      const rows = (await Promise.all(chats.map(async c => {
+        let last = null;
+        try { last = (await getByIndex('messages', 'chatId', c.id)).filter(m => m.role === 'assistant').sort((a, b) => b.createdAt - a.createdAt)[0]; } catch (_) {}
+        return { c, last, t: last?.createdAt || c.updatedAt || 0 };
+      }))).sort((a, b) => b.t - a.t).slice(0, 4);
+      html = rows.map(({ c, last, t }) => {
+        const av = c.avatar ? `<img src="${escapeHtml(c.avatar)}" alt="">` : `<span>${escapeHtml((c.title || '?').slice(0, 1))}</span>`;
+        const body = String(last?.content || c.preview || '发来新消息').replace(/\/\/\//g, ' ').slice(0, 80);
+        const n = Number(c.unread) || 0;
+        return `<div class="lk-note lk-glass"><div class="lk-note__av">${av}</div><div class="lk-note__main">
+          <div class="lk-note__top"><b>${escapeHtml(c.title || '')}</b>${n > 1 ? `<i>${n}</i>` : ''}<time>${t ? ago(t) : ''}</time></div>
+          <div class="lk-note__body">${escapeHtml(body)}</div></div></div>`;
+      }).join('');
+    }
+  } catch (_) {}
+  box.innerHTML = html;
+}
+
+function tick() {
+  const n = new Date();
+  const t = $('#lock-time'), d = $('#lock-date');
+  if (t) t.textContent = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
+  if (d) { const lu = lunarText(n); d.textContent = `${n.getMonth() + 1}月${n.getDate()}日${WK[n.getDay()]}${lu ? ' · ' + lu : ''}`; }
+}
+
+export function initLockscreen() {
+  const ls = $('#lockscreen'); if (!ls) return;
+  ls.innerHTML = `
+    <div class="lk-head"><div class="lk-date" id="lock-date"></div><div class="lk-time" id="lock-time"></div></div>
+    <div class="lk-notes" id="lock-notes"></div>
+    <div class="lk-foot">
+      <button class="lk-btn lk-glass" type="button" data-lk="flash" aria-label="手电筒"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v3l-2 4v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8"/><circle cx="12" cy="14" r="1"/></svg></button>
+      <span class="lk-tip">轻点解锁</span>
+      <button class="lk-btn lk-glass" type="button" data-lk="camera" aria-label="相机"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3"/></svg></button>
+    </div>
+    <div class="lk-torch" aria-hidden="true"></div>`;
+  tick(); setInterval(tick, 10_000);
+  applyWp(); renderNotes();
+  window.pbLock = { applyWp, renderNotes };
+
+  const unlock = () => {
+    if (ls.classList.contains('is-unlocked')) return;
+    ls.classList.add('is-unlocked');
+    setTimeout(() => { ls.style.display = 'none'; }, 520);
+  };
+  ls.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lk]');
+    if (!b) { unlock(); return; }
+    e.stopPropagation();
+    if (b.dataset.lk === 'flash') { b.classList.toggle('is-on'); ls.classList.toggle('torch-on'); }
+    if (b.dataset.lk === 'camera') { unlock(); window.pbLock.openCamera?.(); }
+  });
+}

@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261222173000';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261222173000';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261222173000';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261222173000';
+import { toast } from '../ui.js?v=20261222180000';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261222180000';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261222180000';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261222180000';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -301,9 +301,10 @@ export async function render(root, ctx) {
   async function paintThumb(kind) {
     const thumb = $(kind === 'home' ? '#thumbHome' : '#thumbLock');
     const text = $(kind === 'home' ? '#thumbHomeText' : '#thumbLockText');
-    let url = kind === 'home' ? '' : state.lock;
-    if (kind === 'home') {
-      const id = kvGet('deskWpId', '');
+    let url = '';
+    {
+      // 桌面 deskWpId / 锁屏 lockWpId：都存进本机媒体库（以前锁屏只放在内存变量里，从没保存也没应用）
+      const id = kvGet(kind === 'home' ? 'deskWpId' : 'lockWpId', '');
       if (id) { try { url = urlOf(await getMedia(id)); } catch (_) {} }
     }
     if (url) {
@@ -338,9 +339,9 @@ export async function render(root, ctx) {
         await kvSet('deskWpId', id);
         await ctx.applyDeskWp?.();
       } else {
-        state.lock = await new Promise(res => {
-          const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(blob);
-        });
+        const id = await saveMedia(blob, 'lock-wallpaper', blob.type || 'image/webp');
+        await kvSet('lockWpId', id);
+        await window.pbLock?.applyWp?.();
       }
       await paintThumb(pickTarget);
       setMsg((pickTarget === 'home' ? '桌面' : '锁屏') + '壁纸已更新，压缩后存到本机。');
@@ -351,7 +352,7 @@ export async function render(root, ctx) {
   $$('[data-reset]').forEach(btn => btn.addEventListener('click', async () => {
     const kind = btn.dataset.reset;
     if (kind === 'home') { await kvSet('deskWpId', ''); await ctx.applyDeskWp?.(); }
-    else state.lock = null;
+    else { await kvSet('lockWpId', ''); await window.pbLock?.applyWp?.(); }
     await paintThumb(kind);
     setMsg((kind === 'home' ? '桌面' : '锁屏') + '壁纸已恢复默认。');
     toast('已恢复默认壁纸');
@@ -363,7 +364,7 @@ export async function render(root, ctx) {
     const parts = [THEME_NAME[state.theme], GLASS_NAME[state.glass], '图标 ' + state.icon + ' px',
       '液态' + (state.liquid ? '已开启' : '已关闭')];
     if (kvGet('deskWpId', '')) parts.push('桌面壁纸');
-    if (state.lock) parts.push('锁屏壁纸');
+    if (kvGet('lockWpId', '')) parts.push('锁屏壁纸');
     applyMsg.textContent = '已应用：' + parts.join(' · ');
     applyBtn.textContent = '已应用 ✓';
     applyBtn.classList.add('done');

@@ -1,45 +1,45 @@
 // js/system/inner-system.js —— 体系层总装配
 // 以对方完整功能体系为基础：6 层内心逻辑 + 记忆体系 + 提示词组装 + 真群聊 +
 // 查手机逐页心声 + 通话复用 + 推送服务 + 正则分派。UI 保持不动，只做数据/引擎层。
-import * as chain from './state-chain.js?v=20261222173000';
-import * as phone from './phone-inner.js?v=20261222173000';
-import * as mem from './memory-system.js?v=20261222173000';
-import * as group from './group-runtime.js?v=20261222173000';
-import * as prompt from './prompt-assembler.js?v=20261222173000';
-import * as links from './runtime-links.js?v=20261222173000';
-import { kvGet, kvSet, all, put, emit, cleanText, now, uid } from './base.js?v=20261222173000';
-import { initAutoSummary, runSummary, gather } from '../auto-summary.js?v=20261222173000';
-import * as store from '../store.js?v=20261222173000';
-import { archiveDay, archiveMonth } from '../memory-engine.js?v=20261222173000';
-import * as plugin from './plugin-system.js?v=20261222173000';
-import * as fx from './screen-fx.js?v=20261222173000';
-import * as colors from './bubble-colors.js?v=20261222173000';
-import * as drawing from './drawing.js?v=20261222173000';
-import * as screenshot from './screenshot.js?v=20261222173000';
-import * as forward from './forward-protocol.js?v=20261222173000';
-import * as retry from './retry-versions.js?v=20261222173000';
-import * as merge from './session-merge.js?v=20261222173000';
-import * as timeline from './timeline.js?v=20261222173000';
-import * as widgets from './widgets-system.js?v=20261222173000';
-import * as calendar from './calendar-system.js?v=20261222173000';
-import * as appEngine from './app-engine.js?v=20261222173000';
+import * as chain from './state-chain.js?v=20261222180000';
+import * as phone from './phone-inner.js?v=20261222180000';
+import * as mem from './memory-system.js?v=20261222180000';
+import * as group from './group-runtime.js?v=20261222180000';
+import * as prompt from './prompt-assembler.js?v=20261222180000';
+import * as links from './runtime-links.js?v=20261222180000';
+import { kvGet, kvSet, all, put, emit, cleanText, now, uid } from './base.js?v=20261222180000';
+import { initAutoSummary, runSummary, gather } from '../auto-summary.js?v=20261222180000';
+import * as store from '../store.js?v=20261222180000';
+import { archiveDay, archiveMonth } from '../memory-engine.js?v=20261222180000';
+import * as plugin from './plugin-system.js?v=20261222180000';
+import * as fx from './screen-fx.js?v=20261222180000';
+import * as colors from './bubble-colors.js?v=20261222180000';
+import * as drawing from './drawing.js?v=20261222180000';
+import * as screenshot from './screenshot.js?v=20261222180000';
+import * as forward from './forward-protocol.js?v=20261222180000';
+import * as retry from './retry-versions.js?v=20261222180000';
+import * as merge from './session-merge.js?v=20261222180000';
+import * as timeline from './timeline.js?v=20261222180000';
+import * as widgets from './widgets-system.js?v=20261222180000';
+import * as calendar from './calendar-system.js?v=20261222180000';
+import * as appEngine from './app-engine.js?v=20261222180000';
 
-import * as momentsEngine from './moments-engine.js?v=20261222173000';
-import * as friendReq from './friend-request.js?v=20261222173000';
-import * as wallet from './wallet.js?v=20261222173000';
-import * as callScreens from './call-screens.js?v=20261222173000';
-import * as mascot from './mascot.js?v=20261222173000';
-import * as listening from './listen-together.js?v=20261222173000';
-import * as shortcut from './shortcut-commands.js?v=20261222173000';
-import * as themePkg from './theme-package.js?v=20261222173000';
-import * as diary from './diary-entry.js?v=20261222173000';
-import * as customApp from './custom-app.js?v=20261222173000';
+import * as momentsEngine from './moments-engine.js?v=20261222180000';
+import * as friendReq from './friend-request.js?v=20261222180000';
+import * as wallet from './wallet.js?v=20261222180000';
+import * as callScreens from './call-screens.js?v=20261222180000';
+import * as mascot from './mascot.js?v=20261222180000';
+import * as listening from './listen-together.js?v=20261222180000';
+import * as shortcut from './shortcut-commands.js?v=20261222180000';
+import * as themePkg from './theme-package.js?v=20261222180000';
+import * as diary from './diary-entry.js?v=20261222180000';
+import * as customApp from './custom-app.js?v=20261222180000';
 
-import * as cpEngine from '../yyk-engines/checkphone-engine.js?v=20261222173000';
-import * as chatEngine from '../yyk-engines/chat-engine.js?v=20261222173000';
-import * as xhsEngine from '../yyk-engines/xiaohongshu-engine.js?v=20261222173000';
-import * as extEngines from '../yyk-engines/extended-engines.js?v=20261222173000';
-import * as contracts from '../yyk-engines/contracts.js?v=20261222173000';
+import * as cpEngine from '../yyk-engines/checkphone-engine.js?v=20261222180000';
+import * as chatEngine from '../yyk-engines/chat-engine.js?v=20261222180000';
+import * as xhsEngine from '../yyk-engines/xiaohongshu-engine.js?v=20261222180000';
+import * as extEngines from '../yyk-engines/extended-engines.js?v=20261222180000';
+import * as contracts from '../yyk-engines/contracts.js?v=20261222180000';
 
 const MIG = 'sysMigrated_v9';
 let ready = false;
@@ -86,7 +86,7 @@ async function onRound(e) {
   // consumeRound 派发的 detail 不带 roleId：从活跃人设卡 / 当前会话兜底，保证体系层一定跑得起来
   if (!roleId) {
     try {
-      const st = await import('../store.js?v=20261222173000');
+      const st = await import('../store.js?v=20261222180000');
       const ps = (await st.getAll('personas')) || [];
       const act = ps.find(x => x.active) || ps[0];
       roleId = act?.id || '';
@@ -104,7 +104,7 @@ async function onRound(e) {
     // ② 记忆体系：核心记忆构建 + 摘要 + 注入格式化
     let memRes = null;
     try {
-      const msgs = (await import('../store.js?v=20261222173000')).getByIndex('messages', 'chatId', sessionId);
+      const msgs = (await import('../store.js?v=20261222180000')).getByIndex('messages', 'chatId', sessionId);
       const list = (await msgs) || [];
       const built = await mem.buildCoreMemories(roleId, list);
       // 不再每轮写「轮次」摘要（只是最近几句的截取，聊天记录里本来就有）；日记 / 总结另有入口
