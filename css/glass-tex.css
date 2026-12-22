@@ -109,4 +109,4 @@
 #phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{--c-surface:#1f2024;--c-surface-2:#2a2b30}
 /* 反色不进聊天气泡：对方气泡底色固定浅灰，文字保持深色（深色主题除外） */
 #phone[data-wp-tone="dark"] .win-msg{--bubble-other-text:#1d1d1f}
-#phone[data-wp-tone="dark"] .theme-dark .win-msg,#phone[data-wp-tone="dark"] .theme-dark.win-msg{--bubble-other-text:#F2F3F5}
+#phone.theme-dark[data-wp-tone="dark"] .win-msg{--bubble-other-text:#F2F3F5}
