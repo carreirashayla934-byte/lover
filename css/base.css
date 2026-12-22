@@ -229,6 +229,8 @@ body {
 .lk-btn:active { transform: scale(.92); }
 .lk-btn.is-on { background: #fff; color: #111; }
 .lk-tip { font-size: 12px; letter-spacing: 2px; color: rgba(40,40,46,.62); text-shadow: 0 1px 1px rgba(255,255,255,.5); }
+.lockscreen.lk-webgl .lk-glass { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+.lockscreen.lk-webgl .lk-btn.is-on { background: rgba(255,255,255,.9); }
 .lk-torch { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 0%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%); opacity: 0; transition: opacity .25s; }
 .lockscreen.torch-on .lk-torch { opacity: 1; }
 
@@ -297,7 +299,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261222201000');
+  background-image: url('../assets/glyphs-sheet.png?v=20261222220000');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -305,12 +307,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261222201000');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261222220000');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261222201000'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261222220000'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261222201000');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261222220000');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

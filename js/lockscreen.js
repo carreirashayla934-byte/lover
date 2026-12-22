@@ -3,9 +3,10 @@
 // - 日期行带农历（Intl chinese 历法），大号玻璃时间
 // - 玻璃通知卡：未读聊天（chats.unread>0）最近 4 条
 // - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
-// 玻璃：CSS 定形（圆角/层级）+ 左上右下边缘高光；不依赖 WebGL，iOS Safari 上稳定。
-import { $, escapeHtml } from './ui.js?v=20261222201000';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261222201000';
+// 玻璃：有壁纸且支持 WebGL2 时，通知卡和底部按钮用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
+// 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
+import { $, escapeHtml } from './ui.js?v=20261222220000';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261222220000';
 
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
@@ -32,6 +33,33 @@ async function applyWp() {
   }
   ls.style.setProperty('--lock-wp', wpUrl ? `url("${wpUrl}")` : 'none');
   ls.classList.toggle('has-wp', !!wpUrl);
+  setupWebglGlass();
+}
+
+// ---- WebGL 液态玻璃 ----
+let lg = null, lgTry = 0;
+async function setupWebglGlass() {
+  const ls = $('#lockscreen'); if (!ls) return;
+  const my = ++lgTry;
+  try { lg?.destroy(); } catch (_) {}
+  lg = null; ls.classList.remove('lk-webgl');
+  if (!wpUrl || window.__pbNoWebglGlass) return;
+  try {
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261222220000');
+    if (my !== lgTry || !LiquidGlass.isSupported()) return;
+    const img = new Image(); img.src = wpUrl;
+    await img.decode().catch(() => {});
+    if (my !== lgTry || !img.naturalWidth) return;
+    lg = new LiquidGlass(ls, {
+      targets: '.lk-glass',
+      backdrop: { source: img, fit: 'cover', anchor: ls },
+      frost: 0.12, tint: 0.45, tintTone: 'light',
+      fallback: 'none', maxDpr: 2,
+    });
+    await lg.ready;
+    if (my !== lgTry) return;
+    if (ls.getAttribute('data-liquid-glass') === 'webgl') ls.classList.add('lk-webgl');
+  } catch (e) { console.warn('[lock] webgl glass off', e); try { lg?.destroy(); } catch (_) {} lg = null; ls.classList.remove('lk-webgl'); }
 }
 
 function ago(t) {
@@ -85,12 +113,12 @@ export function initLockscreen() {
     <div class="lk-torch" aria-hidden="true"></div>`;
   tick(); setInterval(tick, 10_000);
   applyWp(); renderNotes();
-  window.pbLock = { applyWp, renderNotes };
+  window.pbLock = { applyWp, renderNotes, glass: () => lg };
 
   const unlock = () => {
     if (ls.classList.contains('is-unlocked')) return;
     ls.classList.add('is-unlocked');
-    setTimeout(() => { ls.style.display = 'none'; }, 520);
+    setTimeout(() => { ls.style.display = 'none'; try { lg?.destroy(); } catch (_) {} lg = null; ls.classList.remove('lk-webgl'); lgTry++; }, 520);
   };
   ls.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lk]');

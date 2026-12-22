@@ -1,6 +1,6 @@
 // js/system/prompt-assembler.js —— 对方「提示词组装」
 // 清洗器 / 短期记忆组装 / 宏引擎 / 线下提示词构建器。
-import { cleanText, kvGet, kvSet, emit } from './base.js?v=20261222201000';
+import { cleanText, kvGet, kvSet, emit } from './base.js?v=20261222220000';
 
 /** 全量宏集：对方提示词组装器的占位符都认，未知宏原样保留（便于自定义契约）。 */
 export const MACROS = [

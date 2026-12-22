@@ -1,7 +1,7 @@
 // 提醒事项：标题 / 截止日期时间 / 重复规则 / 完成勾选 / 到点通知 / 排序 / 删除
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261222201000';
-import * as store from '../store.js?v=20261222201000';
-import { requestPermission, repeatLabel } from '../notify.js?v=20261222201000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261222220000';
+import * as store from '../store.js?v=20261222220000';
+import { requestPermission, repeatLabel } from '../notify.js?v=20261222220000';
 
 export const id = 'reminder';
 export const name = '提醒事项';
@@ -39,7 +39,7 @@ export async function render(root, ctx) {
       root.innerHTML = `<div class="empty"><div class="empty__ico">${icon('bell')}</div><div class="empty__title">没有提醒事项</div><div class="empty__sub">点右上角 + 添加一个带日期的提醒</div></div>`;
       return;
     }
-    const { nextOccurrence } = await import('../notify.js?v=20261222201000');
+    const { nextOccurrence } = await import('../notify.js?v=20261222220000');
     items.forEach(r => {
       const card = el('div', { class: `rem-card ${r.done ? 'is-done' : ''}` });
       const due = r.nextDue || r.dueAt;
