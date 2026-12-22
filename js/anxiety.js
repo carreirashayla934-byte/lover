@@ -1,10 +1,10 @@
 // 焦虑连发：角色刚回复完、用户没回，角色焦虑地连发 2-3 条短追问。
 // 与主动发信息互斥（proactive.js 读 kv.anxietyRunningUntil / 'anxiety-state' 事件让路）；
 // 焦虑值 >= 60 时触发概率翻倍（复用 character-state 的 anxietyBoost）。
-import * as store from './store.js?v=20261222180000';
-import { anxietyBoost } from './character-state.js?v=20261222180000';
-import { completeChatOnce, getConfig, chatReady } from './api.js?v=20261222180000';
-import { splitBubbleLines } from './bubble-reply.js?v=20261222180000';
+import * as store from './store.js?v=20261222201000';
+import { anxietyBoost } from './character-state.js?v=20261222201000';
+import { completeChatOnce, getConfig, chatReady } from './api.js?v=20261222201000';
+import { splitBubbleLines } from './bubble-reply.js?v=20261222201000';
 
 const CFG_KEY = 'anxietyConfig';
 const RUN_KEY = 'anxietyRunningUntil';

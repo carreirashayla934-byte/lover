@@ -4,10 +4,10 @@
 // - 所有生成都走 generateForApp({ roleId })：带这个角色自己的人设、核心记忆和聊天时间轴
 // - 没连 API 不写假内容，直接提示
 // - single：一次生成一条；chain：一条里来回接力（她一段 / TA 一段），vn 还会给选项
-import { fmt, esc, toast } from './sys-common.js?v=20261222180000';
-import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261222180000';
+import { fmt, esc, toast } from './sys-common.js?v=20261222201000';
+import { uid, now, put, all, del, cleanText, emit } from '../system/base.js?v=20261222201000';
 
-const V = '20261222180000';
+const V = '20261222201000';
 
 async function currentRole() {
   const { listRoster } = await import('../system/app-engine.js?v=' + V);
@@ -15,7 +15,7 @@ async function currentRole() {
   const id = window.pbSystemCtx?.roleId;
   return ppl.find(p => p.id === id) || ppl.find(p => p.active) || ppl[0] || null;
 }
-import { kvGet } from '../store.js?v=20261222180000';
+import { kvGet } from '../store.js?v=20261222201000';
 function userName() { const n = kvGet('namecard', null); return (n && n.name) || '我'; }
 function parseOut(raw) {
   const t = cleanText(raw || '').replace(/^```[a-z]*\s*|\s*```$/gi, '').trim();

@@ -4,8 +4,8 @@
 // - 玻璃通知卡：未读聊天（chats.unread>0）最近 4 条
 // - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
 // 玻璃：CSS 定形（圆角/层级）+ 左上右下边缘高光；不依赖 WebGL，iOS Safari 上稳定。
-import { $, escapeHtml } from './ui.js?v=20261222180000';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261222180000';
+import { $, escapeHtml } from './ui.js?v=20261222201000';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261222201000';
 
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];

@@ -97,8 +97,8 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
 #phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){background:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261222180000')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261222180000')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261222201000')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261222201000')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
 #phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{
   --c-ink:#F2F3F5;--c-ink-soft:rgba(242,243,245,.72);--c-ink-mute:rgba(242,243,245,.5);--c-line:rgba(255,255,255,.16);--c-line-soft:rgba(255,255,255,.1);color:#F2F3F5}
@@ -107,3 +107,6 @@
 #phone[data-wp-tone="dark"] .widget-card{color:#F2F3F5;--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
 #phone[data-wp-tone="dark"] .widget-card :is(div,span,p,h1,h2,h3,h4,b,strong,small,time){color:inherit}
 #phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{--c-surface:#1f2024;--c-surface-2:#2a2b30}
+/* 反色不进聊天气泡：对方气泡底色固定浅灰，文字保持深色（深色主题除外） */
+#phone[data-wp-tone="dark"] .win-msg{--bubble-other-text:#1d1d1f}
+#phone[data-wp-tone="dark"] .theme-dark .win-msg,#phone[data-wp-tone="dark"] .theme-dark.win-msg{--bubble-other-text:#F2F3F5}
