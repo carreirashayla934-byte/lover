@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261222220000';
+import * as store from '../../store.js?v=20261222232000';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -101,9 +101,13 @@ function withGaps(list, charName, userName) {
  * 组装请求消息：前面的记录一段剧本体 + 最后一段「对方刚发来的」。
  * @returns {Array<{role,content}>}
  */
-export function buildLeanMessages(msgs, { charName, userName, ctxN = 20 }) {
-  const list = msgs.filter(m => m.role === 'user' || m.role === 'assistant')
-    .filter(m => m.type !== 'narration').slice(-ctxN);
+// 省钱又不降质：
+// 1) 记录窗口的起点按 10 条一档对齐（实际带 ctxN ~ ctxN+9 条），连续几轮的前缀一字不差 → API 前缀缓存命中，输入按缓存价算；
+// 2) 每轮都会变的东西（记忆、状态、时间）不放 system，放到最后一条 user 里（dyn），不打断前缀。
+export function buildLeanMessages(msgs, { charName, userName, ctxN = 20, dyn = '', chunk = 10 }) {
+  const all = msgs.filter(m => m.role === 'user' || m.role === 'assistant').filter(m => m.type !== 'narration');
+  const start = all.length <= ctxN ? 0 : Math.floor((all.length - ctxN) / chunk) * chunk;
+  const list = all.slice(start);
   // 末尾连续的 user 消息 = 这一轮要回的内容
   let k = list.length;
   while (k > 0 && list[k - 1].role === 'user') k--;
@@ -116,7 +120,7 @@ export function buildLeanMessages(msgs, { charName, userName, ctxN = 20 }) {
   const lastBefore = before[before.length - 1];
   const gapNote = pending.length && lastBefore?.createdAt && pending[0].createdAt ? gapText(pending[0].createdAt - lastBefore.createdAt) : '';
   const now = pending.length ? (gapNote ? `（距上一条已经过了${gapNote}）\n` : '') + pending.map(m => lineOf(m, charName, userName)).join('\n') : `（${userName}没有新消息，你可以自然地接着说。）`;
-  out.push({ role: 'user', content: `【${userName}刚发来】\n${now}\n\n请以「${charName}」的身份回复，按格式输出 JSON。` });
+  out.push({ role: 'user', content: (dyn ? dyn + '\n\n' : '') + `【${userName}刚发来】\n${now}\n\n请以「${charName}」的身份回复，按格式输出 JSON。` });
   return out;
 }
 

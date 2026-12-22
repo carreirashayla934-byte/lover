@@ -1,6 +1,6 @@
 // 世界书引擎：两级数据（世界书 → 条目）+ 关键词触发注入。
 // 数据全部走 store.js。UI 在 apps/worldbook.js，注入在 buildWorldSegments()。
-import * as store from './store.js?v=20261222220000';
+import * as store from './store.js?v=20261222232000';
 
 const STORE = 'worldbooks';
 const MIGRATED_KEY = 'wb:twoLevelMigrated';

@@ -97,8 +97,8 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
 #phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){background:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261222220000')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261222220000')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261222232000')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261222232000')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
 #phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{
   --c-ink:#F2F3F5;--c-ink-soft:rgba(242,243,245,.72);--c-ink-mute:rgba(242,243,245,.5);--c-line:rgba(255,255,255,.16);--c-line-soft:rgba(255,255,255,.1);color:#F2F3F5}

@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261222220000';
-import * as store from '../store.js?v=20261222220000';
-import { kvGet, kvSet } from '../store.js?v=20261222220000';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261222232000';
+import * as store from '../store.js?v=20261222232000';
+import { kvGet, kvSet } from '../store.js?v=20261222232000';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261222220000';
-import { render as renderDataManage } from './datamanage.js?v=20261222220000';
-import { render as renderRegex } from './regex.js?v=20261222220000';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261222220000';
-import * as msgPopup from '../msg-popup.js?v=20261222220000';
-import * as preset from '../preset.js?v=20261222220000';
-import * as panels from '../feature-panels.js?v=20261222220000';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261222220000';
-import * as sound from '../sound.js?v=20261222220000';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261222220000';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261222220000';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261222232000';
+import { render as renderDataManage } from './datamanage.js?v=20261222232000';
+import { render as renderRegex } from './regex.js?v=20261222232000';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261222232000';
+import * as msgPopup from '../msg-popup.js?v=20261222232000';
+import * as preset from '../preset.js?v=20261222232000';
+import * as panels from '../feature-panels.js?v=20261222232000';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261222232000';
+import * as sound from '../sound.js?v=20261222232000';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261222232000';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261222232000';
 
 export const id = 'settings';
 export const name = '设置';
@@ -152,7 +152,7 @@ export async function render(root, ctx) {
     wrap.append(darkCard);
 
     // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
-    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261222220000');
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261222232000');
     const glassCard = el('div', { class: 'iset-row iset-glass' });
     const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃'], ['auto', '自适应']];
     glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 15l7-7M11 16l5-5" stroke-linecap="round"/></svg></span><span class="iset-row__label">玻璃主题 · 全局</span></span>
@@ -187,7 +187,7 @@ export async function render(root, ctx) {
       isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261222220000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261222232000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -260,7 +260,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261222220000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261222232000').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -467,13 +467,13 @@ export async function render(root, ctx) {
       const lastOne = log[0];
       // 按功能
       const by = {};
-      for (const r of log) { const x = by[r.f] || (by[r.f] = { n: 0, p: 0, c: 0 }); x.n++; x.p += r.p; x.c += r.c; }
+      for (const r of log) { const x = by[r.f] || (by[r.f] = { n: 0, p: 0, c: 0, h: 0 }); x.n++; x.p += r.p; x.c += r.c; x.h += r.h || 0; }
       const feats = Object.entries(by).sort((a, b) => (b[1].p + b[1].c) - (a[1].p + a[1].c));
       const featSum = Math.max(1, feats.reduce((s2, [, x]) => s2 + x.p + x.c, 0));
       const featHtml = feats.length ? feats.map(([f, x]) => {
         const pct = Math.round((x.p + x.c) / featSum * 100);
         return `<div class="tk3-feat"><span class="tk3-stone">${escapeHtml(f.replace(/\s/g, '').slice(0, 1))}</span>
-          <div class="tk3-feat__mid"><b>${escapeHtml(f)} <small>${FEAT_EN[f] || ''}</small></b><span class="tk3-track"><i style="width:${Math.max(3, pct)}%"></i></span><em>${x.n} 次 · 入 ${short(x.p)} · 出 ${short(x.c)}${money(x.p, x.c, null)}</em></div>
+          <div class="tk3-feat__mid"><b>${escapeHtml(f)} <small>${FEAT_EN[f] || ''}</small></b><span class="tk3-track"><i style="width:${Math.max(3, pct)}%"></i></span><em>${x.n} 次 · 入 ${short(x.p)} · 出 ${short(x.c)}${x.h ? ` · 缓存 ${Math.round(x.h / Math.max(1, x.p) * 100)}%` : ''}${money(x.p, x.c, null)}</em></div>
           <span class="tk3-pct">${pct}<small>%</small></span></div>`;
       }).join('') : '<div class="tk3-empty">聊一句，这里就会按功能记下来</div>';
       // 每次请求：按天分组的时间线
@@ -733,7 +733,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261222220000');
+      const { render: renderMasks } = await import('./masks.js?v=20261222232000');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));
