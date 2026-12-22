@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261222125500';
-import * as store from '../../store.js?v=20261222125500';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261222125500';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261222125500';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261222125500';
-import * as proactive from '../../proactive.js?v=20261222125500';
-import * as characterState from '../../character-state.js?v=20261222125500';
-import { formatPhoneCode } from '../../phone-code.js?v=20261222125500';
-import * as chatPrefs from '../../chat-prefs.js?v=20261222125500';
-import * as anxiety from '../../anxiety.js?v=20261222125500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261222173000';
+import * as store from '../../store.js?v=20261222173000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261222173000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261222173000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261222173000';
+import * as proactive from '../../proactive.js?v=20261222173000';
+import * as characterState from '../../character-state.js?v=20261222173000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261222173000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261222173000';
+import * as anxiety from '../../anxiety.js?v=20261222173000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -51,6 +51,7 @@ export function createSoloSettings(D) {
       { k: 'stateEnabled', label: '状态面板总开关', type: 'sw', desc: '关掉后不再要求 AI 输出状态块', on: 1 },
       { k: 'stateShowValues', label: '显示具体数值', type: 'sw', desc: '关=只看情绪和内心独白', on: 1 },
       { k: 'stateRoleCard', label: '本角色显示状态卡', type: 'sw', on: 1 },
+      { k: 'charTz', label: '角色所在地 · 时区', type: 'nav', desc: 'TA 在国外就设这里；时间线、时差按它算，不让 AI 自己猜' },
       { k: 'schedule', label: '状态与作息', type: 'nav', desc: '在线 / 忙碌 / 离线，或按起床睡觉时间自动；群聊按这个决定 TA 在不在' },
     ]},
     { title: '主动发信息', items: [
@@ -257,7 +258,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261222125500');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261222173000');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -402,6 +403,21 @@ export function createSoloSettings(D) {
         <textarea class="ui-textarea" data-solo-text rows="8" placeholder="写点什么…">${escapeHtml(p.prompt || '')}</textarea>${soloSaveBtn()}`, (page) => {
         page.querySelector('[data-solo-save]')?.addEventListener('click', async () => {
           await soloSavePrefs(chat, { prompt: page.querySelector('[data-solo-text]').value }); openSoloSettings(chat);
+        });
+      });
+    }
+    if (k === 'charTz') {
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261222173000');
+      const cur = p.charTz || '';
+      const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
+        const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;
+      })).join('');
+      return soloSubPage(chat, title, `<span class="menu-desc">TA 所在的时区 · 按你手机时间自动换算</span>
+        <select class="ui-input" data-solo-tz>${opts}</select>
+        <span class="menu-desc">TA 所在城市（可空，只写进提示词）</span><input class="ui-input" data-solo-city maxlength="20" placeholder="如 伦敦" value="${escapeHtml(p.charCity || '')}">
+        ${soloSaveBtn()}`, (page) => {
+        page.querySelector('[data-solo-save]')?.addEventListener('click', async () => {
+          await soloSavePrefs(chat, { charTz: page.querySelector('[data-solo-tz]').value, charCity: page.querySelector('[data-solo-city]').value.trim() }); openSoloSettings(chat);
         });
       });
     }

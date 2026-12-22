@@ -3,11 +3,11 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222125500';
-import * as store from '../../store.js?v=20261222125500';
-import { completeChatOnce } from '../../api.js?v=20261222125500';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222125500';
-import * as STT from '../../system/stt.js?v=20261222125500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261222173000';
+import * as store from '../../store.js?v=20261222173000';
+import { completeChatOnce } from '../../api.js?v=20261222173000';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261222173000';
+import * as STT from '../../system/stt.js?v=20261222173000';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -171,11 +171,11 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     const lastSaid = transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '';
     let wb = { before: '', after: '' };
     try {
-      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261222125500');
+      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261222173000');
       wb = await buildWorldSegments({ text: lastSaid, recentTexts: [...msgs.slice(-6).map(m => String(m.content || '')), ...transcript.slice(-4).map(t => t.text)], personaId: pid }) || wb;
     } catch (_) {}
     let maskCtx = '';
-    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261222125500'); maskCtx = await buildMaskContext(pid); } catch (_) {}
+    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261222173000'); maskCtx = await buildMaskContext(pid); } catch (_) {}
     const d = new Date(), h = d.getHours();
     const part = h < 5 ? '凌晨' : h < 9 ? '早上' : h < 12 ? '上午' : h < 14 ? '中午' : h < 18 ? '下午' : h < 23 ? '晚上' : '深夜';
     const nowLine = `【现在】${d.toLocaleString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })}（${part}）。说的话要符合这个时间：${h < 5 || h >= 23 ? '这么晚了还在打电话，自然会提到夜深、困、睡不着之类，别说白天才会做的事' : '按这个时间段该在做的事来说'}。`;

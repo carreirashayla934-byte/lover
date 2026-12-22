@@ -3,9 +3,60 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261222125500';
+import * as store from '../../store.js?v=20261222173000';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
+
+
+// ── 时间线 ───────────────────────────────────────────
+// 以前只塞一句「【现在】…」，没说是谁那边的时间，聊天记录也不带时间，
+// 角色在国外时 AI 只能自己猜时差（真机：TA 说「我这边五点二十 / 你那快十一点半」，两句都错）。
+export const TZ_LIST = [
+  ['Asia/Shanghai', '北京 / 上海'], ['Asia/Hong_Kong', '香港'], ['Asia/Taipei', '台北'], ['Asia/Tokyo', '东京'], ['Asia/Seoul', '首尔'],
+  ['Asia/Singapore', '新加坡'], ['Asia/Bangkok', '曼谷'], ['Asia/Kolkata', '印度'], ['Asia/Dubai', '迪拜'],
+  ['Europe/London', '伦敦'], ['Europe/Paris', '巴黎'], ['Europe/Berlin', '柏林'], ['Europe/Rome', '罗马'], ['Europe/Madrid', '马德里'], ['Europe/Moscow', '莫斯科'],
+  ['America/New_York', '纽约'], ['America/Toronto', '多伦多'], ['America/Chicago', '芝加哥'], ['America/Denver', '丹佛'], ['America/Los_Angeles', '洛杉矶'], ['America/Vancouver', '温哥华'],
+  ['America/Sao_Paulo', '圣保罗'], ['Australia/Sydney', '悉尼'], ['Australia/Melbourne', '墨尔本'], ['Pacific/Auckland', '奥克兰'],
+];
+const tzName = z => (TZ_LIST.find(x => x[0] === z) || [z, z])[1];
+function wallMs(tz, t) {
+  // 某时区在 t 时刻的「墙上时间」当作 UTC 读出来的毫秒数（用来算时差）
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+  const o = {}; for (const x of f.formatToParts(new Date(t))) o[x.type] = x.value;
+  return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute);
+}
+/** 角色时区比用户手机早几小时（正 = TA 那边更晚/更早到明天） */
+export function tzOffsetH(tz, t = Date.now()) {
+  try { const me = Date.UTC(...(() => { const d = new Date(t); return [d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]; })());
+    return Math.round((wallMs(tz, t) - me) / 360000) / 10; } catch (_) { return 0; }
+}
+const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const pad = n => String(n).padStart(2, '0');
+function partOfDay(h) { return h < 5 ? '凌晨' : h < 8 ? '早上' : h < 11 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : h < 23 ? '晚上' : '深夜'; }
+function clockIn(tz, t) {
+  const d = new Date(tz ? wallMs(tz, t) : t);
+  const [mo, da, wd, h, mi] = tz ? [d.getUTCMonth(), d.getUTCDate(), d.getUTCDay(), d.getUTCHours(), d.getUTCMinutes()] : [d.getMonth(), d.getDate(), d.getDay(), d.getHours(), d.getMinutes()];
+  return `${mo + 1}月${da}日 ${WK[wd]} ${partOfDay(h)} ${pad(h)}:${pad(mi)}`;
+}
+/** 聊天记录里的时间戳（用户手机时间，短） */
+export function stamp(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+/** 【时间】块：两边各自几点都算好给模型 */
+export function buildTimeBlock({ charName, userName, charTz = '', charCity = '' }, t = Date.now()) {
+  const mine = clockIn('', t);
+  if (!charTz) {
+    return `【时间·以此为准】现在是 ${mine}。你和${userName}在同一个时区，时间一样。不要随口报别的钟点；记录里每条前面的 [月/日 时:分] 是发送时间，按它判断隔了多久、事情先后。`;
+  }
+  const dh = tzOffsetH(charTz, t);
+  const where = charCity || tzName(charTz);
+  const diff = dh === 0 ? '和对方没有时差' : `比${userName}那边${dh > 0 ? '早' : '晚'} ${Math.abs(dh)} 小时（${dh > 0 ? '你那边的钟更快' : '你那边的钟更慢'}）`;
+  return [
+    `【时间·以此为准，已经算好，不要自己推算时差】`,
+    `- ${userName}那边：${mine}`,
+    `- 你（${charName}）在${where}：${clockIn(charTz, t)}，${diff}`,
+    `说到「我这边 / 你那边几点」只能用上面两行，别把两边说反；作息（吃饭、睡觉、上课）按各自的时间来。记录里每条前面的 [月/日 时:分] 是${userName}那边的发送时间，按它判断隔了多久、事情先后。`,
+  ].join('\n');
+}
 
 /** 一条消息 → 一行剧本 */
 function lineOf(m, charName, userName) {
@@ -24,7 +75,26 @@ function lineOf(m, charName, userName) {
     t = `［打了${m.extra?.kind === 'video' ? '视频' : '语音'}电话 ${String(m.content || '').replace(/^\S+\s*/, '')}${tr ? '，聊到：' + tr : ''}］`;
   }
   if (m.extra?.quote?.content) t = `（引用「${cut(m.extra.quote.content, 24)}」）` + t;
-  return `${who}：${cut(t, 400)}`;
+  return `${m.createdAt ? '[' + stamp(m.createdAt) + '] ' : ''}${who}：${cut(t, 400)}`;
+}
+
+
+function gapText(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 30) return '';
+  if (m < 120) return ` ${m} 分钟`;
+  if (m < 48 * 60) return ` ${Math.round(m / 60)} 小时`;
+  return ` ${Math.round(m / 1440)} 天`;
+}
+/** 记录分段：隔了半小时以上插一行「—— 过了 X ——」 */
+function withGaps(list, charName, userName) {
+  const out = [];
+  list.forEach((m, i) => {
+    const p = list[i - 1];
+    if (p?.createdAt && m.createdAt) { const g = gapText(m.createdAt - p.createdAt); if (g) out.push(`—— 过了${g} ——`); }
+    out.push(lineOf(m, charName, userName));
+  });
+  return out.join('\n');
 }
 
 /**
@@ -40,10 +110,12 @@ export function buildLeanMessages(msgs, { charName, userName, ctxN = 20 }) {
   const before = list.slice(0, k), pending = list.slice(k);
   const out = [];
   if (before.length) {
-    out.push({ role: 'user', content: `【之前的聊天记录】（「${charName}」= 你自己；「${userName}」= 对方）\n` + before.map(m => lineOf(m, charName, userName)).join('\n') });
+    out.push({ role: 'user', content: `【之前的聊天记录】（「${charName}」= 你自己；「${userName}」= 对方）\n` + withGaps(before, charName, userName) });
     out.push({ role: 'assistant', content: '（记住了，谁说的哪句我分得清。）' });
   }
-  const now = pending.length ? pending.map(m => lineOf(m, charName, userName)).join('\n') : `（${userName}没有新消息，你可以自然地接着说。）`;
+  const lastBefore = before[before.length - 1];
+  const gapNote = pending.length && lastBefore?.createdAt && pending[0].createdAt ? gapText(pending[0].createdAt - lastBefore.createdAt) : '';
+  const now = pending.length ? (gapNote ? `（距上一条已经过了${gapNote}）\n` : '') + pending.map(m => lineOf(m, charName, userName)).join('\n') : `（${userName}没有新消息，你可以自然地接着说。）`;
   out.push({ role: 'user', content: `【${userName}刚发来】\n${now}\n\n请以「${charName}」的身份回复，按格式输出 JSON。` });
   return out;
 }

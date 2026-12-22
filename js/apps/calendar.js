@@ -1,7 +1,7 @@
 // 日历 App —— 对方「日历」：月视图，聚合纪念日/提醒/手记/通话/摘要。
-import { el, icon } from '../ui.js?v=20261222125500';
-import * as store from '../store.js?v=20261222125500';
-import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast, pickRole, roster } from './sys-common.js?v=20261222125500';
+import { el, icon } from '../ui.js?v=20261222173000';
+import * as store from '../store.js?v=20261222173000';
+import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast, pickRole, roster } from './sys-common.js?v=20261222173000';
 
 export const id = 'calendar';
 export const name = '日历';
@@ -19,7 +19,7 @@ export async function render(root, ctx) {
     const targets = pick === 'all' ? await roster() : [pick];
     gen.disabled = true; toast('正在安排这周的日程…');
     try {
-      const C = await import('../system/calendar-system.js?v=20261222125500');
+      const C = await import('../system/calendar-system.js?v=20261222173000');
       let n = 0, noApi = false;
       for (const p of targets) {
         const r = await C.generateWeeklyCalendarSchedule(C.getWeekStartIso(), { characterName: p.name || '角色', characterId: p.id });
