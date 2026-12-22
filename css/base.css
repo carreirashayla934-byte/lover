@@ -299,7 +299,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261222233000');
+  background-image: url('../assets/glyphs-sheet.png?v=20261222235500');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -307,12 +307,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261222233000');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261222235500');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261222233000'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261222235500'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261222233000');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261222235500');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -321,3 +321,6 @@ body {
 /* 顺滑：壁纸单独一层，上面东西动时不重绘壁纸 */
 .wallpaper { transform: translateZ(0); backface-visibility: hidden; transition: background-color .4s var(--ease); }
 .window.is-parked{display:none!important}
+/* 性能（2026-12-22）：App 全屏打开后，下面的桌面（20 多个带模糊的图标/小组件）不再参与绘制；
+   开窗动画结束（.36s）后才藏，关窗时立刻显示。玻璃窗口后面看到的仍是 #wallpaper 壁纸。 */
+#phone:has(#windows > .window.is-open:not(.is-closing)) .desktop{visibility:hidden;transition:visibility 0s .36s}

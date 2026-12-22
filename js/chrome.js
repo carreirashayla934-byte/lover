@@ -121,17 +121,23 @@ export function initChrome() {
   // 动画期间 class 连续变化会不断取消上一次调度，系统栏要等变化停稳才跟上（肉眼可见的慢）。
   // 这里改成 leading：MutationObserver 回调直接同步执行，再用一个不取消的 rAF 兜底重算，
   // 既零延迟、又能在动画/壁纸异步加载结束后校准一次。
-  let trailing = false;
+  // 性能（2026-12-22）：以前整棵 DOM 任何 class 变化都同步跑一次 syncChrome（里面 getComputedStyle + 量尺寸，强制排版），
+  // 聊天流式、拖动、动画时每帧几十次 → 卡。现在：只看会改变系统栏颜色的节点，并合并到每帧最多一次。
+  let queued = false;
   const onChange = () => {
-    syncChrome();
-    if (!trailing) {
-      trailing = true;
-      requestAnimationFrame(() => { trailing = false; syncChrome(); });
-    }
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; syncChrome(); });
   };
-  // 照 Mio：只监听 class/data-theme 变化（开屏移除、解锁、窗口 is-open、主题切换）。
-  // 不监听 style —— 否则 syncChrome 自己写 html/body 背景会反过来触发 observer 形成循环。
-  new MutationObserver(onChange).observe(document.documentElement, { subtree: true, childList: true,
+  const RELEVANT = el => el === document.documentElement || el === document.body
+    || (el.id && /^(phone|wallpaper|lockscreen|booting|windows)$/.test(el.id))
+    || (el.classList && (el.classList.contains('window') || el.classList.contains('page') || el.classList.contains('tab-bar') || el.classList.contains('input-area')));
+  new MutationObserver(recs => {
+    for (const r of recs) {
+      const t = r.target;
+      if (r.type === 'childList' ? (t.id === 'windows' || t === document.body) : (t.nodeType === 1 && RELEVANT(t))) { onChange(); return; }
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true,
     attributes: true, attributeFilter: ['class', 'data-theme'] });
   ['pageshow', 'visibilitychange'].forEach(n => addEventListener(n, onChange));
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onChange); } catch (e) {}

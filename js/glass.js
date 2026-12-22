@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261222233000';
+import { kvGet, kvSet } from './store.js?v=20261222235500';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -118,7 +118,7 @@ export function syncGlassSweep() {
   if (!mo) {
     mo = new MutationObserver(recs => {
       for (const r of recs) {
-        if (r.type === 'childList') { if (!(r.target instanceof Element && r.target.closest('.pb-mf, .ic-captions'))) r.addedNodes.forEach(queue); }
+        if (r.type === 'childList') { if (!(r.target instanceof Element && r.target.closest('.pb-mf, .ic-captions, .chat-wrap, .gc-room, .lockscreen'))) r.addedNodes.forEach(queue); }
         else if (r.attributeName === 'style') { // 只看这一个元素：后来才设上的壁纸要把玻璃类摘掉
           const t = r.target; if (t instanceof HTMLElement && /url\(/.test(t.style.backgroundImage || '')) t.classList.remove('g-surf', 'g-page');
         } else { // class 变化：只看这个元素本身，不再整棵子树重扫（之前转唱片、拖动、动画类一变就全屏 getComputedStyle + 量尺寸，卡）
