@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261222232000';
+import { kvGet, kvSet } from './store.js?v=20261222233000';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -135,6 +135,28 @@ export function syncGlassSweep() {
 // ===== 自适应反色（2026-12-22）=====
 // 看桌面壁纸亮度：暗壁纸 → #phone[data-wp-tone="dark"]，桌面上的图标、图标名、透明玻璃里的文字和图标都反成白色；亮壁纸保持黑。
 let toneSrc = '';
+// 任意图片的明暗（聊天背景用）：24×24 采样平均亮度
+const toneCache = new Map();
+export function imageTone(url) {
+  if (!url) return Promise.resolve('');
+  if (toneCache.has(url)) return Promise.resolve(toneCache.get(url));
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      let t = '';
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 24, 24);
+        const d = g.getImageData(0, 0, 24, 24).data; let sum = 0;
+        for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        t = sum / (d.length / 4) < 128 ? 'dark' : 'light';
+      } catch (_) {}
+      toneCache.set(url, t); res(t);
+    };
+    img.onerror = () => res('');
+    img.src = url;
+  });
+}
 export function syncWpTone() {
   const phone = document.getElementById('phone');
   const wp = document.getElementById('wallpaper');
