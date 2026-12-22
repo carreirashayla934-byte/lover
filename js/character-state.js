@@ -1,8 +1,8 @@
 // 角色状态面板：AI 每轮回复末尾额外输出 <状态>...</状态> 块，前端解析剥离、
 // 存 IndexedDB（每角色独立），并渲染成对话流里可折叠的「TA的内心」卡。
 // 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
-import * as store from './store.js?v=20261222071500';
-import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261222071500';
+import * as store from './store.js?v=20261222122500';
+import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261222122500';
 
 const SETTINGS_KEY = 'statePanelSettings';
 const STORE = 'characterStates'; // DB 对象仓库：{ roleId, ...state }

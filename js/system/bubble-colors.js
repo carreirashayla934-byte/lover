@@ -1,6 +1,6 @@
 // js/system/bubble-colors.js —— 对方 chat-bubble-colors + chat-bubble-color-store 口径
 // 头像取色/混色/对比色/透明度 + 作用域(全局/会话/角色) + 取色历史。
-import { uid, now, kvGet, kvSet, put, all, del, emit } from './base.js?v=20261222071500';
+import { uid, now, kvGet, kvSet, put, all, del, emit } from './base.js?v=20261222122500';
 export const BUBBLE_COLORS_EVENT = 'chat-bubble-colors-updated';
 export const validColor = (v) => v && /^#[\da-f]{6}$/i.test(v) ? v : undefined;
 export function rgb(color) {

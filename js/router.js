@@ -1,6 +1,6 @@
 // 轻量视图路由：打开 / 关闭 App，返回桌面，管理窗口栈。
-import { getApp } from './registry.js?v=20261222071500';
-import { $ } from './ui.js?v=20261222071500';
+import { getApp } from './registry.js?v=20261222122500';
+import { $ } from './ui.js?v=20261222122500';
 
 const windows = () => $('#windows');
 const desktop = () => $('#desktop');
@@ -43,6 +43,16 @@ export function openApp(id, ctx) {
   const existing = windows().querySelector(`.window[data-app="${id}"]`);
   if (existing) {
     existing.style.zIndex = String(Date.now() % 100000);
+    if (existing.classList.contains('is-parked') || existing.classList.contains('is-closing')) {
+      // 后台保活的窗口：直接拿回来，不重新渲染（2026-12-22：打开应用不再每次重新加载）
+      clearTimeout(existing._parkT);
+      existing.classList.remove('is-parked', 'is-closing');
+      { const pi = parked.indexOf(id); if (pi >= 0) parked.splice(pi, 1); }
+      stack.push(id);
+      desktop().classList.add('is-hidden');
+      requestAnimationFrame(() => requestAnimationFrame(() => existing.classList.add('is-open')));
+      existing.dispatchEvent(new CustomEvent('app:resume', { bubbles: true }));
+    }
     return;
   }
   const win = makeWindow(app, ctx);
@@ -53,14 +63,27 @@ export function openApp(id, ctx) {
   requestAnimationFrame(() => requestAnimationFrame(() => win.classList.add('is-open')));
 }
 
-export function closeApp(id) {
+const parked = [];          // 最近关掉、还留在后台的 App（最多 KEEP 个）
+const KEEP = 8;
+export function closeApp(id, opts = {}) {
   const win = windows().querySelector(`.window[data-app="${id}"]`);
   const idx = stack.lastIndexOf(id);
   if (idx >= 0) stack.splice(idx, 1);
   if (!win) return;
   win.classList.remove('is-open');
   win.classList.add('is-closing');
-  setTimeout(() => win.remove(), 340);
+  if (opts.destroy) {
+    setTimeout(() => win.remove(), 340);
+  } else {
+    // 不销毁，停到后台；再打开时秒开，保留滚动位置和页面状态
+    win._parkT = setTimeout(() => { win.classList.remove('is-closing'); win.classList.add('is-parked'); }, 340);
+    const pi = parked.indexOf(id); if (pi >= 0) parked.splice(pi, 1);
+    parked.push(id);
+    while (parked.length > KEEP) {
+      const old = parked.shift();
+      windows().querySelector(`.window[data-app="${old}"]`)?.remove();
+    }
+  }
   if (stack.length === 0) desktop().classList.remove('is-hidden');
 }
 

@@ -26,18 +26,35 @@ self.addEventListener('notificationclick', (event) => {
   })());
 });
 
-/* CACHEBUST_NETWORK_FIRST */
+/* 2026-12-22 缓存策略：带 ?v= 构建戳的文件和 assets/ 图片字体 → 缓存优先（戳一变就是新 URL，不会拿到旧版）；
+   页面本身和其它请求 → 网络优先，断网回退缓存。以前全部 no-store，每开一个应用都要重新下载。 */
+const RT = 'pb-rt-v1';
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
-  // 强制走网络、绕过 HTTP 缓存，保证每次部署后立即生效；断网时回退缓存
+  const immutable = url.searchParams.has('v') || /\/assets\/|\.(woff2?|ttf|otf|png|jpe?g|webp|gif|svg)$/i.test(url.pathname);
+  if (immutable) {
+    event.respondWith((async () => {
+      const c = await caches.open(RT);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res && res.ok) {
+        c.put(req, res.clone()).catch(() => {});
+        // 同一文件的旧构建戳清掉，免得缓存越积越多
+        if (url.searchParams.has('v')) c.keys().then(ks => ks.forEach(k => { try { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); } catch (_) {} }));
+      }
+      return res;
+    })());
+    return;
+  }
   event.respondWith(
-    fetch(req, { cache: 'no-store' }).catch(async () => {
-      const hit = await caches.match(req);
-      return hit || Response.error();
-    })
+    fetch(req, { cache: 'no-store' }).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(RT).then(c => c.put(req, copy)).catch(() => {}); }
+      return res;
+    }).catch(async () => (await caches.match(req)) || Response.error())
   );
 });
