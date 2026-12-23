@@ -1,7 +1,7 @@
 // 模型 API 封装：OpenAI 兼容 /v1/chat/completions，支持流式输出与中断。
 // 配置从 store.kv 读取：baseUrl / apiKey / model / temperature。
 
-import { kvGet, kvAll } from './store.js?v=20261223134500';
+import { kvGet, kvAll } from './store.js?v=20261223135500';
 
 export const API_DEFAULTS = {
   baseUrl: 'https://api.openai.com/v1',
@@ -24,7 +24,7 @@ export async function getConfig(world = null) {
   // 但高于内置默认值），并取出可安全注入的 system 片段。
   let presetPrompt = '';
   try {
-    const preset = await import('./preset.js?v=20261223134500');
+    const preset = await import('./preset.js?v=20261223135500');
     if (preset.isOn()) {
       const active = await preset.getActive();
       const params = preset.generateParams(active);
@@ -37,7 +37,7 @@ export async function getConfig(world = null) {
       // {{user}} = 用户自己（名片名）。
       let activeCharName = '';
       try {
-        const { getAll } = await import('./store.js?v=20261223134500');
+        const { getAll } = await import('./store.js?v=20261223135500');
         const personas = await getAll('personas');
         const ap = (world && world.roleId && personas.find(p => p.id === world.roleId)) || personas.find(p => p.active) || null;
         activeCharName = (ap && (ap.name || (ap.fields && ap.fields.cnName))) || '';
@@ -53,7 +53,7 @@ export async function getConfig(world = null) {
   // 人设卡：当前激活人设作为 system prompt（来自 persona 模块）
   // world = { before, after }：世界书分段在人设两侧精确注入
   try {
-    const { buildSystemPrompt } = await import('./apps/persona.js?v=20261223134500');
+    const { buildSystemPrompt } = await import('./apps/persona.js?v=20261223135500');
     // 预设片段作为基础 system 的一部分，再让人设/世界书在两侧注入
     const base = [all.systemPrompt || API_DEFAULTS.systemPrompt, presetPrompt].filter(Boolean).join('\n\n');
     cfg.systemPrompt = await buildSystemPrompt(base, world);
@@ -62,7 +62,7 @@ export async function getConfig(world = null) {
 }
 
 export async function setConfig(patch) {
-  const { kvSet } = await import('./store.js?v=20261223134500');
+  const { kvSet } = await import('./store.js?v=20261223135500');
   for (const [k, v] of Object.entries(patch)) await kvSet(k, v);
 }
 
@@ -288,7 +288,7 @@ export function estimateCost(model, prompt = 0, completion = 0) {
 }
 
 export async function getUsageStats() {
-  const { kvGet } = await import('./store.js?v=20261223134500');
+  const { kvGet } = await import('./store.js?v=20261223135500');
   const raw = kvGet(USAGE_KEY, null);
   if (!raw || typeof raw !== 'object') {
     return { total: { prompt: 0, completion: 0, calls: 0 }, byModel: {}, updatedAt: 0 };
@@ -316,7 +316,7 @@ export function featureOfStack(stack = '') {
 }
 const LOG_KEY = 'tokenUsageLog';
 export async function getUsageLog() {
-  const { kvGet } = await import('./store.js?v=20261223134500');
+  const { kvGet } = await import('./store.js?v=20261223135500');
   const v = kvGet(LOG_KEY, []);
   return Array.isArray(v) ? v : [];
 }
@@ -324,7 +324,7 @@ export async function getUsageLog() {
 // 命中缓存的输入 token：OpenAI 系 prompt_tokens_details.cached_tokens，DeepSeek prompt_cache_hit_tokens
 function cachedOf(u) { return Number(u?.prompt_tokens_details?.cached_tokens || u?.prompt_cache_hit_tokens || 0) || 0; }
 export async function recordUsage(model, prompt, completion, feature = '', cached = 0) {
-  const { kvGet, kvSet } = await import('./store.js?v=20261223134500');
+  const { kvGet, kvSet } = await import('./store.js?v=20261223135500');
   try {
     const f = feature || featureOfStack(new Error().stack);
     const log = kvGet(LOG_KEY, []);
@@ -348,7 +348,7 @@ export async function recordUsage(model, prompt, completion, feature = '', cache
 }
 
 export async function clearUsageStats() {
-  const { kvSet } = await import('./store.js?v=20261223134500');
+  const { kvSet } = await import('./store.js?v=20261223135500');
   await kvSet(USAGE_KEY, { total: { prompt: 0, completion: 0, calls: 0 }, byModel: {}, updatedAt: 0 });
   await kvSet(LOG_KEY, []);
 }

@@ -1,5 +1,5 @@
 // 桌宠 / 吉祥物（对照 mascot-state / mascot-engine / mascot-events / mascot-float / mascot-prompts / mascot-tools）
-import { uid, now, put, all, kvGet, kvSet, cleanText, emit } from './base.js?v=20261223134500';
+import { uid, now, put, all, kvGet, kvSet, cleanText, emit } from './base.js?v=20261223135500';
 export const MASCOT_TRANSITION_MS = 320;
 const listeners = new Set();
 let _state = 'idle', _panelOpen = false, _widgetRect = null;

@@ -5,7 +5,7 @@
 //   - scanAppText  : 容错抽标记（含漏闭合）→ 校验 → 落心声流
 //   - localThought : 本地把一条记录折成第一人称一句（不调 API、不额外请求）
 //   - pbAppThought : 各 App 保存时 1 行调用即可自动产出心声
-import * as store from './store.js?v=20261223134500';
+import * as store from './store.js?v=20261223135500';
 
 const A = () => window.__pbInner;
 const KV_LAST = 'appThoughtLastByApp';
