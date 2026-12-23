@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261223181500';
+import { kvGet, kvSet } from './store.js?v=20261224013800';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -66,7 +66,8 @@ function classify(el, dark, W, H) {
   if (!(el instanceof HTMLElement)) return;
   // 带图片背景的（壁纸、聊天背景、缩略图）永远不玻璃化：否则 background-image 被 !important 盖掉，壁纸就「应用不了」
   const hasImg = /url\(/.test(el.style.backgroundImage || '');
-  if (hasImg || el.closest(SKIP)) { el.classList.remove('g-surf', 'g-page'); return; }
+  // 用户 2026-12-24：全局玻璃只用在桌面和设置，其它 App 一律不扫
+  if (hasImg || el.closest(SKIP) || !el.closest('.window[data-app="settings"]')) { el.classList.remove('g-surf', 'g-page'); return; }
   if (el.classList.contains('g-surf') || el.classList.contains('g-page')) return;
   const cs = getComputedStyle(el);
   if (/url\(/.test(cs.backgroundImage)) return;

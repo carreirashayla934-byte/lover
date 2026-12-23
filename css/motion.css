@@ -1,0 +1,46 @@
+/* motion.css（2026-12-24，参考用户发的小剧场视频）：
+   开 App 从图标放大、关 App 缩回图标；桌面只缩放不模糊（模糊整屏在 iPhone 上每帧都很贵）；
+   内容依次浮现；弹层弹簧弹出。只动 transform / opacity。 */
+:root { --m-open: cubic-bezier(.2,.9,.22,1); --m-close: cubic-bezier(.4,0,.2,1); }
+
+.desktop { transition: transform .46s var(--m-open), opacity .3s linear !important; filter: none !important; will-change: transform; }
+.desktop.is-hidden { transform: scale(.92) !important; filter: none !important; opacity: 0 !important; transition: transform .46s var(--m-open), opacity .24s linear .08s !important; }
+
+.window {
+  transform-origin: var(--ox, 50%) var(--oy, 62%);
+  transform: scale(var(--s0, .24)) !important;
+  opacity: 0;
+  border-radius: 44px;
+  transition: transform .5s var(--m-open), opacity .16s linear !important;
+  will-change: transform, opacity;
+  contain: layout paint;
+}
+.window.is-open { transform: none !important; opacity: 1; }
+.window.is-open.is-landed { border-radius: 0; will-change: auto; }
+.window.is-closing { transform: scale(var(--s0, .24)) !important; opacity: 0; border-radius: 44px;
+  transition: transform .38s var(--m-close), opacity .2s linear .16s !important; }
+
+/* 内容依次浮现：只在第一次打开时播 */
+@keyframes m-rise { from { opacity: 0; transform: translate3d(0, 16px, 0); } to { opacity: 1; transform: none; } }
+.window.is-entering:not([data-app="music"]) .app-body > *:nth-child(-n+10) { animation: m-rise .5s var(--m-open) both; }
+.window.is-entering .app-body > *:nth-child(1) { animation-delay: .1s }
+.window.is-entering .app-body > *:nth-child(2) { animation-delay: .14s }
+.window.is-entering .app-body > *:nth-child(3) { animation-delay: .18s }
+.window.is-entering .app-body > *:nth-child(4) { animation-delay: .22s }
+.window.is-entering .app-body > *:nth-child(5) { animation-delay: .26s }
+.window.is-entering .app-body > *:nth-child(6) { animation-delay: .3s }
+.window.is-entering .app-body > *:nth-child(n+7) { animation-delay: .34s }
+.m-stagger > * { animation: m-rise .5s var(--m-open) both; animation-delay: calc(var(--i, 0) * 45ms + 60ms); }
+
+/* 弹层：遮罩淡入，底部面板弹簧上滑，居中卡片轻弹放大 */
+@keyframes m-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes m-sheet { from { transform: translate3d(0, 100%, 0) } 70% { transform: translate3d(0, -1.5%, 0) } to { transform: none } }
+@keyframes m-pop { from { opacity: 0; transform: scale(.86) } 65% { opacity: 1; transform: scale(1.02) } to { opacity: 1; transform: none } }
+.modal-mask.show, .cc-pop-mask, .wl-mask { animation: m-fade .22s linear both; }
+.modal-mask.show > .modal-sheet { animation: m-sheet .44s var(--m-open) both; }
+.cc-pop, .wl-pop { animation: m-pop .42s var(--m-open) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .window, .window.is-closing, .desktop { transition-duration: .01s !important; }
+  .window.is-entering .app-body > *, .m-stagger > *, .modal-mask.show > .modal-sheet, .cc-pop, .wl-pop { animation: none !important; }
+}

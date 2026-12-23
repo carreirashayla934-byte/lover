@@ -8,7 +8,7 @@
 #phone[data-glass-tex="deep"]    { --lg-filter: blur(14px) saturate(180%); }
 
 /* 卡片 / 列表 / 面板 / 弹层 */
-#phone:not([data-glass-tex="off"]) :is(.card, .list, .iset-card, .dialog, .sheet, .setting-panel, .ios-form, .btf-card, .menu-group, .lm-card) {
+#phone:not([data-glass-tex="off"]) :is(.desktop,.window[data-app="settings"]) :is(.card, .list, .iset-card, .dialog, .sheet, .setting-panel, .ios-form, .btf-card, .menu-group, .lm-card) {
   background-color: var(--lg-fill);
   background-image: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-filter);
@@ -17,17 +17,17 @@
   box-shadow: var(--lg-shadow);
 }
 /* 开关：关着是玻璃槽，开着仍是黑色药丸 */
-#phone:not([data-glass-tex="off"]) .switch__track,
-#phone:not([data-glass-tex="off"]) .ui-toggle:not([data-checked]) {
+#phone:not([data-glass-tex="off"]) .window[data-app="settings"] .switch__track,
+#phone:not([data-glass-tex="off"]) .window[data-app="settings"] .ui-toggle:not([data-checked]) {
   background-color: var(--lg-fill);
   background-image: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-filter);
           backdrop-filter: var(--lg-filter);
   box-shadow: inset 0 0 0 1px var(--lg-edge), var(--lg-shadow);
 }
-#phone:not([data-glass-tex="off"]) .switch input:checked + .switch__track { background: var(--c-black); box-shadow: none; }
+#phone:not([data-glass-tex="off"]) .window[data-app="settings"] .switch input:checked + .switch__track { background: var(--c-black); box-shadow: none; }
 /* 输入框 */
-#phone:not([data-glass-tex="off"]) :is(.input, .ui-input, .ui-textarea, .textarea):not(.chat-textarea) {
+#phone:not([data-glass-tex="off"]) .window[data-app="settings"] :is(.input, .ui-input, .ui-textarea, .textarea):not(.chat-textarea) {
   background-color: var(--lg-fill);
   -webkit-backdrop-filter: var(--lg-filter);
           backdrop-filter: var(--lg-filter);
@@ -56,8 +56,8 @@
 #phone[data-glass-tex="clear"][data-glass-on]{--ga:.26;--gb:10px;--gs:130%}
 #phone[data-glass-tex="deep"][data-glass-on]{--ga:.62;--gb:32px;--gs:190%}
 /* App 窗口：底透明，铺一层模糊壁纸当「玻璃后面的东西」 */
-#phone[data-glass-on] .window{background:transparent!important;isolation:isolate}
-#phone[data-glass-on] .window::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+#phone[data-glass-on] .window[data-app="settings"]{background:transparent!important;isolation:isolate}
+#phone[data-glass-on] .window[data-app="settings"]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(226,226,226,.30));
   -webkit-backdrop-filter:blur(calc(var(--gb) * 1.6)) saturate(var(--gs));backdrop-filter:blur(calc(var(--gb) * 1.6)) saturate(var(--gs))}
 #phone[data-glass-on] .g-page{background-color:transparent!important;background-image:none!important}
@@ -66,7 +66,7 @@
   -webkit-backdrop-filter:blur(var(--gb)) saturate(var(--gs));backdrop-filter:blur(var(--gb)) saturate(var(--gs));
   border-color:rgba(255,255,255,.62)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 .5px rgba(255,255,255,.5),0 8px 24px -14px rgba(0,0,0,.18)!important}
-.theme-dark #phone[data-glass-on] .window::before,#phone.theme-dark[data-glass-on] .window::before{background:linear-gradient(160deg,rgba(20,20,22,.55),rgba(8,8,10,.6))}
+.theme-dark #phone[data-glass-on] .window[data-app="settings"]::before,#phone.theme-dark[data-glass-on] .window[data-app="settings"]::before{background:linear-gradient(160deg,rgba(20,20,22,.55),rgba(8,8,10,.6))}
 .theme-dark #phone[data-glass-on] .g-surf,#phone.theme-dark[data-glass-on] .g-surf{
   background-color:rgba(38,38,42,var(--ga))!important;background-image:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 60%)!important;
   border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px -14px rgba(0,0,0,.5)!important}
@@ -78,17 +78,14 @@
 /* ===== 自适应（2026-12-22）：底层黑、上层白卡、文字跟着底色走 =====
    窗口底 = 壁纸压暗成黑玻璃；卡片 = 近乎实心的白；卡片外的文字（标题、分组名、提示）变白，卡片里的字保持黑。 */
 #phone[data-glass-tex="auto"][data-glass-on]{--ga:.92;--gb:22px;--gs:140%}
-#phone[data-glass-tex="auto"][data-glass-on] .window::before{background:linear-gradient(160deg,rgba(14,14,16,.78),rgba(0,0,0,.86))!important}
-#phone[data-glass-tex="auto"][data-glass-on] .window{--c-ink:#f5f5f7;--c-ink-soft:rgba(245,245,247,.72);--c-ink-mute:rgba(245,245,247,.5);--c-line:rgba(255,255,255,.16);color:#f5f5f7}
-#phone[data-glass-tex="auto"][data-glass-on] .window .appbar{color:#f5f5f7}
 #phone[data-glass-tex="auto"][data-glass-on] .g-surf{--c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;--c-line:#eceef1;color:#111214;
   background-color:rgba(255,255,255,var(--ga))!important;border-color:rgba(255,255,255,.9)!important}
 /* 自适应：自带液态玻璃的容器（设置卡、列表、弹窗…）也一律变白卡，字回黑 */
-#phone[data-glass-tex="auto"][data-glass-on] :is(.card,.list,.iset-card,.iset-row,.dialog,.sheet,.setting-panel,.ios-form,.btf-card,.btf-custom,.menu-group,.lm-card,.ios-bigbtn){
+#phone[data-glass-tex="auto"][data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.dialog,.sheet,.setting-panel,.ios-form,.btf-card,.btf-custom,.menu-group,.lm-card,.ios-bigbtn){
   --c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;--c-line:#eceef1;--c-line-soft:#f1f2f4;--c-surface:#fff;color:#111214;
   background-color:rgba(255,255,255,var(--ga))!important;background-image:none!important;border-color:rgba(255,255,255,.9)!important}
-#phone[data-glass-tex="auto"][data-glass-on] .iset-card .iset-row{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
-#phone[data-glass-tex="auto"][data-glass-on] :is(.iset-row,.card,.list,.iset-card) :is(.switch__track,input.switch:not(:checked)){background:rgba(0,0,0,.14)!important}
+#phone[data-glass-tex="auto"][data-glass-on] .window[data-app="settings"] .iset-card .iset-row{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+#phone[data-glass-tex="auto"][data-glass-on] .window[data-app="settings"] :is(.iset-row,.card,.list,.iset-card) :is(.switch__track,input.switch:not(:checked)){background:rgba(0,0,0,.14)!important}
 #phone[data-glass-tex="auto"][data-glass-on] .tex-pill:not(.on){border-color:rgba(0,0,0,.14)!important}
 
 /* ===== 自适应反色：黑色背景上，文字和图标变白（data-wp-tone 由 glass.js 按壁纸亮度设置） ===== */
@@ -97,16 +94,12 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
 #phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58,.app-icon__box--glyph){background-color:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261223181500')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261223181500')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261224013800')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261224013800')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
-#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{
-  --c-ink:#F2F3F5;--c-ink-soft:rgba(242,243,245,.72);--c-ink-mute:rgba(242,243,245,.5);--c-line:rgba(255,255,255,.16);--c-line-soft:rgba(255,255,255,.1);color:#F2F3F5}
-#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window::before{background:linear-gradient(160deg,rgba(30,30,34,.5),rgba(10,10,12,.58))}
-#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .g-surf{background-color:rgba(60,60,66,var(--ga))!important;background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60%)!important;border-color:rgba(255,255,255,.14)!important;color:#F2F3F5}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"]::before{background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(238,238,240,.7))}
 #phone[data-wp-tone="dark"] .widget-card{color:#F2F3F5;--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
 #phone[data-wp-tone="dark"] .widget-card :is(div,span,p,h1,h2,h3,h4,b,strong,small,time){color:inherit}
-#phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{--c-surface:#1f2024;--c-surface-2:#2a2b30}
 /* 反色不进聊天气泡：对方气泡底色固定浅灰，文字保持深色（深色主题除外） */
 #phone[data-wp-tone="dark"] .win-msg{--bubble-other-text:#1d1d1f}
 #phone.theme-dark[data-wp-tone="dark"] .win-msg{--bubble-other-text:#F2F3F5}
@@ -118,16 +111,6 @@
 /* 性能（2026-12-22）：窗口底层 ::before 已经是模糊壁纸，里面的卡片再各自 backdrop-filter 是「模糊套模糊」，
    iPhone 上滚动时每张卡每帧都要重算 → 卡。窗口内卡片只留半透明白 + 高光，观感几乎一样。桌面小组件仍保留真模糊。 */
 #phone[data-glass-on] .window .g-surf{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* 美化 App 跟随全局玻璃（2026-12-23）：它有自己的一套主题变量和底色，之前开玻璃后底色/文字不跟着变，自适应下字看不清 */
-#phone[data-glass-on] .app-beautify{background:transparent!important}
-#phone[data-glass-on] .app-beautify .blobs{display:none}
-#phone[data-glass-tex="auto"][data-glass-on] .app-beautify{--ink:#f5f5f7;--muted:rgba(245,245,247,.62);--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.10);--switch-off:rgba(255,255,255,.22);color:#f5f5f7}
-#phone[data-glass-tex="auto"][data-glass-on] .app-beautify :is(.g-surf,.opt,.hero,.screen,.glassable,.upload){--bg:#F3F4F6;--surface:#FFFFFF;--ic-bg:#FFFFFF;--ic-dot:#1B1D21;--ink:#111214;--muted:#5F646C;--line:#E4E6EA;--soft:#EDEEF1;--switch-off:#D6D9DE;color:#111214}
-#phone[data-glass-tex="auto"][data-glass-on] .app-beautify .tex-pill:not(.on){color:#f5f5f7;border-color:rgba(255,255,255,.22)!important}
-#phone[data-glass-tex="auto"][data-glass-on] .app-beautify .tex-pill.on{background:#f5f5f7;color:#111214}
-#phone[data-glass-tex="auto"][data-glass-on] .app-beautify :is(.glassable,.upload){background:rgba(255,255,255,.92)!important;border-color:rgba(255,255,255,.6)!important;--ink:#111214;--muted:#5F646C;--line:#E4E6EA;--soft:#EDEEF1;--switch-off:#D6D9DE;color:#111214}
-/* 自适应：每个 App 左上角「回到桌面」按钮是白底，图标之前跟着变白看不见 */
-#phone[data-glass-tex="auto"][data-glass-on] .appbar__home{background:#fff!important;--c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;color:#111214}
 /* 消息 App（2026-12-23）：聊天页叠在列表页上面，两页同时 active。玻璃主题下聊天页底透明，列表的搜索栏/卡片会从顶部栏后面透出来。
    上层页打开后（等滑入动画 .36s）把下层页藏掉；返回时立刻显示。顺带少画一整页。 */
 .win-msg .page.active:has(~ .page.active){visibility:hidden;transition:visibility 0s .36s}

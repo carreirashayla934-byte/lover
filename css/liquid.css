@@ -67,23 +67,23 @@
    .liquid-global 加在 #phone 上，需与 .glass-liquid 同开。
    原则：只作用在「容器/面板」类元素，不改文字色/图标，保证可读。
    ============================================================ */
-#phone.liquid-global .appbar {
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .appbar {
   background-color: var(--lg-fill);
   background-image: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-filter);
           backdrop-filter: var(--lg-filter);
   border-bottom: 1px solid var(--lg-edge);
 }
-#phone.liquid-global .card,
-#phone.liquid-global .list,
-#phone.liquid-global .iset-card,
-#phone.liquid-global .iset-row,
-#phone.liquid-global .dialog,
-#phone.liquid-global .btf-card,
-#phone.liquid-global .btf-custom,
-#phone.liquid-global .setting-panel,
-#phone.liquid-global .ios-form,
-#phone.liquid-global .ios-bigbtn {
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .card,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .list,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .iset-card,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .iset-row,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .dialog,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btf-card,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btf-custom,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .setting-panel,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .ios-form,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .ios-bigbtn {
   background-color: var(--lg-fill);
   background-image: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-filter);
@@ -92,11 +92,11 @@
   box-shadow: var(--lg-shadow);
 }
 /* 列表行分隔线在玻璃底上淡化 */
-#phone.liquid-global .list__row { border-bottom-color: var(--lg-edge); }
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .list__row { border-bottom-color: var(--lg-edge); }
 
 /* 消息 App 自带一套 nav 玻璃（saturate/blur），全局液态时统一到同一套观感 */
-#phone.liquid-global .win-msg .page-top-bar,
-#phone.liquid-global .win-msg .more-top {
+#phone.liquid-global .window[data-app="settings"] .win-msg .page-top-bar,
+#phone.liquid-global .window[data-app="settings"] .win-msg .more-top {
   background-color: var(--lg-fill);
   background-image: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-filter);
@@ -105,5 +105,5 @@
 }
 
 /* 保留按钮/文字的可读性：玻璃容器内的主按钮不透明 */
-#phone.liquid-global .btn--primary,
-#phone.liquid-global .btf-btn--primary { background: var(--c-ink); color: var(--c-surface); }
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btn--primary,
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btf-btn--primary { background: var(--c-ink); color: var(--c-surface); }

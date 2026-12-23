@@ -283,7 +283,7 @@
 /* .win-ios 用于数据管理子页：黑白灰极简浅色标题栏。
    额外覆盖 liquid 全局液态模式的 ID 选择器背景（#phone.liquid-global .appbar）。 */
 .win-ios .appbar,
-#phone.liquid-global .win-ios .appbar {
+#phone.liquid-global .window[data-app="settings"] .win-ios .appbar {
   background: #F7F7F9 !important;
   background-color: #F7F7F9 !important;
   background-image: none !important;

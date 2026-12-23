@@ -196,44 +196,44 @@ html.is-browser-frame .win-msg .page-more .solo-yyk{padding-top:0}
 .win-msg .page-more .solo-yyk .mono-foot{padding-bottom:calc(6px + var(--mono-hint-h))}
 
 /* 玻璃态：卡片 / 标题 / 编辑器 / 输入 / 开关 / 结果块，全部用项目既有 .lg-glass 材质 */
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .menu-group,
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .pcg-set-editor,
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .solo-test-out,
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .solo-hit{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .menu-group,
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .pcg-set-editor,
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .solo-test-out,
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .solo-hit{
   background-color:var(--lg-fill); background-image:var(--lg-surface);
   border-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
   box-shadow:var(--lg-shadow);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .mono-title{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .mono-title{
   background-color:var(--lg-fill); background-image:var(--lg-surface);
   border-bottom-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .chat-settings-avatar{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .chat-settings-avatar{
   background:var(--lg-fill); border-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-input,
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-textarea{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-input,
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-textarea{
   background-color:var(--lg-fill); border-color:var(--lg-edge); color:var(--mono-ink);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-toggle{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-toggle{
   background-color:var(--lg-fill); border-color:var(--lg-edge);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-toggle[data-checked]{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-toggle[data-checked]{
   background:var(--mono-ink); border-color:var(--mono-ink);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-btn{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-btn{
   background-color:var(--lg-fill); border:1px solid var(--lg-edge); color:var(--mono-ink);
   backdrop-filter:var(--lg-filter); -webkit-backdrop-filter:var(--lg-filter);
 }
-#phone:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{
+#phone[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{
   background:var(--mono-ink); color:#fff; border-color:var(--mono-ink);
 }
-#phone.theme-dark:not([data-glass-tex="off"]) .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{color:#000}
+#phone.theme-dark[data-chat-glass] .win-msg .page-more .solo-yyk[data-beauty] .ui-btn-success{color:#000}
 /* 一键直达徽标：右侧数字，点行直接加背景，不再出现第二层界面 */
 .win-msg .page-more .solo-yyk .solo-quick-box{
   display:inline-flex; align-items:center; gap:6px; flex:none;

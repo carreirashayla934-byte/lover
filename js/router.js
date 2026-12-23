@@ -1,10 +1,34 @@
 // 轻量视图路由：打开 / 关闭 App，返回桌面，管理窗口栈。
-import { getApp } from './registry.js?v=20261223181500';
-import { $ } from './ui.js?v=20261223181500';
+import { getApp } from './registry.js?v=20261224013800';
+import { $ } from './ui.js?v=20261224013800';
 
 const windows = () => $('#windows');
 const desktop = () => $('#desktop');
 const stack = [];
+
+// 开/关 App 的落点：桌面上这个 App 的图标（找不到就用屏幕中下方）
+function aimAtIcon(win, id) {
+  try {
+    const phone = document.getElementById('phone') || document.body;
+    const pr = phone.getBoundingClientRect();
+    const box = [...document.querySelectorAll(`.app-icon[data-badge-id="${id}"] .app-icon__box`)].find(b => b.offsetParent && b.getBoundingClientRect().width);
+    if (box) {
+      const r = box.getBoundingClientRect();
+      win.style.setProperty('--ox', (r.left + r.width / 2 - pr.left) + 'px');
+      win.style.setProperty('--oy', (r.top + r.height / 2 - pr.top) + 'px');
+      win.style.setProperty('--s0', Math.max(.12, Math.min(.4, r.width / pr.width)).toFixed(3));
+    } else { win.style.removeProperty('--ox'); win.style.removeProperty('--oy'); win.style.setProperty('--s0', '.86'); }
+  } catch (_) {}
+}
+function launch(win, first) {
+  win.classList.remove('is-landed');
+  win.classList.add('is-moving');
+  if (first) win.classList.add('is-entering');
+  clearTimeout(win._landT);
+  requestAnimationFrame(() => requestAnimationFrame(() => win.classList.add('is-open')));
+  win._landT = setTimeout(() => { win.classList.remove('is-moving'); win.classList.add('is-landed'); }, 520);
+  if (first) setTimeout(() => win.classList.remove('is-entering'), 1200);
+}
 
 function makeWindow(app, ctx) {
   const win = document.createElement('div');
@@ -50,17 +74,19 @@ export function openApp(id, ctx) {
       { const pi = parked.indexOf(id); if (pi >= 0) parked.splice(pi, 1); }
       stack.push(id);
       desktop().classList.add('is-hidden');
-      requestAnimationFrame(() => requestAnimationFrame(() => existing.classList.add('is-open')));
+      aimAtIcon(existing, id);
+      launch(existing, false);
       existing.dispatchEvent(new CustomEvent('app:resume', { bubbles: true }));
     }
     return;
   }
   const win = makeWindow(app, ctx);
   win.style.zIndex = String(Date.now() % 100000);
+  aimAtIcon(win, id);
   windows().append(win);
   stack.push(id);
   desktop().classList.add('is-hidden');
-  requestAnimationFrame(() => requestAnimationFrame(() => win.classList.add('is-open')));
+  launch(win, true);
 }
 
 const parked = [];          // 最近关掉、还留在后台的 App（最多 KEEP 个）
@@ -70,13 +96,17 @@ export function closeApp(id, opts = {}) {
   const idx = stack.lastIndexOf(id);
   if (idx >= 0) stack.splice(idx, 1);
   if (!win) return;
+  clearTimeout(win._landT);
+  win.classList.remove('is-landed', 'is-moving', 'is-entering');
+  if (stack.length === 0) desktop().classList.remove('is-hidden');
+  aimAtIcon(win, id);
   win.classList.remove('is-open');
   win.classList.add('is-closing');
   if (opts.destroy) {
-    setTimeout(() => win.remove(), 340);
+    setTimeout(() => win.remove(), 400);
   } else {
     // 不销毁，停到后台；再打开时秒开，保留滚动位置和页面状态
-    win._parkT = setTimeout(() => { win.classList.remove('is-closing'); win.classList.add('is-parked'); }, 340);
+    win._parkT = setTimeout(() => { win.classList.remove('is-closing'); win.classList.add('is-parked'); }, 400);
     const pi = parked.indexOf(id); if (pi >= 0) parked.splice(pi, 1);
     parked.push(id);
     while (parked.length > KEEP) {
