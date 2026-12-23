@@ -1,9 +1,9 @@
 // 共享功能面板：把原「功能一览」里的子页集中实现，供总设置 App 与聊天三点设置调用。
 // 每个函数返回一个 DOM 节点；标题与返回由宿主 App 负责。
-import { el, icon, toast, escapeHtml } from './ui.js?v=20261223133000';
-import * as store from './store.js?v=20261223133000';
-import { getConfig, setConfig } from './api.js?v=20261223133000';
-import * as sound from './sound.js?v=20261223133000';
+import { el, icon, toast, escapeHtml } from './ui.js?v=20261223134500';
+import * as store from './store.js?v=20261223134500';
+import { getConfig, setConfig } from './api.js?v=20261223134500';
+import * as sound from './sound.js?v=20261223134500';
 
 const kvGet = (k, d) => store.kvGet(k, d);
 const kvSet = (k, v) => store.kvSet(k, v);
