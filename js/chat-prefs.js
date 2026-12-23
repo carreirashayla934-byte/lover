@@ -1,6 +1,6 @@
 // 三点聊天设置页：每项设置的统一读写与「预览 / 真实聊天页」双向应用。
 // 配置按 chatId 独立存在 kv.chatPrefs；不写进模型接口设置，也不写进世界书。
-import * as store from './store.js?v=20261224013800';
+import * as store from './store.js?v=20261224014000';
 
 const KEY = 'chatPrefs';
 export const DEFAULT_PREFS = {
@@ -179,7 +179,7 @@ export async function applyChatPage(page, prefs, chat) {
     if (!mediaId) delete wrap.dataset.tone;
     else {
       try {
-        const { imageTone } = await import('./glass.js?v=20261224013800');
+        const { imageTone } = await import('./glass.js?v=20261224014000');
         const m = /url\((["']?)(.*?)\1\)/.exec(wrap.style.backgroundImage || '');
         const t = m ? await imageTone(m[2]) : '';
         if (wrap.dataset.bgId === mediaId) { if (t) wrap.dataset.tone = t; else delete wrap.dataset.tone; }

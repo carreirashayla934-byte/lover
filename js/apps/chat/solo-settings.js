@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261224013800';
-import * as store from '../../store.js?v=20261224013800';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261224013800';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261224013800';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261224013800';
-import * as proactive from '../../proactive.js?v=20261224013800';
-import * as characterState from '../../character-state.js?v=20261224013800';
-import { formatPhoneCode } from '../../phone-code.js?v=20261224013800';
-import * as chatPrefs from '../../chat-prefs.js?v=20261224013800';
-import * as anxiety from '../../anxiety.js?v=20261224013800';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261224014000';
+import * as store from '../../store.js?v=20261224014000';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261224014000';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261224014000';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261224014000';
+import * as proactive from '../../proactive.js?v=20261224014000';
+import * as characterState from '../../character-state.js?v=20261224014000';
+import { formatPhoneCode } from '../../phone-code.js?v=20261224014000';
+import * as chatPrefs from '../../chat-prefs.js?v=20261224014000';
+import * as anxiety from '../../anxiety.js?v=20261224014000';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -258,7 +258,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261224013800');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261224014000');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -345,14 +345,6 @@ export function createSoloSettings(D) {
         });
       });
     }
-    if (k === 'beautyPreset') {
-      const opts = ['frosted','clear','deep'].map(v => `<option value="${v}" ${p.beautyPreset === v ? 'selected' : ''}>${{frosted:'雾面',clear:'清透',deep:'深玻璃'}[v]}</option>`).join('');
-      return soloSubPage(chat, title, `<span class="menu-desc">仅应用于当前聊天</span><select class="ui-input" data-solo-sel>${opts}</select>${soloSaveBtn()}`, (page) => {
-        page.querySelector('[data-solo-save]')?.addEventListener('click', async () => {
-          await soloSavePrefs(chat, { beautyPreset: page.querySelector('[data-solo-sel]').value }); openSoloSettings(chat);
-        });
-      });
-    }
     if (k === 'screenFx') {
       const F = window.pbSystem?.fx;
       const rules = F?.loadChatScreenEffectRules?.() || [];
@@ -407,7 +399,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261224013800');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261224014000');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;
@@ -455,11 +447,17 @@ export function createSoloSettings(D) {
     // 顶栏整行删掉：MONO 大标题移到页面最顶，且「聊天设置」本身就是退出键。
     const body = el('div', { class: 'more-body has-chat-settings pcg-yyk solo-yyk' });
     body.dataset.beauty = 'global';
+    // 头像跟随角色（2026-12-24）：会话头像 > 人设卡头像 > 名字首字
+    let avSrc = chat.avatar || '';
+    if (!avSrc && chat.personaId) { try { const per = await store.get('personas', chat.personaId); avSrc = per?.avatar || ''; } catch (_) {} }
+    const soloAvatarHtml = avSrc
+      ? `<div class="chat-settings-avatar has-img" style="background-image:url('${escapeHtml(avSrc)}')"></div>`
+      : `<div class="chat-settings-avatar is-letter">${escapeHtml(String(chat.title || '?').slice(0, 1))}</div>`;
     const bits = ['BOUND · POCKET OS'];
     if (soloSwState(chat, 'pin')) bits.push('PINNED');
     body.innerHTML = `<div class="mono-title" data-solo-exit role="button" aria-label="聊天设置 · 点此退出"><div><h1>聊天设置</h1><small>CHAT SETTINGS / 01</small></div><span class="mk">«</span></div>
       <div class="chat-settings-profile">
-        <div class="chat-settings-avatar"><svg viewBox="0 0 24 24"><path d="M5 6.6h14a1.8 1.8 0 0 1 1.8 1.8v7.2A1.8 1.8 0 0 1 19 17.4h-7l-3.2 2.4v-2.4H5a1.8 1.8 0 0 1-1.8-1.8V8.4A1.8 1.8 0 0 1 5 6.6z"/><path d="M8.6 11.4h6.8M8.6 14h4"/></svg></div>
+        ${soloAvatarHtml}
         <input class="chat-settings-name" data-solo-rename value="${escapeHtml(chatPrefs.getChatPrefs(chat.id).remark || '')}" placeholder="${escapeHtml(chat.title || '角色名')}" aria-label="备注">
         <div class="mono-rule"></div><div class="mono-tag">${escapeHtml(bits.join(' · '))}</div>
       </div><div class="chat-info-menu">${soloSetHtml(chat)}</div>

@@ -2,11 +2,11 @@
 // 由消息 App 的 Myself 页、或设置页顶部身份卡进入，不是独立桌面 App。
 // 头像只支持上传（无 emoji），未上传时显示人形占位——绝不裁剪参考图当头像。
 // 字段：名字 / 年龄 / 网名 / 性格背景；提供「AI 提取」从外部复制的人设里只提取、不改写。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261224013800';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261224014000';
 
 // 面具数据变更后广播，让消息 App 的「讯息头像与面具同用」即时重算，无需切页重绘。
 const emitMaskChanged = () => window.dispatchEvent(new Event('mask-changed'));
-import * as store from '../store.js?v=20261224013800';
+import * as store from '../store.js?v=20261224014000';
 
 // 头像 HTML：上传过（dataURL）用上传图，否则显示人形占位；绝不再用 emoji、绝不裁图。
 const avatarHtml = (m, cls = 'mk-avatar') => {
@@ -186,7 +186,7 @@ export async function render(container, ctx, onBack) {
       aiBtn.classList.add('is-busy');
       aiBtn.querySelector('span').textContent = '提取中…';
       try {
-        const { completeChat } = await import('../api.js?v=20261224013800');
+        const { completeChat } = await import('../api.js?v=20261224014000');
         const system = '你是人设信息整理助手。用户会粘贴一段从别处复制的人设原文。你的任务：只从原文里提取关键信息并归类，绝不改写、扩写、润色或新增任何内容——原文怎么写就怎么填，原文没有的字段留空。严格只输出 JSON，不要任何解释文字，格式为：{"name":"名字","age":"年龄","netName":"网名","bg":"性格背景原文"}';
         const out = await completeChat([{ role: 'user', content: raw }], { system, temperature: 0.2 });
         let data;

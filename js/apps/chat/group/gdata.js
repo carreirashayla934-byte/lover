@@ -1,7 +1,7 @@
 // 群聊数据层：群记录规范化、成员/身份、在线作息、消息、钱包。
 // 群记录存在 groupChats；消息存在 groupMessages（每条带 speakerId：'me' 或 personaId）。
-import * as store from '../../../store.js?v=20261224013800';
-import { escapeHtml } from '../../../ui.js?v=20261224013800';
+import * as store from '../../../store.js?v=20261224014000';
+import { escapeHtml } from '../../../ui.js?v=20261224014000';
 
 export const ME = 'me';
 
@@ -219,7 +219,7 @@ export function rpState(m, at = Date.now()) {
 }
 
 // ---------- 钱包 ----------
-async function W() { return import('../../../system/wallet.js?v=20261224013800'); }
+async function W() { return import('../../../system/wallet.js?v=20261224014000'); }
 export async function walletPay(amount, title, detail = '') {
   try { const w = await W(); return await w.payWithWalletBalance({ amount, title, detail }); }
   catch (e) { return { ok: false, error: '钱包不可用' }; }
