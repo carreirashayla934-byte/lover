@@ -96,9 +96,9 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__name{color:#F2F3F5;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
-#phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){background:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261222235500')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261222235500')}
+#phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58,.app-icon__box--glyph){background-color:#1c1d21}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261223133000')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261223133000')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
 #phone[data-wp-tone="dark"][data-glass-on]:is([data-glass-tex="frosted"],[data-glass-tex="clear"]) .window{
   --c-ink:#F2F3F5;--c-ink-soft:rgba(242,243,245,.72);--c-ink-mute:rgba(242,243,245,.5);--c-line:rgba(255,255,255,.16);--c-line-soft:rgba(255,255,255,.1);color:#F2F3F5}
@@ -118,3 +118,13 @@
 /* 性能（2026-12-22）：窗口底层 ::before 已经是模糊壁纸，里面的卡片再各自 backdrop-filter 是「模糊套模糊」，
    iPhone 上滚动时每张卡每帧都要重算 → 卡。窗口内卡片只留半透明白 + 高光，观感几乎一样。桌面小组件仍保留真模糊。 */
 #phone[data-glass-on] .window .g-surf{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* 美化 App 跟随全局玻璃（2026-12-23）：它有自己的一套主题变量和底色，之前开玻璃后底色/文字不跟着变，自适应下字看不清 */
+#phone[data-glass-on] .app-beautify{background:transparent!important}
+#phone[data-glass-on] .app-beautify .blobs{display:none}
+#phone[data-glass-tex="auto"][data-glass-on] .app-beautify{--ink:#f5f5f7;--muted:rgba(245,245,247,.62);--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.10);--switch-off:rgba(255,255,255,.22);color:#f5f5f7}
+#phone[data-glass-tex="auto"][data-glass-on] .app-beautify :is(.g-surf,.opt,.hero,.screen,.glassable,.upload){--bg:#F3F4F6;--surface:#FFFFFF;--ic-bg:#FFFFFF;--ic-dot:#1B1D21;--ink:#111214;--muted:#5F646C;--line:#E4E6EA;--soft:#EDEEF1;--switch-off:#D6D9DE;color:#111214}
+#phone[data-glass-tex="auto"][data-glass-on] .app-beautify .tex-pill:not(.on){color:#f5f5f7;border-color:rgba(255,255,255,.22)!important}
+#phone[data-glass-tex="auto"][data-glass-on] .app-beautify .tex-pill.on{background:#f5f5f7;color:#111214}
+#phone[data-glass-tex="auto"][data-glass-on] .app-beautify :is(.glassable,.upload){background:rgba(255,255,255,.92)!important;border-color:rgba(255,255,255,.6)!important;--ink:#111214;--muted:#5F646C;--line:#E4E6EA;--soft:#EDEEF1;--switch-off:#D6D9DE;color:#111214}
+/* 自适应：每个 App 左上角「回到桌面」按钮是白底，图标之前跟着变白看不见 */
+#phone[data-glass-tex="auto"][data-glass-on] .appbar__home{background:#fff!important;--c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;color:#111214}

@@ -3,8 +3,8 @@
 // TA 也能发：回复里单独一条写标签，这里解析成卡片或动作：
 //   ［音乐：歌名｜歌手］ ［位置：地名｜距离］ ［亲属卡：每月额度］
 //   ［收下转账］ ［退还转账］ ［收下亲属卡］ ［退还亲属卡］
-import { el, escapeHtml, toast } from '../../ui.js?v=20261222235500';
-import * as store from '../../store.js?v=20261222235500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261223133000';
+import * as store from '../../store.js?v=20261223133000';
 
 export const CARD_TYPES = ['music', 'location', 'familycard'];
 
@@ -83,7 +83,7 @@ export function bindCard(node, m, ctx) {
   const box = node.querySelector('[data-cc]'); if (!box) return;
   const x = m.extra || {};
   if (m.type === 'music') {
-    import('../../system/music-player.js?v=20261222235500').then(async (MP) => {
+    import('../../system/music-player.js?v=20261223133000').then(async (MP) => {
       if (!x.cover) try { const hit = await MP.lookupPreview({ title: x.title, artist: x.artist }); if (hit?.artwork) { const art = box.querySelector('.cc-music__art'); if (art) { art.style.backgroundImage = `url('${hit.artwork}')`; art.innerHTML = ''; } } } catch (_) {}
       box.addEventListener('click', () => { MP.play({ title: x.title, artist: x.artist }); toast('正在播放 ' + x.title); });
     }).catch(() => {});
@@ -133,7 +133,7 @@ export async function resolveLatest(msgs, kind, status) {
     await setStatus(m, status);
     if (kind === 'transfer' && status === 'returned') {
       // 退回的钱回到零钱
-      try { const W = await import('../../system/wallet.js?v=20261222235500'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
+      try { const W = await import('../../system/wallet.js?v=20261223133000'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
     }
     return m;
   }

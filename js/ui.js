@@ -1,7 +1,7 @@
 // DOM 工具 + SVG 图标库 + toast / dialog
 // ICONS 是 App 桌面图标专用旧表（legacyIcon），其余界面图标统一走 64 Icons 去重库。
-import { icon64 } from './ui-icons-64.js?v=20261222235500';
-import { icon58 } from './ui-icons-58.js?v=20261222235500';
+import { icon64 } from './ui-icons-64.js?v=20261223133000';
+import { icon58 } from './ui-icons-58.js?v=20261223133000';
 
 export const $  = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -95,6 +95,8 @@ export function toast(message, ms = 2200, kind = '') {
   } else {
     t.textContent = message; // 成功/普通：纯文本，成功对勾由 ::before 绘制
   }
+  // 连点时只留最新一条，不叠成一摞
+  layer.querySelectorAll('.toast').forEach(o => o.remove());
   layer.append(t);
   setTimeout(() => {
     t.classList.add('is-out');

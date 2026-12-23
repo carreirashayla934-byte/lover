@@ -1,8 +1,8 @@
 // 事件贯通层：体系里各引擎派发的 yyk-* 事件（角色发朋友圈 / 评论 / 写日记 / 排日程 / 好友申请）
 // 原来没人监听。这里统一接住：弹玻璃横幅（复用 msg-popup 样式）+ 桌面图标角标，点横幅直达对应 App。
-import * as store from './store.js?v=20261222235500';
-import { icon, escapeHtml as esc } from './ui.js?v=20261222235500';
-import { closeApp } from './router.js?v=20261222235500';
+import * as store from './store.js?v=20261223133000';
+import { icon, escapeHtml as esc } from './ui.js?v=20261223133000';
+import { closeApp } from './router.js?v=20261223133000';
 
 const BADGE_KEY = 'appBadges';
 const DURATION = 4200;
@@ -108,7 +108,7 @@ const ROLE_APPS = new Set(['phoneinspect', 'presence', 'shop', 'reading', 'stick
 async function ensureRoleCtx() {
   const cur = window.pbSystemCtx || {};
   try {
-    const { listRoster } = await import('./system/app-engine.js?v=20261222235500');
+    const { listRoster } = await import('./system/app-engine.js?v=20261223133000');
     const ppl = await listRoster();
     if (cur.roleId && ppl.some(p => p.id === cur.roleId)) return cur;
     const p = ppl.find(x => x.active) || ppl[0];
@@ -123,7 +123,7 @@ async function addRolePill(win) {
   const id = win.dataset.app;
   if (!ROLE_APPS.has(id) || win.querySelector('.role-pill')) return;
   const ctx = await ensureRoleCtx();
-  const { listRoster } = await import('./system/app-engine.js?v=20261222235500');
+  const { listRoster } = await import('./system/app-engine.js?v=20261223133000');
   const ppl = await listRoster();
   if (!ppl.length) return;
   const me = ppl.find(p => p.id === ctx.roleId) || ppl[0];
@@ -134,7 +134,7 @@ async function addRolePill(win) {
   bar.querySelector('.appbar__title')?.after(pill);
   if (ppl.length < 2) return;
   pill.addEventListener('click', async () => {
-    const { pickRole } = await import('./apps/sys-common.js?v=20261222235500');
+    const { pickRole } = await import('./apps/sys-common.js?v=20261223133000');
     const p = await pickRole('看谁的？', win);
     if (!p || p === 'all') return;
     const chats = (await store.getAll('chats')) || [];
