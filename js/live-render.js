@@ -3,8 +3,8 @@
 //       真实聊天页、状态面板、体系子页、请求链路各刷各的 → 「实时渲染不一样」。
 // 现在：所有变更归一到一条总线，一次 tick 同时刷新「设置预览 / 真实聊天页 / 状态面板 /
 //       内心档案 / 体系子页 / 下一轮请求快照」，控件只负责 commit，不再自己画界面。
-import * as store from './store.js?v=20261224034500';
-import * as chatPrefs from './chat-prefs.js?v=20261224034500';
+import * as store from './store.js?v=20261224035000';
+import * as chatPrefs from './chat-prefs.js?v=20261224035000';
 
 export const LIVE_EVENT = 'pb-live';
 const REPAINT_EVENT = 'pb-live-repaint';
