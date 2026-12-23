@@ -1,8 +1,8 @@
 // 功能中心 —— 把散落在「功能一览 / 聊天工具 / 内心档案 / 各配置弹层」的入口
 // 统一合并进「设置」App。数据一份、入口一处；点行直达原功能，不复制实现、不改任何 App 内部。
 // 清单与 apps/featurehub.js 共用 FEATURE_LIST，避免两份文案漂移。
-import { el, icon, escapeHtml } from '../ui.js?v=20261224014000';
-import { FEATURE_LIST } from './featurehub.js?v=20261224014000';
+import { el, icon, escapeHtml } from '../ui.js?v=20261224023000';
+import { FEATURE_LIST } from './featurehub.js?v=20261224023000';
 
 export const id = 'featurecenter';
 export const name = '全部功能';
@@ -47,7 +47,7 @@ export const CENTER_GROUPS = [
     { ico:'gear',    label:'插件系统',   sub:'apiVersion 1 · hook 总线',   act:{ t:'app', v:'plugins' } },
     { ico:'pen',     label:'共同画板',   sub:'快照与协作',                 act:{ t:'app', v:'drawing' } },
     { ico:'sun',     label:'全屏特效',   sub:'规则 · 内置 5 种 · 试播',     act:{ t:'app', v:'screenfx' } },
-    { ico:'skull',   label:'黑市剧场',   sub:'剧场与钱包',                 act:{ t:'app', v:'blackmarket' } },
+    { ico:'skull',   label:'小剧场',   sub:'和 TA 演一出戏',                 act:{ t:'app', v:'blackmarket' } },
     { ico:'trophy',  label:'游戏厅',     sub:'游戏与存档',                 act:{ t:'app', v:'gamehall' } },
     { ico:'sparkle', label:'美化',       sub:'背景 · 图标 · 玻璃质感',      act:{ t:'app', v:'beautify' } },
   ]},

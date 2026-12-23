@@ -4,10 +4,10 @@
 // 由 main.js 调 initInnerLogic() 注册到 window.__pbInner，chat.js 通过全局钩子调用，
 // 避免与聊天页形成静态 import 环（单文件打包的占位符解析也更稳）。
 
-import * as store from './store.js?v=20261224014000';
-import { completeChatOnce, chatReady, getConfig } from './api.js?v=20261224014000';
+import * as store from './store.js?v=20261224023000';
+import { completeChatOnce, chatReady, getConfig } from './api.js?v=20261224023000';
 
-const V = '20261224014000';
+const V = '20261224023000';
 const KV_REGION = 'innerRegionConfig';      // 会话级状态区配置
 const KV_CHAIN = 'innerStateChain';         // 角色级状态链（自定义名数值）
 const KV_ARCHIVE = 'innerAppThoughts';      // 全 App 第一人称心声档案
