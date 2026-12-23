@@ -1,9 +1,10 @@
 // 钱包 App（2026-12-23，用户：AI 发的红包/亲情卡要有地方落）
 // 零钱（充值 / 提现）· TA 送我的亲属卡（本月额度，可以用来付一笔）· 我送出的亲属卡 · 银行卡 · 账单
 // 数据都在 system/wallet.js：聊天里收红包、收转账、收亲属卡、发红包、转账都走这里。
-import { el, toast, escapeHtml } from '../ui.js?v=20261224033000';
-import * as store from '../store.js?v=20261224033000';
-import * as W from '../system/wallet.js?v=20261224033000';
+import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261224034500';
+import * as store from '../store.js?v=20261224034500';
+import * as W from '../system/wallet.js?v=20261224034500';
+let lastBal = null, lastNode = null, lastAt = 0; // 余额变化时数字逐位弹入（transitions.dev number pop-in），跨重绘保留
 
 export const id = 'wallet';
 export const name = '钱包';
@@ -66,6 +67,10 @@ export async function render(root) {
       <div class="wl-bill">${txs.length ? txs.map(t => `<div class="wl-tx"><div><b>${escapeHtml(t.title || '')}</b><small>${fmtT(t.createdAt)}${t.detail ? ' · ' + escapeHtml(t.detail) : ''}</small></div>
           <span class="${t.amount > 0 ? 'is-in' : ''}">${t.amount > 0 ? '+' : '−'}${Y(Math.abs(t.amount))}</span></div>`).join('') : '<div class="wl-empty">还没有账单。</div>'}</div>`;
 
+    { const bv = root.querySelector('.wl-hero__v'), cur = Y(s.balance);
+      if (bv && lastBal !== null && lastBal !== cur) { bv.dataset.digits = lastBal; popDigits(bv, cur); lastNode = bv; lastAt = Date.now(); }
+      else if (bv && lastNode && lastBal === cur && Date.now() - lastAt < 900) bv.replaceWith(lastNode); // 紧接着又重绘一次：沿用正在跳的那个节点
+      lastBal = cur; }
     root.querySelector('[data-a="in"]').onclick = () => form('充值', [['amt', '金额（¥）', '100', 'num']], async (v) => {
       const n = Number(v.amt); if (!(n > 0)) return '写一下金额';
       await W.creditWalletBalance(n, '充值', '', '余额'); toast('已充值 ' + Y(n));

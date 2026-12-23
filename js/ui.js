@@ -1,7 +1,7 @@
 // DOM 工具 + SVG 图标库 + toast / dialog
 // ICONS 是 App 桌面图标专用旧表（legacyIcon），其余界面图标统一走 64 Icons 去重库。
-import { icon64 } from './ui-icons-64.js?v=20261224033000';
-import { icon58 } from './ui-icons-58.js?v=20261224033000';
+import { icon64 } from './ui-icons-64.js?v=20261224034500';
+import { icon58 } from './ui-icons-58.js?v=20261224034500';
 
 export const $  = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -82,6 +82,22 @@ export { icon64 };
 // App 桌面图标专用：保持原样，不随 UI 图标重绘
 export const legacyIcon = (name) => ICONS[name] || ICONS.info;
 
+// ---------- 数字跳入（transitions.dev number pop-in）----------
+// el 的文字换成 text，逐位弹入；末两位依次错开。值没变就只写文字不动。
+export function popDigits(target, text) {
+  if (!target) return;
+  text = String(text);
+  if (target.dataset.digits === text) return;
+  const first = target.dataset.digits === undefined;
+  target.dataset.digits = text;
+  if (first) { target.textContent = text; return; }
+  const g = document.createElement('span'); g.className = 't-digit-group';
+  const cs = [...text];
+  cs.forEach((ch, i) => { const s = document.createElement('span'); s.className = 't-digit'; s.textContent = ch;
+    if (i === cs.length - 2) s.dataset.stagger = '1'; else if (i === cs.length - 1) s.dataset.stagger = '2'; g.append(s); });
+  target.replaceChildren(g); void g.offsetHeight; g.classList.add('is-animating');
+}
+
 // ---------- Toast ----------
 // kind 可选：'error' 抖动提示 / 'success' 对勾弹入。不传则完全保持原样（向后兼容）。
 export function toast(message, ms = 2200, kind = '') {
@@ -117,7 +133,13 @@ export function confirmDialog({ title, body, confirmText = '确认', cancelText 
       el('div', { class: 'dialog__body' }, bodyNode),
     ]);
     const actions = el('div', { class: 'dialog__actions' });
-    const done = (val) => { layer.classList.remove('is-open'); layer.innerHTML = ''; resolve(val); };
+    // transitions.dev modal：先播缩回淡出（150ms）再清空
+    let closed = false;
+    const done = (val) => {
+      if (closed) return; closed = true; resolve(val);
+      layer.classList.remove('is-open'); layer.classList.add('is-closing');
+      setTimeout(() => { layer.classList.remove('is-closing'); if (!layer.classList.contains('is-open')) layer.innerHTML = ''; }, 160);
+    };
     const cancel = el('button', { class: 'btn btn--ghost', text: cancelText, onclick: () => done(false) });
     const ok = el('button', { class: `btn ${danger ? 'btn--danger' : 'btn--primary'}`, text: confirmText, onclick: () => done(true) });
     actions.append(cancel, ok);

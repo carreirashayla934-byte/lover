@@ -1,0 +1,50 @@
+/* transitions.dev 官方免费动效（npx transitions-dev add --free 取的参数），接到小手机现有组件上。2026-12-24
+   只改动效，不改布局和颜色。每段都带 prefers-reduced-motion 守卫。 */
+:root {
+  --toast-open: 350ms; --toast-close: 250ms; --toast-distance: 16px; --toast-blur: 2px; --toast-scale: .97; --toast-ease: cubic-bezier(.22,1,.36,1);
+  --modal-open-dur: 250ms; --modal-close-dur: 150ms; --modal-scale: .96; --modal-scale-close: .96; --modal-ease: cubic-bezier(.22,1,.36,1);
+  --toggle-dur: 350ms; --toggle-ov1: 1.5px; --toggle-ov2: 0px; --toggle-ease: cubic-bezier(.34,1.35,.64,1);
+  --digit-dur: 500ms; --digit-distance: 8px; --digit-stagger: 70ms; --digit-blur: 2px; --digit-ease: cubic-bezier(.34,1.45,.64,1);
+}
+
+/* 1. Toast：下滑 + 轻缩放 + 去模糊 */
+@keyframes t-toast-in { from { opacity: 0; transform: translateY(calc(-1 * var(--toast-distance))) scale(var(--toast-scale)); filter: blur(var(--toast-blur)); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes t-toast-out { to { opacity: 0; transform: translateY(calc(-.5 * var(--toast-distance))) scale(var(--toast-scale)); filter: blur(var(--toast-blur)); } }
+.toast { animation: t-toast-in var(--toast-open) var(--toast-ease) both; }
+.toast.is-out { animation: t-toast-out var(--toast-close) var(--toast-ease) forwards; }
+
+/* 2. 弹窗：从 .96 放大进场，关闭时缩回淡出；遮罩同步淡入淡出 */
+@keyframes t-modal-in { from { opacity: 0; transform: scale(var(--modal-scale)); } to { opacity: 1; transform: none; } }
+@keyframes t-modal-out { to { opacity: 0; transform: scale(var(--modal-scale-close)); } }
+@keyframes t-fade-in { from { opacity: 0; } }
+@keyframes t-fade-out { to { opacity: 0; } }
+.dialog-layer.is-open .dialog { animation: t-modal-in var(--modal-open-dur) var(--modal-ease) both; }
+.dialog-layer.is-open .dialog-mask { animation: t-fade-in var(--modal-open-dur) var(--modal-ease) both; }
+.dialog-layer.is-closing { display: grid; place-items: center; pointer-events: none; }
+.dialog-layer.is-closing .dialog { animation: t-modal-out var(--modal-close-dur) var(--modal-ease) forwards; }
+.dialog-layer.is-closing .dialog-mask { animation: t-fade-out var(--modal-close-dur) var(--modal-ease) forwards; }
+
+/* 3. 开关：拨动时滑块带一点回弹（只在用户拨过之后播，页面刚打开不抖） */
+@keyframes t-toggle-on { 0% { transform: translateX(0); } 55% { transform: translateX(calc(18px + var(--toggle-ov1))); } 80% { transform: translateX(calc(18px - var(--toggle-ov2))); } 100% { transform: translateX(18px); } }
+@keyframes t-toggle-off { 0% { transform: translateX(18px); } 55% { transform: translateX(calc(0px - var(--toggle-ov1))); } 80% { transform: translateX(var(--toggle-ov2)); } 100% { transform: translateX(0); } }
+.switch.is-init input:checked + .switch__track::after { animation: t-toggle-on var(--toggle-dur) var(--toggle-ease) both; }
+.switch.is-init input:not(:checked) + .switch__track::after { animation: t-toggle-off var(--toggle-dur) var(--toggle-ease) both; }
+.switch:active .switch__track::after { width: 24px; transition: width .15s var(--toggle-ease); }
+.switch:active input:checked + .switch__track::after { margin-left: -4px; }
+
+/* 4. 数字跳入：钱包余额等数值变化时逐位弹入（popDigits()） */
+@keyframes t-digit-pop-in { 0% { transform: translateY(var(--digit-distance)); opacity: 0; filter: blur(var(--digit-blur)); } 100% { transform: none; opacity: 1; filter: blur(0); } }
+.t-digit-group { display: inline-flex; align-items: baseline; }
+.t-digit { display: inline-block; will-change: transform, opacity, filter; }
+.t-digit-group.is-animating .t-digit { animation: t-digit-pop-in var(--digit-dur) var(--digit-ease) both; }
+.t-digit-group.is-animating .t-digit[data-stagger="1"] { animation-delay: var(--digit-stagger); }
+.t-digit-group.is-animating .t-digit[data-stagger="2"] { animation-delay: calc(var(--digit-stagger) * 2); }
+
+/* 5. 分段按钮：选中的黑色胶囊切换时带一下弹 */
+@keyframes t-seg-pick { 0% { transform: scale(.92); } 60% { transform: scale(1.03); } 100% { transform: none; } }
+.segment__item.is-active, .th-seg button.on, .th-pill.on { animation: t-seg-pick 320ms var(--toggle-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.is-out, .dialog-layer .dialog, .dialog-layer .dialog-mask, .switch .switch__track::after,
+  .t-digit-group .t-digit, .segment__item, .th-seg button, .th-pill { animation: none !important; }
+}
