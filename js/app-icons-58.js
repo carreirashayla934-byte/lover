@@ -1,6 +1,7 @@
 // 新加 App 的桌面图标 —— 按用户给的「58 Icons · 反着来版」出图。
 // 老 App 桌面图标（四件套线稿 / 功能图标雪碧 / 原线性表）保持原样，不动。
-import { ICONS58 } from './ui-icons-58.js?v=20261224023000';
+import { ICONS58 } from './ui-icons-58.js?v=20261224031000';
+import { glassSvg, hasGlass } from './glass-icons.js?v=20261224031000';
 
 // 25 个后加 App → 58 库 key，全部互不重复、语义贴合。
 export const APP_ICON58 = {
@@ -46,3 +47,15 @@ export function appIcon58(id) {
 if (typeof window !== 'undefined') {
   window.pbAppIcons58 = { map: APP_ICON58, ids: APP_ICON58_IDS, fn: appIcon58 };
 }
+
+// 2026-12-24 用户要求全局换 Nucleo Glass 图标：桌面每个 App 一个玻璃图标（自定义图片图标仍优先）。
+export const APP_GLASS = {
+  chat: 'msgs', outbox: 'paperPlane', call: 'phone', album: 'image', appmarket: 'appStack', beautify: 'starSparkle',
+  calendar: 'calendar', cocreate: 'featherSparkle', drawing: 'palette', featurecenter: 'grid', featurehub: 'squareGrid',
+  gamehall: 'joystick', interview: 'webcam', journal: 'feather', mapapp: 'location', memory: 'thinking', mixology: 'beverage',
+  music: 'headphones', namecard: 'user', notes: 'file', persona: 'faceGrin', groups: 'team', phoneinspect: 'magnifier',
+  plugins: 'connect', presence: 'cloudMoon', reading: 'bookOpen', realitybridge: 'link', reminder: 'bulletList',
+  resourcehub: 'box', screenfx: 'sparkle', settings: 'gear', shop: 'shopping', stickywall: 'note', storyapp: 'layers',
+  blackmarket: 'stackPlay', vnapp: 'video', wallet: 'wallet', world: 'earth', xiaohongshu: 'heart',
+};
+export function appGlass(id) { const k = APP_GLASS[id]; return k && hasGlass(k) ? glassSvg(k) : ''; }

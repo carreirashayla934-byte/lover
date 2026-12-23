@@ -1,7 +1,7 @@
 // 全局提示音模块：合成音 + 用户上传音效。开关与自定义音频存本机 kv / IndexedDB。
 // 挂在 window.fhBeep 上，供聊天发送/接收等处调用；不依赖任何 App 是否打开。
-import { el, icon, toast } from './ui.js?v=20261224023000';
-import * as store from './store.js?v=20261224023000';
+import { el, icon, toast } from './ui.js?v=20261224031000';
+import * as store from './store.js?v=20261224031000';
 
 const ON_KEY = 'fhSoundOn';
 const ID_KEY = (k) => `fhCustomSound_${k}`;   // send / receive / key

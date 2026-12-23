@@ -10,3 +10,15 @@ svg.ui58 {
 svg.ui58 .g  { stroke: currentColor; opacity: .34; }
 svg.ui58 .k  { stroke: currentColor; }
 svg.ui58 .kf { fill: currentColor; stroke: none; }
+
+/* Nucleo Glass 图标（2026-12-24 全局替换）：自带渐变填色，不吃外层的描边/填色规则 */
+svg.gi { overflow: visible; flex: none; }
+svg.gi, svg.gi * { stroke: none !important; }
+.app-icon__box--gi svg.gi { width: calc(32px * var(--icon-scale, 1)); height: calc(32px * var(--icon-scale, 1)); }
+/* 深色主题/深色壁纸：玻璃图标反过来，亮色本体 + 暗色玻璃 */
+.theme-dark svg.gi,
+#phone[data-wp-tone="dark"] .desktop svg.gi,
+:is(.iset-row__ico, .dm-row__ico, .tac-toolbar, .name-card, .sy-barbtn, .th-ib.dark, .th-go, .th-cont, .on, .active, .is-active) svg.gi {
+  --nc-gradient-1-color-1: #f6f6f8; --nc-gradient-1-color-2: #bdbdc3;
+  --nc-gradient-2-color-1: #6b6b7299; --nc-gradient-2-color-2: #2a2a2f99; --nc-light: #ffffffcc;
+}

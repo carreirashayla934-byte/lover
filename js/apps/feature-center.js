@@ -1,8 +1,8 @@
 // 功能中心 —— 把散落在「功能一览 / 聊天工具 / 内心档案 / 各配置弹层」的入口
 // 统一合并进「设置」App。数据一份、入口一处；点行直达原功能，不复制实现、不改任何 App 内部。
 // 清单与 apps/featurehub.js 共用 FEATURE_LIST，避免两份文案漂移。
-import { el, icon, escapeHtml } from '../ui.js?v=20261224023000';
-import { FEATURE_LIST } from './featurehub.js?v=20261224023000';
+import { el, icon, escapeHtml } from '../ui.js?v=20261224031000';
+import { FEATURE_LIST } from './featurehub.js?v=20261224031000';
 
 export const id = 'featurecenter';
 export const name = '全部功能';
