@@ -1,4 +1,4 @@
-import { glassSvg, hasGlass } from './glass-icons.js?v=20261224031500';
+import { glassSvg, hasGlass } from './glass-icons.js?v=20261224032500';
 // 58 Icons · 反着来版：恢复被删重复项 / 删除上一版对应项。
 // .g 浅灰开放轮廓 / .k 黑色小核心 / .kf 黑实心点；颜色由 css/ui-icons-58.css 控制。
 // 由 .build/gen_icons58.py 生成，请勿手改。
@@ -108,13 +108,16 @@ export const UI_MAP58 = {
   "bolt": "pen",
   "chat": "monitor"
 };
-// 2026-12-24 全局换 Nucleo Glass：58 库的每个 key 有玻璃版就用玻璃版；小操作符号（加减、播放、箭头）没有玻璃版，保持线稿。
+// 2026-12-24 全局换 Nucleo Glass：58 库的每个 key 都走玻璃版。
 const GLASS_UI = { home:'house', user:'user', users:'users', grid:'grid', unlock:'lock', lock:'lock', monitor:'monitor', share:'link', layout:'layout',
   copy:'copies', layers:'layers', calendar:'calendar', stamp:'circleCheck', pen:'pen', pin:'pin', skull:'ghost', edit:'squareFeather', document:'file',
   archive:'boxArchive', gear:'gear', briefcase:'suitcase', bookmark:'bookmark', filter:'sliders', sun:'cloudSun', cloud:'cloudMoon', umbrella:'sunShowers',
   box:'box', book:'bookOpen', bell:'bell', radiation:'circleInfo', cursor:'sparkle', send:'paperPlane', like:'thumbsUp', crown:'crown', trophy:'trophy',
   search:'magnifier', folder:'folder', download:'cloudDownload', upload:'cloudUpload', trash:'deleteX', star:'star', refresh:'refresh', heart:'heart',
-  music:'stackMusic', video:'video', headphone:'headphones', bag:'shopping', cart:'cart', curtain:'stackPlay', wallet:'wallet' };
+  music:'stackMusic', video:'video', headphone:'headphones', bag:'shopping', cart:'cart', curtain:'stackPlay', wallet:'wallet',
+  // 2026-12-24 用户：加减、播放、箭头也要换。套里没有的按同一种玻璃结构自己补（圆形玻璃 + 镂空深色符号）
+  plus:'gPlus', minus:'gMinus', play:'gPlay', pause:'gPause', stop:'gStop', clock:'gClock', volume:'gVolume', mute:'gMute',
+  rewind:'circleArrowLeft', forward:'circleArrowRight' };
 export const icon58 = (name) => {
   const k = UI_MAP58[name] || name;
   if (GLASS_UI[k] && hasGlass(GLASS_UI[k])) return glassSvg(GLASS_UI[k]);
