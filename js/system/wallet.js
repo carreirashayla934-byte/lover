@@ -1,5 +1,5 @@
 // 钱包 / 转账 / 扫码支付（对照 wallet-storage.ts + wallet-types.ts + transfer.ts + scan-pay-card + exchange-rates）
-import { uid, now, kvGet, kvSet, put, all, emit, cleanText } from './base.js?v=20261223135500';
+import { uid, now, kvGet, kvSet, put, all, emit, cleanText } from './base.js?v=20261223181500';
 export const WALLET_BALANCE_ACCOUNT_ID = 'wallet_balance_account';
 export const WALLET_UPDATED_EVENT = 'wallet-state-updated';
 export const EXCHANGE_RATES = { CNY: 1, USD: 0.14, JPY: 21.6, HKD: 1.09, EUR: 0.13 };
@@ -62,3 +62,34 @@ export function transferCardToWalletBalance(cardId, amount) {
 }
 export const listTransactions = async () => ((await all('walletTransactions'))||[]).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 export const convertAmount = (amount, from, to) => (Number(amount)||0)/(EXCHANGE_RATES[from]||1)*(EXCHANGE_RATES[to]||1);
+
+// ===== 亲属卡（2026-12-23）：TA 送的、你收下的卡。每月额度，按自然月重置已用额度 =====
+const monthKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+function rollFamily(c) { const k = monthKey(); return c.month === k ? c : { ...c, month: k, used: 0 }; }
+export function listFamilyCards() { return (loadWalletState().familyCards || []).map(rollFamily); }
+export function addFamilyCard(input = {}) {
+  const s = loadWalletState(); const list = s.familyCards || [];
+  if (input.msgId && list.some(c => c.msgId === input.msgId)) return s;
+  const card = { id: uid('fc'), msgId: input.msgId || '', chatId: input.chatId || '', pid: input.pid || '', fromName: input.fromName || 'TA',
+    avatar: input.avatar || '', limit: Number(input.limit) || 0, used: 0, month: monthKey(), createdAt: now() };
+  s.familyCards = [...list, card]; return saveWalletState(s);
+}
+export function removeFamilyCard(id) { const s = loadWalletState(); s.familyCards = (s.familyCards || []).filter(c => c.id !== id); return saveWalletState(s); }
+export async function payWithFamilyCard(input) {
+  const s = loadWalletState(); const list = (s.familyCards || []).map(rollFamily);
+  const c = list.find(x => x.id === input.cardId); const n = Number(input.amount) || 0;
+  if (!c) return { ok: false, error: '卡不存在' };
+  if (n <= 0) return { ok: false, error: '金额无效' };
+  if (c.limit - c.used < n) return { ok: false, error: '本月额度不够' };
+  c.used = Math.round((c.used + n) * 100) / 100; s.familyCards = list; saveWalletState(s);
+  return { ok: true, card: c, transaction: await tx({ kind: 'family', amount: -n, cardId: c.id, title: input.title || '亲属卡消费', detail: `${c.fromName} 的亲属卡`, category: '亲属卡' }) };
+}
+export async function withdrawWalletBalance(amount) {
+  const s = loadWalletState(); const n = Number(amount) || 0;
+  if (n <= 0) return { ok: false, error: '金额无效' };
+  if (getWalletBalance(s) < n) return { ok: false, error: '零钱不够' };
+  s.balance = getWalletBalance(s) - n;
+  const c = (s.cards || []).find(x => x.id === s.defaultCardId); if (c) c.balance = (Number(c.balance) || 0) + n;
+  saveWalletState(s);
+  return { ok: true, state: s, transaction: await tx({ kind: 'withdraw', amount: -n, title: '提现', detail: c ? '到 ' + c.title : '', category: '余额' }) };
+}
