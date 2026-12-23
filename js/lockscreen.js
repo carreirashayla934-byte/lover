@@ -5,8 +5,8 @@
 // - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
 // 玻璃：有壁纸且支持 WebGL2 时，通知卡和底部按钮用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
 // 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
-import { $, escapeHtml } from './ui.js?v=20261224032500';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261224032500';
+import { $, escapeHtml } from './ui.js?v=20261224033000';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261224033000';
 
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
@@ -45,7 +45,7 @@ async function setupWebglGlass() {
   lg = null; ls.classList.remove('lk-webgl');
   if (!wpUrl || window.__pbNoWebglGlass) return;
   try {
-    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261224032500');
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261224033000');
     if (my !== lgTry || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = wpUrl;
     await img.decode().catch(() => {});
