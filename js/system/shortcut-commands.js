@@ -1,5 +1,5 @@
 // 快捷指令（对照 lib/server/shortcut-commands.ts + shortcut-command-delivery / result-url / shortcut-email）
-import { uid, now, put, all, del, cleanText, emit } from './base.js?v=20261224031000';
+import { uid, now, put, all, del, cleanText, emit } from './base.js?v=20261224031500';
 export const SHORTCUT_COMMAND_MAX_ARGS_BYTES = 16_000;
 export const SHORTCUT_COMMAND_SELECT = ['id','name','command','args','status','createdAt','expiresAt'];
 export function toPublicShortcutCommand(row) {
