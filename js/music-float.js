@@ -2,8 +2,8 @@
 // 收起 = 小唱片；点一下展开成迷你播放器（封面、歌名、上一首/播放/下一首、收起、打开音乐）。
 // 两种形态都能拖到屏幕任意位置（不再只吸左右两边），位置和展开状态都记住。
 // 一起听时带上 TA 的头像；音乐 App 在最上层时隐藏；停止播放就消失。
-import { P, subscribe, toggle, next, prev, stop } from './system/music-player.js?v=20261226042500';
-import { kvGet, kvSet } from './store.js?v=20261226042500';
+import { P, subscribe, toggle, next, prev, stop } from './system/music-player.js?v=20261226044500';
+import { kvGet, kvSet } from './store.js?v=20261226044500';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SV = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">${d}</svg>`;
