@@ -184,7 +184,7 @@ label.gc-check b { font-size: 14px; } label.gc-check small { font-size: 12px; co
 
 /* ===== 聊天页 ===== */
 .win-msg .gc-room { z-index: 15; background: var(--c-bg, #fff) var(--gc-bg, none) center / cover no-repeat; }
-.gc-head { display: flex; align-items: center; gap: 4px; padding: calc(6px + var(--safe-top, 0px)) 6px 6px; border-bottom: 1px solid var(--gc-line); background: rgba(255,255,255,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.gc-head { display: flex; align-items: center; gap: 4px; padding: calc(6px + var(--safe-top, 0px)) 6px 6px; border-bottom: 1px solid var(--gc-line); background: #fff; }
 .gc-head__c { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
 .gc-head__c > div { display: flex; flex-direction: column; min-width: 0; }
 .gc-head__c b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

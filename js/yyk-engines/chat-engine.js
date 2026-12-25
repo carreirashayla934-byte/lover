@@ -1,7 +1,7 @@
 // 聊天引擎对齐层 —— 对照 float-yyk/lib/chat-engine.ts（145KB / 49 个导出）
-import { ENGINE_CONTRACTS } from './contracts.js?v=20261225134500';
-import { call } from '../api-client.js?v=20261225134500';
-import { cleanText } from '../system/base.js?v=20261225134500';
+import { ENGINE_CONTRACTS } from './contracts.js?v=20261225175000';
+import { call } from '../api-client.js?v=20261225175000';
+import { cleanText } from '../system/base.js?v=20261225175000';
 const C = ENGINE_CONTRACTS['chat-engine'];
 export class ChatEngineError extends Error { constructor(msg, code) { super(msg); this.code = code || 'CHAT_ENGINE'; } }
 export const stripOnlineThinkingTag = (raw, tag) => String(raw||'').replace(new RegExp('<'+(tag||'think')+'>[\\s\\S]*?<\\/'+(tag||'think')+'>','g'),'').trim();

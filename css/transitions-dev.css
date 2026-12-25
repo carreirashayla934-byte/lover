@@ -10,8 +10,8 @@
 /* 1. Toast：下滑 + 轻缩放 + 去模糊 */
 @keyframes t-toast-in { from { opacity: 0; transform: translateY(calc(-1 * var(--toast-distance))) scale(var(--toast-scale)); filter: blur(var(--toast-blur)); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes t-toast-out { to { opacity: 0; transform: translateY(calc(-.5 * var(--toast-distance))) scale(var(--toast-scale)); filter: blur(var(--toast-blur)); } }
-.toast { animation: t-toast-in var(--toast-open) var(--toast-ease) both; }
-.toast.is-out { animation: t-toast-out var(--toast-close) var(--toast-ease) forwards; }
+.toast-layer .toast { animation: t-toast-in var(--toast-open) var(--toast-ease) both; }
+.toast-layer .toast.is-out { animation: t-toast-out var(--toast-close) var(--toast-ease) forwards; }
 
 /* 2. 弹窗：从 .96 放大进场，关闭时缩回淡出；遮罩同步淡入淡出 */
 @keyframes t-modal-in { from { opacity: 0; transform: scale(var(--modal-scale)); } to { opacity: 1; transform: none; } }

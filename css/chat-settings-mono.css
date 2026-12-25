@@ -20,8 +20,7 @@
 /* 滚动区顶部大标题：最左对齐，右端轻标记 */
 .win-msg .page-more .solo-yyk .mono-title{
   display:flex; align-items:flex-end; justify-content:space-between;
-  position:sticky; top:0; z-index:8; background:rgba(248,248,250,.92);
-  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  position:sticky; top:0; z-index:8; background:#f8f8fa;
   border-bottom:1px solid rgba(0,0,0,.045); padding:22px 22px 20px; margin:0;
 }
 .win-msg .page-more .solo-yyk .mono-title h1{font-size:20px;font-weight:600;letter-spacing:.12em;text-align:left}

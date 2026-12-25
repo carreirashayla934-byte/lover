@@ -196,3 +196,6 @@
 .theme-dark .cc-tro__note{background:#2a2b30;color:#f2f3f5}
 .theme-dark .cc-pill{background:#2a2b30;color:#f2f3f5;border-color:#35383f}
 .theme-dark .cc-pill.is-on,.theme-dark .cc-rpo__open{background:#f2f3f5;color:#111}
+
+/* 通话中隐藏聊天自己的输入栏，防止键盘弹起时它盖到通话界面上（2026-12-25） */
+.win-msg:has(.ios-call) .input-area{visibility:hidden}

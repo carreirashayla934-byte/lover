@@ -1,6 +1,6 @@
 // 聊天：贴底滚动、键盘适配、时间格式、头像（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261225134500';
-import * as store from '../../store.js?v=20261225134500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261225175000';
+import * as store from '../../store.js?v=20261225175000';
 
 export let bottomRaf = 0;
 export function scrollChatBottom(wrap, { force = false } = {}) {
@@ -51,6 +51,9 @@ export function attachKeyboard(pageEl, wrap, currentInput = null) {
     // 阈值 180 大于 iOS 主屏 PWA 的固有缺口（30～60px），也大于页面自身滚动造成的抖动：
     // 只有可视视口真的被键盘压掉一大截，才认为键盘弹起、才写内联尺寸。
     if (!(h > 0 && h < base - 180)) { release(); return; }
+    // 通话界面里打字时键盘属于通话，不要把聊天页缩上去（否则聊天输入栏会冒到通话界面上）
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('.ios-call, .ic-in, .ic-in-sheet')) { release(); return; }
 
     const top = vv.offsetTop || 0;
     if (top !== lastTop) { pageEl.style.top = top + 'px'; lastTop = top; }
@@ -110,7 +113,7 @@ export async function resolveMsgAvatar(me, personaId = '') {
   const own = me.avatar || '';
   if (!store.kvGet('msgAvatarUseMask', false)) return own;
   try {
-    const { resolveActiveMask } = await import('../../mask-engine.js?v=20261225134500');
+    const { resolveActiveMask } = await import('../../mask-engine.js?v=20261225175000');
     const p = personaId || (await store.getAll('personas')).find(x => x.active)?.id || '';
     const mask = await resolveActiveMask(p);
     const src = mask?.avatar || '';

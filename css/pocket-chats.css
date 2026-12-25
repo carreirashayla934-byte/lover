@@ -224,7 +224,7 @@
 .pc-page .echo-media .tag-media{
   position:absolute;left:12px;bottom:10px;
   font-family:"Courier New",monospace;font-size:9px;letter-spacing:.14em;
-  color:#6e6e76;background:rgba(255,255,255,.72);backdrop-filter:blur(4px);
+  color:#6e6e76;background:#fff;
   padding:4px 8px;border-radius:999px;
 }
 .pc-page .echo-actions{
@@ -284,9 +284,7 @@
   pointer-events:auto;
   position:relative;display:flex;align-items:center;
   height:58px;padding:5px;
-  background:rgba(255,255,255,.92);
-  backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);
+  background:#fff;
   border:1px solid rgba(0,0,0,.05);
   border-radius:999px;
   box-shadow:0 14px 38px rgba(25,25,35,.16), inset 0 1px 0 rgba(255,255,255,.9);
