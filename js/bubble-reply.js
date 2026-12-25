@@ -6,7 +6,7 @@
 // 也支持调用方直接注入 regexRules 数组。
 //
 // 典型用法：
-//   import { sendBubbleReply, WORLD_SEGMENT_RULE } from './bubble-reply.js?v=20261225175000';
+//   import { sendBubbleReply, WORLD_SEGMENT_RULE } from './bubble-reply.js?v=20261225180500';
 //   await sendBubbleReply({
 //     messages,            // 发给模型的完整上下文 [{role, content}]（含系统/世界书/人设）
 //     scroller: document.querySelector('.chat-wrap'),  // 可滚动的消息容器
@@ -16,7 +16,7 @@
 //   });
 // -----------------------------------------------------------------------------
 
-import * as store from './store.js?v=20261225175000';
+import * as store from './store.js?v=20261225180500';
 
 /**
  * 世界书指令：告诉 AI 用 /// 把回复拆成多条短句。

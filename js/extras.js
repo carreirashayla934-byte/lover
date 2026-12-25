@@ -1,6 +1,6 @@
 // js/extras.js —— 收尾补齐（纯逻辑层，UI 只在既有容器里加一小块）
 // 小组件三种形态 / 收藏导出 / 状态手动调试编辑 / 记忆页最近心声 / 一句话总览。
-import * as store from './store.js?v=20261225175000';
+import * as store from './store.js?v=20261225180500';
 
 const MODE_KEY = 'widgetMode';
 export const WIDGET_MODES = ['date', 'state', 'thought'];
@@ -44,13 +44,13 @@ export async function widgetHtml(mode = getWidgetMode()) {
 }
 async function widgetBadge() {
   try {
-    const { chatReady, getConfig } = await import('./api.js?v=20261225175000');
+    const { chatReady, getConfig } = await import('./api.js?v=20261225180500');
     return chatReady(await getConfig()) ? '模型已就绪' : '待配置';
   } catch (_) { return '待配置'; }
 }
 async function firstState() {
   try {
-    const { allStates } = await import('./character-state.js?v=20261225175000');
+    const { allStates } = await import('./character-state.js?v=20261225180500');
     const list = await allStates();
     return list.find(x => x && x.roleId) || null;
   } catch (_) { return null; }
@@ -91,7 +91,7 @@ export function exportFavorites(items = [], format = 'txt') {
 /** 状态手动调试编辑：钳 0~100，写回并触发统一实时渲染总线重画。 */
 export async function manualAdjustState(roleId, patch = {}) {
   if (!roleId) return null;
-  const { saveState, getState } = await import('./character-state.js?v=20261225175000');
+  const { saveState, getState } = await import('./character-state.js?v=20261225180500');
   const clean = {};
   for (const k of ['affection', 'anxiety', 'desire', 'possession']) {
     if (patch[k] !== undefined && patch[k] !== '') clean[k] = Math.max(0, Math.min(100, Math.round(Number(patch[k]) || 0)));

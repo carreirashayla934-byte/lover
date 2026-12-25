@@ -199,3 +199,36 @@
 
 /* 通话中隐藏聊天自己的输入栏，防止键盘弹起时它盖到通话界面上（2026-12-25） */
 .win-msg:has(.ios-call) .input-area{visibility:hidden}
+
+/* 2026-12-25 通话记录卡 / 转账卡：按用户的黑白风格重做——白色大圆角卡、细线、黑色胶囊 */
+.cc-call,.cc-pay{width:226px;box-sizing:border-box;background:#fff!important;color:#111!important;border-radius:22px;border:1px solid rgba(0,0,0,.06);box-shadow:0 6px 18px rgba(20,20,30,.06)!important;padding:14px 14px 12px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif}
+.cc-call{gap:2px 12px}
+.cc-call__ico{width:40px;height:40px;background:#111!important;color:#fff!important;box-shadow:none!important}
+.cc-call__ico svg{width:18px;height:18px}
+.cc-call__txt b{font-size:15px;font-weight:600;letter-spacing:.01em}
+.cc-call__txt span{font-size:12.5px;color:#8a8a90!important;font-weight:400!important;margin-top:2px}
+.cc-call.is-miss .cc-call__ico{background:#fff!important;color:#111!important;box-shadow:inset 0 0 0 1.5px #111!important}
+.cc-call.is-miss .cc-call__txt span{color:#111!important;font-weight:600!important}
+.cc-call__src{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.07)}
+.cc-call__src small,.cc-pay__foot small{font-size:9.5px;font-weight:600;letter-spacing:.18em;color:#a2a2a8}
+.cc-call__src i,.cc-pay__st{font-style:normal;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;background:#f1f1f3;color:#111}
+.cc-call__src i{background:#111;color:#fff}
+.cc-pay__brand{font-size:12.5px;font-weight:500;color:#6e6e74;opacity:1}
+.cc-pay__brand svg{color:#111}
+.cc-pay__amt{margin-top:8px;font-size:30px;font-weight:700;color:#111;letter-spacing:-.02em}
+.cc-pay__amt::first-letter{font-size:18px;font-weight:600;margin-right:2px}
+.cc-pay.is-back .cc-pay__amt{color:#a2a2a8;text-decoration-thickness:2px;opacity:1}
+.cc-pay__note{color:#8a8a90;font-size:12.5px;margin-top:4px}
+.cc-pay__foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.07)}
+.cc-pay__st{margin:0}
+.cc-pay__st.is-wait{background:#111;color:#fff}
+/* 转账卡保留用户参考图的 Pay Cash 黑卡，只统一圆角、底部状态胶囊 */
+.cc-pay{background:#111!important;color:#fff!important;border-color:#111}
+.cc-pay__brand,.cc-pay__brand svg{color:rgba(255,255,255,.72)}
+.cc-pay__amt{color:#fff}
+.cc-pay.is-back .cc-pay__amt{color:rgba(255,255,255,.45)}
+.cc-pay__note{color:rgba(255,255,255,.6)}
+.cc-pay__foot{border-top-color:rgba(255,255,255,.14)}
+.cc-pay__foot small{color:rgba(255,255,255,.45)}
+.cc-pay__st{background:rgba(255,255,255,.14);color:#fff}
+.cc-pay__st.is-wait{background:#fff;color:#111}
