@@ -2,7 +2,7 @@
 // ③ 正则渲染规则分派：按生效环节 [1]用户输入 / [2]AI输出 / [5]世界书 / [6]思维链 分派。
 // 沿用已有 regexes 表的规则数据，给规则加 scope 字段（缺省按 AI 输出处理，兼容存量）。
 // 剧情模式（regexScopesOff）下不解析 [状态栏]/[内心]，标签原样留正文。
-import * as store from './store.js?v=20261225224500';
+import * as store from './store.js?v=20261225225000';
 
 export const SCOPES = {
   1: '用户输入',

@@ -1,7 +1,7 @@
 // js/group-engine.js
 // 群聊 / @成员 / 对话流调度 / 导演提示：模仿对方群聊引擎的纯逻辑层。
 // 沿用已有 fhGroups 数据（feature-panels.js 的「群聊 / @成员」面板），不重画界面。
-import * as store from './store.js?v=20261225224500';
+import * as store from './store.js?v=20261225225000';
 
 const A = () => window.__pbInner;
 const KV_TURNS = 'groupTurnState';

@@ -1,14 +1,14 @@
 // 小剧场（2026-12-24，用户发的小红书视频「和予珀宁演剧场剧」为参考，替换原黑市剧场）
 // 剧本库 → 剧本详情（选角色 / 场景 / 氛围甜↔虐 / 篇幅）→ 拉幕 → 夜色舞台（飘雪、打字机、分支选择）→ 结局卷轴。
 // 多 AI：主角从 Chats 里的角色挑，生成带这个角色的人设和记忆（generateForApp roleId）。没配接口不编内容。
-import { escapeHtml as esc, toast } from '../ui.js?v=20261225224500';
-import { uid, now, put, all } from '../system/base.js?v=20261225224500';
+import { escapeHtml as esc, toast } from '../ui.js?v=20261225225000';
+import { uid, now, put, all } from '../system/base.js?v=20261225225000';
 
 export const id = 'blackmarket';
 export const name = '小剧场';
 export const iconName = 'mask';
 
-const V = '20261225224500';
+const V = '20261225225000';
 const GENRES = ['全部', '校园', '雪夜', '民国', '末日', '重逢', '都市'];
 const SCRIPTS = [
   { id: 'sn', genre: '雪夜', title: '雪夜', en: 'Snow Night', acts: 8, tone: '甜虐', place: '街角 · 雪夜便利店', time: '23:40 · 初雪', weather: 'snow', npc: '阿雪', npcRole: '店员 · NPC',

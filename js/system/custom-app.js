@@ -1,5 +1,5 @@
 // 自定义 App / 应用市场（对照 custom-app-registration / runner / package / market-client / permission-labels）
-import { uid, now, put, all, del, cleanText, emit } from './base.js?v=20261225224500';
+import { uid, now, put, all, del, cleanText, emit } from './base.js?v=20261225225000';
 export const PERMISSION_LABELS = { storage:'本地数据', network:'网络请求', camera:'相机', notify:'通知', ai:'调用 AI' };
 export const APP_TAG_PROFILES = [ { tag:'工具', desc:'效率与小工具' }, { tag:'剧情', desc:'故事与剧本' },
   { tag:'生活', desc:'日常记录' }, { tag:'娱乐', desc:'游戏与玩法' } ];

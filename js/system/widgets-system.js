@@ -1,6 +1,6 @@
 // js/system/widgets-system.js —— 对方 widget-storage / widget-types / desktop-config 口径
 // 网格 4 列 × 6 行；实例有 size(2x4/1x4/3x4)、page、row、col；DIY 模板独立存。
-import { uid, now, kvGet, kvSet, put, all, del, emit } from './base.js?v=20261225224500';
+import { uid, now, kvGet, kvSet, put, all, del, emit } from './base.js?v=20261225225000';
 export const GRID_COLS = 4, GRID_ROWS = 6, WIDGET_SIZE_CELLS = { '1x4': [1,4], '2x4': [2,4], '3x4': [3,4] };
 export const WIDGET_TYPES = [
   { id: 'largeTime', label: '大时钟', size: '2x4' },
