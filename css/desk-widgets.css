@@ -1,0 +1,46 @@
+/* 桌面小组件页：白色大圆角卡 + 黑色胶囊（用户风格，素材 IMG_2217 / IMG_2106） */
+.desktop__grid.is-widgets{display:block}
+.dw-page{display:flex;flex-direction:column;gap:14px;padding:2px 4px 0}
+.dw-card{display:block;width:100%;text-align:left;border:0;font:inherit;color:#111;background:#fff;border-radius:26px;padding:16px 18px;box-shadow:0 10px 30px rgba(20,20,30,.08);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.dw-card:active{transform:scale(.97)}
+.dw-card small{font-size:9.5px;font-weight:600;letter-spacing:.2em;color:#a2a2a8}
+.dw-av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ececef center/cover no-repeat;font-style:normal;font-size:12px;font-weight:600;color:#555;border:2px solid #fff}
+.dw-av--lg{width:58px;height:58px;font-size:20px;border:0}
+.dw-tg__top{display:flex;align-items:center;justify-content:space-between}
+.dw-tg__avs{display:flex}
+.dw-tg__avs .dw-av+.dw-av{margin-left:-9px}
+.dw-tg__num{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+.dw-tg__num b{font-size:54px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.dw-tg__num span{font-size:15px;font-weight:600}
+.dw-tg__foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(0,0,0,.07);font-size:12.5px;color:#6e6e74}
+.dw-tg__foot em{font-style:normal;font-size:11.5px;font-weight:600;color:#fff;background:#111;border-radius:999px;padding:5px 11px;white-space:nowrap}
+.dw-tg__empty{margin:18px 0 6px;font-size:14px;color:#6e6e74}
+.dw-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dw-row .dw-card{aspect-ratio:1/1;padding:14px;display:flex;flex-direction:column}
+.dw-on{align-items:center;justify-content:center;gap:6px;text-align:center}
+.dw-on__av{position:relative}
+.dw-on__dot{position:absolute;right:1px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#111;border:3px solid #fff}
+.dw-on b{font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dw-on__pills{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.dw-pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:#f1f1f3;color:#111;max-width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dw-pill--dark{background:#111;color:#fff}
+.dw-today__d{display:flex;flex-direction:column}
+.dw-today__d b{font-size:40px;font-weight:300;line-height:1;letter-spacing:-.03em}
+.dw-today__d span{margin-top:3px;font-size:10px;font-weight:600;letter-spacing:.16em;color:#a2a2a8}
+.dw-today p{flex:1;margin:8px 0 0;font-size:12px;line-height:1.45;color:#333;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.dw-today small{letter-spacing:.06em}
+/* 设置浮层：白卡 + 角外 ✕ */
+.dw-mask{position:absolute;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,0);transition:background .2s}
+.dw-mask.is-in{background:rgba(0,0,0,.28)}
+.dw-sheet{position:relative;width:100%;max-width:420px;background:#fff;border-radius:30px;padding:22px 20px 18px;color:#111;transform:translateY(40px);opacity:0;transition:transform .32s cubic-bezier(.2,.9,.2,1.05),opacity .2s}
+.dw-mask.is-in .dw-sheet{transform:none;opacity:1}
+.dw-x{position:absolute;right:-4px;top:-14px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.dw-sheet h3{margin:0 0 14px;font-size:19px;font-weight:700}
+.dw-sec{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid rgba(0,0,0,.06)}
+.dw-sec>span{font-size:12px;font-weight:600;color:#8a8a90}
+.dw-sec small{font-size:11.5px;color:#a2a2a8}
+.dw-pills{display:flex;flex-wrap:wrap;gap:8px}
+.dw-p{border:0;border-radius:999px;padding:8px 15px;font:inherit;font-size:13.5px;font-weight:500;background:#f1f1f3;color:#111}
+.dw-p.is-on{background:#111;color:#fff}
+.dw-date{height:42px;border-radius:14px;border:1px solid rgba(0,0,0,.1);padding:0 12px;font:inherit;font-size:15px;color:#111;background:#fafafa}
+.dw-done{width:100%;height:48px;margin-top:8px;border:0;border-radius:999px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:600}

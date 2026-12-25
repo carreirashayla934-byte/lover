@@ -3,11 +3,11 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261225180500';
-import * as store from '../../store.js?v=20261225180500';
-import { completeChatOnce } from '../../api.js?v=20261225180500';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261225180500';
-import * as STT from '../../system/stt.js?v=20261225180500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261225184500';
+import * as store from '../../store.js?v=20261225184500';
+import { completeChatOnce } from '../../api.js?v=20261225184500';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261225184500';
+import * as STT from '../../system/stt.js?v=20261225184500';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -62,7 +62,7 @@ export async function avatarGradient(avatar, name = '') {
   return `radial-gradient(120% 70% at 15% 0%, ${t1} 0%, transparent 70%), radial-gradient(110% 80% at 100% 100%, ${b1} 0%, transparent 75%), linear-gradient(180deg, ${t2} 0%, ${b2} 100%)`;
 }
 
-export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogged, incoming = false }) {
+export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogged, incoming = false, reason = '' }) {
   if (!chat) return;
   document.querySelectorAll('.ios-call').forEach(x => x.remove());
   const pid = chat.personaId || '';
@@ -171,17 +171,17 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     const lastSaid = transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '';
     let wb = { before: '', after: '' };
     try {
-      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261225180500');
+      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261225184500');
       wb = await buildWorldSegments({ text: lastSaid, recentTexts: [...msgs.slice(-6).map(m => String(m.content || '')), ...transcript.slice(-4).map(t => t.text)], personaId: pid }) || wb;
     } catch (_) {}
     let maskCtx = '';
-    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261225180500'); maskCtx = await buildMaskContext(pid); } catch (_) {}
+    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261225184500'); maskCtx = await buildMaskContext(pid); } catch (_) {}
     const d = new Date(), h = d.getHours();
     const part = h < 5 ? '凌晨' : h < 9 ? '早上' : h < 12 ? '上午' : h < 14 ? '中午' : h < 18 ? '下午' : h < 23 ? '晚上' : '深夜';
     const nowLine = `【现在】${d.toLocaleString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' })}（${part}）。说的话要符合这个时间：${h < 5 || h >= 23 ? '这么晚了还在打电话，自然会提到夜深、困、睡不着之类，别说白天才会做的事' : '按这个时间段该在做的事来说'}。`;
     const rule = `【通话中】你是「${name}」，正在和「${me}」打${kind === 'video' ? '视频' : '语音'}电话。只输出你嘴上说出来的话：口语、自然、1 到 3 句短句；不要 JSON、不要动作描写、不要括号旁白、不要加名字前缀。${kind === 'video' ? '你们能看见彼此，可以提一句看到的对方。' : ''}`;
     const user = [recent ? `【刚才的聊天记录】\n${recent}` : '', callLines ? `【这通电话里说过的】\n${callLines}` : '',
-      opening ? (incoming ? `（是你主动打给对方的，对方刚接起来。你先开口，说说为什么打来。）` : `（电话刚接通，你先开口。）`) : `（轮到你说。）`].filter(Boolean).join('\n\n');
+      opening ? (incoming ? `（是你主动打给对方的，对方刚接起来。你先开口，说说为什么打来。${reason ? `这次打来大概是因为：${reason}——用你自己的性格和说话方式讲，不要照抄这句。` : ''}）` : `（电话刚接通，你先开口。）`) : `（轮到你说。）`].filter(Boolean).join('\n\n');
     abort = new AbortController();
     let text = '';
     try {

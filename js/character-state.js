@@ -1,8 +1,8 @@
 // 角色状态面板：AI 每轮回复末尾额外输出 <状态>...</状态> 块，前端解析剥离、
 // 存 IndexedDB（每角色独立），并渲染成对话流里可折叠的「TA的内心」卡。
 // 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
-import * as store from './store.js?v=20261225180500';
-import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261225180500';
+import * as store from './store.js?v=20261225184500';
+import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261225184500';
 
 const SETTINGS_KEY = 'statePanelSettings';
 const STORE = 'characterStates'; // DB 对象仓库：{ roleId, ...state }
@@ -271,7 +271,7 @@ export async function consumeReply(raw, roleId, userText = '') {
 /** 焦虑值 >= 40 时主动发信息概率翻倍；>= 60 时焦虑连发触发概率翻倍。 */
 export function anxietyBoost(roleId) {
   const a = Number(getCachedAnxiety(roleId));
-  return { proactiveMultiplier: a >= 40 ? 2 : 1, anxietyMultiplier: a >= 60 ? 2 : 1 };
+  return { level: a || 0, proactiveMultiplier: a >= 40 ? 2 : 1, anxietyMultiplier: a >= 60 ? 2 : 1 };
 }
 // 同步读缓存：IndexedDB 是异步的，概率计算需要同步取焦虑值。
 // kvSet/kvGet 走 localStorage 双写，跨模块实例也能共享这份快照。

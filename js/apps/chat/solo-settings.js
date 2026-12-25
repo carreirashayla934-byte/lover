@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261225180500';
-import * as store from '../../store.js?v=20261225180500';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261225180500';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261225180500';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261225180500';
-import * as proactive from '../../proactive.js?v=20261225180500';
-import * as characterState from '../../character-state.js?v=20261225180500';
-import { formatPhoneCode } from '../../phone-code.js?v=20261225180500';
-import * as chatPrefs from '../../chat-prefs.js?v=20261225180500';
-import * as anxiety from '../../anxiety.js?v=20261225180500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261225184500';
+import * as store from '../../store.js?v=20261225184500';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261225184500';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261225184500';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261225184500';
+import * as proactive from '../../proactive.js?v=20261225184500';
+import * as characterState from '../../character-state.js?v=20261225184500';
+import { formatPhoneCode } from '../../phone-code.js?v=20261225184500';
+import * as chatPrefs from '../../chat-prefs.js?v=20261225184500';
+import * as anxiety from '../../anxiety.js?v=20261225184500';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -56,7 +56,7 @@ export function createSoloSettings(D) {
     ]},
     { title: '主动发信息', items: [
       { k: 'proactiveGlobal', label: '主动发信息总开关', type: 'sw' },
-      { k: 'proactiveCall', label: 'TA 会主动打电话', type: 'sw', desc: '主动来信时有时改成来电，接起来 TA 先说' },
+      { k: 'proactiveCall', label: 'TA 会主动打电话', type: 'sw', desc: '按 TA 的性格决定什么时候打来：黏人的常打，高冷的少打；早上叫醒、睡前晚安、太久没回会打' },
       { k: 'anxietyFollow', label: '焦虑连发', type: 'sw', desc: '刚回复完没回，就追问 2-3 条', on: 1 },
       { k: 'proactiveFreq', label: '触发频率与睡眠时段', type: 'nav' },
       { k: 'dailyCap', label: '每日上限', type: 'quick' },
@@ -159,6 +159,7 @@ export function createSoloSettings(D) {
   function soloSwState(chat, k) {
     const cid = chat.id, p = chatPrefs.getChatPrefs(cid), t = getTransConfig(), s = characterState.getSettings();
     switch (k) {
+      case 'proactiveCall': return store.kvGet(soloKey(cid, k), 1) ? true : false;
       case 'pin': { const v = store.kvGet(soloKey(cid, k), null); return v === null ? !!chat.pinned : v === 1; }
       case 'nativeStatus': return (window.__pbInner?.getRegionConfig?.(cid)?.mode || 'native') === 'native';
       case 'bilingual': return !!t.transModeB;
@@ -258,7 +259,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261225180500');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261225184500');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -399,7 +400,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261225180500');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261225184500');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;
