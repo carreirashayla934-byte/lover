@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226034500';
-import * as store from '../store.js?v=20261226034500';
-import { kvGet, kvSet } from '../store.js?v=20261226034500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226041500';
+import * as store from '../store.js?v=20261226041500';
+import { kvGet, kvSet } from '../store.js?v=20261226041500';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261226034500';
-import { render as renderDataManage } from './datamanage.js?v=20261226034500';
-import { render as renderRegex } from './regex.js?v=20261226034500';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261226034500';
-import * as msgPopup from '../msg-popup.js?v=20261226034500';
-import * as preset from '../preset.js?v=20261226034500';
-import * as panels from '../feature-panels.js?v=20261226034500';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261226034500';
-import * as sound from '../sound.js?v=20261226034500';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261226034500';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261226034500';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261226041500';
+import { render as renderDataManage } from './datamanage.js?v=20261226041500';
+import { render as renderRegex } from './regex.js?v=20261226041500';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261226041500';
+import * as msgPopup from '../msg-popup.js?v=20261226041500';
+import * as preset from '../preset.js?v=20261226041500';
+import * as panels from '../feature-panels.js?v=20261226041500';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261226041500';
+import * as sound from '../sound.js?v=20261226041500';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261226041500';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261226041500';
 
 export const id = 'settings';
 export const name = '设置';
@@ -152,7 +152,7 @@ export async function render(root, ctx) {
     wrap.append(darkCard);
 
     // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
-    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261226034500');
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261226041500');
     const glassCard = el('div', { class: 'iset-row iset-glass' });
     const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃'], ['auto', '自适应']];
     glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 15l7-7M11 16l5-5" stroke-linecap="round"/></svg></span><span class="iset-row__label">玻璃主题 · 全局</span></span>
@@ -185,9 +185,10 @@ export async function render(root, ctx) {
       isetRow({ ico: 'doc', label: '提示词预设', value: preset.isOn() ? '已启用' : '已停用', onClick: presetPanel }),
       isetRow({ ico: 'hash', label: '正则规则', value: '回复清洗', onClick: regexPanel }),
       isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
+      isetRow({ ico: 'music', label: '网易云音乐', value: neteaseLabel(), onClick: neteasePanel }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261226034500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261226041500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -260,7 +261,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261226034500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261226041500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -733,7 +734,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261226034500');
+      const { render: renderMasks } = await import('./masks.js?v=20261226041500');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));
@@ -755,6 +756,74 @@ export async function render(root, ctx) {
       await kvSet('deviceName', pane.querySelector('#d-name').value.trim() || '我的小手机');
       toast('名称已保存'); main();
     });
+  }
+
+  // ---------- 网易云音乐（2026-12-26）：服务地址 + 扫码 / 验证码登录 ----------
+  function neteaseLabel() { try { const c = JSON.parse(JSON.stringify(kvGet('neteaseCfg', {}) || {})); return c.profile ? c.profile.name : c.base ? '未登录' : '未连接'; } catch (_) { return ''; } }
+  async function neteasePanel() {
+    barSub('网易云音乐');
+    root.classList.remove('app-dm');
+    const N = await import('../system/netease.js?v=20261226041500');
+    let poll = 0;
+    const stop = () => { clearInterval(poll); poll = 0; };
+    const pane = el('div', { class: 'ios-form ne-pane' });
+    root.innerHTML = ''; root.append(pane);
+    async function paint(mode = '') {
+      stop();
+      const c = N.cfg();
+      pane.innerHTML = `
+        <div class="ios-group__title">服务地址</div>
+        <label class="ios-field"><span>地址</span><input class="ios-input" id="ne-base" placeholder="https://你的服务.vercel.app" value="${escapeHtml(c.base)}" autocapitalize="off" autocorrect="off" spellcheck="false" /></label>
+        <p class="ios-hint">网易云不让网页直接连，需要一个开源的 NeteaseCloudMusicApi 服务做中转（在 Vercel 一键部署，免费）。填好地址点「连接」。</p>
+        <div class="ios-form__btns"><button class="ios-bigbtn" id="ne-save">连接</button></div>
+        ${c.base ? (c.profile ? `
+          <div class="ios-group__title">账号</div>
+          <div class="ne-me">${c.profile.avatar ? `<img src="${escapeHtml(c.profile.avatar)}" alt="">` : ''}<span><b>${escapeHtml(c.profile.name)}</b><small>已登录 · 歌单和红心歌曲可以用了</small></span></div>
+          <div class="ios-form__btns"><button class="ios-bigbtn ios-bigbtn--ghost" id="ne-out">退出登录</button></div>`
+        : mode === 'phone' ? `
+          <div class="ios-group__title">手机号登录</div>
+          <label class="ios-field"><span>手机号</span><input class="ios-input" id="ne-phone" inputmode="numeric" maxlength="11" /></label>
+          <label class="ios-field"><span>验证码</span><input class="ios-input" id="ne-cap" inputmode="numeric" maxlength="6" /><button class="ne-mini" id="ne-send">发送</button></label>
+          <div class="ios-form__btns"><button class="ios-bigbtn" id="ne-plogin">登录</button><button class="ios-bigbtn ios-bigbtn--ghost" id="ne-qr">改用扫码</button></div>`
+        : `
+          <div class="ios-group__title">扫码登录</div>
+          <div class="ne-qr"><div class="ne-qr__img" id="ne-qrimg"><small>正在生成二维码…</small></div><p id="ne-qrst">打开网易云音乐 App → 扫一扫。只有这一台手机的话：截图，再在扫一扫里从相册选这张图。</p></div>
+          <div class="ios-form__btns"><button class="ios-bigbtn ios-bigbtn--ghost" id="ne-phonebtn">用手机号验证码登录</button></div>`) : ''}`;
+      pane.querySelector('#ne-save').onclick = async () => {
+        const base = pane.querySelector('#ne-base').value.trim().replace(/\/+$/, '');
+        if (!/^https?:\/\//.test(base)) return toast('地址要以 https:// 开头');
+        toast('正在连接…');
+        if (!await N.ping(base)) return toast('连不上这个地址，检查一下服务有没有部署好', 3200);
+        N.setCfg({ base }); toast('连上了', 1800, 'success'); paint();
+      };
+      pane.querySelector('#ne-out')?.addEventListener('click', async () => { await N.logout(); toast('已退出'); paint(); });
+      pane.querySelector('#ne-phonebtn')?.addEventListener('click', () => paint('phone'));
+      pane.querySelector('#ne-qr')?.addEventListener('click', () => paint());
+      pane.querySelector('#ne-send')?.addEventListener('click', async () => {
+        const ph = pane.querySelector('#ne-phone').value.trim(); if (!/^1\d{10}$/.test(ph)) return toast('手机号不对');
+        const j = await N.sendCaptcha(ph).catch(() => ({})); toast(j.code === 200 ? '验证码发出去了' : (j.message || '发送失败'));
+      });
+      pane.querySelector('#ne-plogin')?.addEventListener('click', async () => {
+        const r = await N.phoneLogin(pane.querySelector('#ne-phone').value.trim(), pane.querySelector('#ne-cap').value.trim()).catch(e => ({ ok: false, msg: e.message }));
+        if (r.ok) { toast('登录成功', 1800, 'success'); paint(); } else toast(r.msg || '登录失败', 3000);
+      });
+      if (c.base && !c.profile && mode !== 'phone') {
+        try {
+          const q = await N.qrStart();
+          const box = pane.querySelector('#ne-qrimg'); if (!box) return;
+          box.innerHTML = q.img ? `<img src="${q.img}" alt="二维码">` : '<small>二维码生成失败</small>';
+          const st = pane.querySelector('#ne-qrst');
+          poll = setInterval(async () => {
+            if (!pane.isConnected) return stop();
+            const code = await N.qrCheck(q.key).catch(() => 0);
+            if (code === 802 && st) st.textContent = '扫到了，在手机上点「确认登录」';
+            else if (code === 800) { stop(); if (st) st.textContent = '二维码过期了'; box.innerHTML = '<button class="ne-mini" id="ne-re">刷新二维码</button>'; box.querySelector('#ne-re').onclick = () => paint(); }
+            else if (code === 803) { stop(); toast('登录成功', 1800, 'success'); paint(); }
+          }, 2000);
+        } catch (e) { const box = pane.querySelector('#ne-qrimg'); if (box) box.innerHTML = '<small>拿不到二维码：' + escapeHtml(e.message || '') + '</small>'; }
+      }
+    }
+    paint();
   }
 
   // ---------- 数据管理子页（固定深色 iOS 作用域） ----------

@@ -1935,3 +1935,14 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .wcl-book:has(.wcl-book__front.is-open) .wcl-book__del { opacity: 1; }
 /* 2026-12-25 发送键换回原版 iMessage：蓝色圆底 + 白色向上箭头（用户要求，不用纸飞机） */
 .win-msg .send-btn--imsg svg{width:15px;height:15px;fill:none!important;stroke:#fff!important;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+/* 网易云音乐（设置子页，2026-12-26） */
+.ne-pane .ios-field input + .ne-mini{margin-top:8px}
+.ne-mini{height:32px;padding:0 14px;border:0;border-radius:16px;background:#111;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ne-qr{background:var(--c-surface,#fff);border-radius:24px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:12px}
+.ne-qr__img{width:200px;height:200px;border-radius:18px;background:#fff;display:grid;place-items:center;overflow:hidden;border:1px solid #eceef1}
+.ne-qr__img img{width:100%;height:100%;object-fit:contain}
+.ne-qr__img small{font-size:12px;color:#9aa0a8;padding:0 12px;text-align:center}
+.ne-qr p{font-size:12.5px;color:var(--c-ink-soft,#6b6b70);line-height:1.6;text-align:center;margin:0}
+.ne-me{display:flex;align-items:center;gap:12px;background:var(--c-surface,#fff);border-radius:22px;padding:14px 16px;margin-bottom:12px}
+.ne-me img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+.ne-me span{display:flex;flex-direction:column;gap:2px}.ne-me b{font-size:15px}.ne-me small{font-size:12px;color:#9aa0a8}
