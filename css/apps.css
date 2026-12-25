@@ -1946,3 +1946,6 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .ne-me{display:flex;align-items:center;gap:12px;background:var(--c-surface,#fff);border-radius:22px;padding:14px 16px;margin-bottom:12px}
 .ne-me img{width:46px;height:46px;border-radius:50%;object-fit:cover}
 .ne-me span{display:flex;flex-direction:column;gap:2px}.ne-me b{font-size:15px}.ne-me small{font-size:12px;color:#9aa0a8}
+.ne-chs{display:flex;gap:6px;margin:0 0 10px}
+.ne-chs button{height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--c-surface-2,#eceef1);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.ne-chs button.on{background:#111;color:#fff}

@@ -1,5 +1,5 @@
 // 主题包（对照 lib/theme-package.ts + theme-storage / theme-types / css-scheme-*）
-import { uid, now, put, all, kvGet, kvSet, del, cleanText, emit } from './base.js?v=20261226041500';
+import { uid, now, put, all, kvGet, kvSet, del, cleanText, emit } from './base.js?v=20261226042500';
 export const THEME_PACKAGE_INSTALLED_EVENT = 'ai-phone-theme-package-installed';
 const KEY='yykInstalledTheme';
 /** 主题包 = JSON blob：元数据 + CSS + 图标/配色 tokens。 */

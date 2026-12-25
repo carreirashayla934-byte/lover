@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226041500';
-import * as store from '../store.js?v=20261226041500';
-import { kvGet, kvSet } from '../store.js?v=20261226041500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226042500';
+import * as store from '../store.js?v=20261226042500';
+import { kvGet, kvSet } from '../store.js?v=20261226042500';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261226041500';
-import { render as renderDataManage } from './datamanage.js?v=20261226041500';
-import { render as renderRegex } from './regex.js?v=20261226041500';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261226041500';
-import * as msgPopup from '../msg-popup.js?v=20261226041500';
-import * as preset from '../preset.js?v=20261226041500';
-import * as panels from '../feature-panels.js?v=20261226041500';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261226041500';
-import * as sound from '../sound.js?v=20261226041500';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261226041500';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261226041500';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261226042500';
+import { render as renderDataManage } from './datamanage.js?v=20261226042500';
+import { render as renderRegex } from './regex.js?v=20261226042500';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261226042500';
+import * as msgPopup from '../msg-popup.js?v=20261226042500';
+import * as preset from '../preset.js?v=20261226042500';
+import * as panels from '../feature-panels.js?v=20261226042500';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261226042500';
+import * as sound from '../sound.js?v=20261226042500';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261226042500';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261226042500';
 
 export const id = 'settings';
 export const name = '设置';
@@ -152,7 +152,7 @@ export async function render(root, ctx) {
     wrap.append(darkCard);
 
     // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
-    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261226041500');
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261226042500');
     const glassCard = el('div', { class: 'iset-row iset-glass' });
     const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃'], ['auto', '自适应']];
     glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 15l7-7M11 16l5-5" stroke-linecap="round"/></svg></span><span class="iset-row__label">玻璃主题 · 全局</span></span>
@@ -186,9 +186,10 @@ export async function render(root, ctx) {
       isetRow({ ico: 'hash', label: '正则规则', value: '回复清洗', onClick: regexPanel }),
       isetRow({ ico: 'backup', label: '数据管理', value: '占用 · 备份 · 清理', onClick: dataPage }),
       isetRow({ ico: 'music', label: '网易云音乐', value: neteaseLabel(), onClick: neteasePanel }),
+      isetRow({ ico: 'music', label: 'QQ 音乐', value: qqLabel(), onClick: qqPanel }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261226041500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261226042500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -261,7 +262,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261226041500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261226042500').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -734,7 +735,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261226041500');
+      const { render: renderMasks } = await import('./masks.js?v=20261226042500');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));
@@ -763,7 +764,7 @@ export async function render(root, ctx) {
   async function neteasePanel() {
     barSub('网易云音乐');
     root.classList.remove('app-dm');
-    const N = await import('../system/netease.js?v=20261226041500');
+    const N = await import('../system/netease.js?v=20261226042500');
     let poll = 0;
     const stop = () => { clearInterval(poll); poll = 0; };
     const pane = el('div', { class: 'ios-form ne-pane' });
@@ -821,6 +822,64 @@ export async function render(root, ctx) {
             else if (code === 803) { stop(); toast('登录成功', 1800, 'success'); paint(); }
           }, 2000);
         } catch (e) { const box = pane.querySelector('#ne-qrimg'); if (box) box.innerHTML = '<small>拿不到二维码：' + escapeHtml(e.message || '') + '</small>'; }
+      }
+    }
+    paint();
+  }
+
+  // ---------- QQ 音乐（2026-12-26）：服务地址 + 手机 QQ / 微信 / QQ 音乐 App 扫码 ----------
+  function qqLabel() { const c = kvGet('qqmusicCfg', {}) || {}; return c.token ? (c.profile?.name || '已登录') : c.base ? '未登录' : '未连接'; }
+  async function qqPanel() {
+    barSub('QQ 音乐');
+    root.classList.remove('app-dm');
+    const Q = await import('../system/qqmusic.js?v=20261226042500');
+    let poll = 0, chs = null;
+    const stop = () => { clearInterval(poll); poll = 0; };
+    const pane = el('div', { class: 'ios-form ne-pane' });
+    root.innerHTML = ''; root.append(pane);
+    async function paint() {
+      stop();
+      const c = Q.cfg();
+      if (c.base && !c.token && !chs) chs = await Q.channels();
+      const ch = c.channel && chs?.some(x => x[0] === c.channel) ? c.channel : (chs?.[0]?.[0] || 'qq');
+      const appName = { qq: '手机 QQ', wechat: '微信', qqmusic: 'QQ 音乐 App' }[ch];
+      pane.innerHTML = `
+        <div class="ios-group__title">服务地址</div>
+        <label class="ios-field"><span>地址</span><input class="ios-input" id="qq-base" placeholder="https://你的服务.vercel.app" value="${escapeHtml(c.base)}" autocapitalize="off" autocorrect="off" spellcheck="false" /></label>
+        <p class="ios-hint">QQ 音乐也不让网页直接连，要部署一个开源的 qq-music-api 服务做中转（Node、Docker 或 Vercel 都行）。填好地址点「连接」。</p>
+        <div class="ios-form__btns"><button class="ios-bigbtn" id="qq-save">连接</button></div>
+        ${c.base ? (c.token ? `
+          <div class="ios-group__title">账号</div>
+          <div class="ne-me">${c.profile?.avatar ? `<img src="${escapeHtml(c.profile.avatar)}" alt="">` : ''}<span><b>${escapeHtml(c.profile?.name || 'QQ 音乐用户')}</b><small>已登录 · 部署在 Vercel 上的话 30 天后要重新扫</small></span></div>
+          <div class="ios-form__btns"><button class="ios-bigbtn ios-bigbtn--ghost" id="qq-out">退出登录</button></div>`
+        : `
+          <div class="ios-group__title">扫码登录</div>
+          <div class="ne-chs">${(chs || []).map(([id, t]) => `<button class="${id === ch ? 'on' : ''}" data-ch="${id}">${t}</button>`).join('')}</div>
+          <div class="ne-qr"><div class="ne-qr__img" id="qq-qrimg"><small>正在生成二维码…</small></div><p id="qq-qrst">打开${appName} → 扫一扫。只有这一台手机的话：截图，再在扫一扫里从相册选这张图。</p></div>`) : ''}`;
+      pane.querySelector('#qq-save').onclick = async () => {
+        const base = pane.querySelector('#qq-base').value.trim().replace(/\/+$/, '');
+        if (!/^https?:\/\//.test(base)) return toast('地址要以 https:// 开头');
+        toast('正在连接…');
+        const ok = await Q.ping(base);
+        if (!ok) return toast('连不上这个地址，检查一下服务有没有部署好', 3200);
+        Q.setCfg({ base }); chs = null; toast('连上了', 1800, 'success'); paint();
+      };
+      pane.querySelector('#qq-out')?.addEventListener('click', async () => { await Q.logout(); toast('已退出'); paint(); });
+      pane.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { Q.setCfg({ channel: b.dataset.ch }); paint(); });
+      if (c.base && !c.token) {
+        try {
+          const q = await Q.qrStart(ch);
+          const box = pane.querySelector('#qq-qrimg'); if (!box) return;
+          box.innerHTML = q.img ? `<img src="${q.img}" alt="二维码">` : '<small>二维码生成失败</small>';
+          const st = pane.querySelector('#qq-qrst');
+          poll = setInterval(async () => {
+            if (!pane.isConnected) return stop();
+            const r = await Q.qrCheck(q.key).catch(() => ({ code: 0 }));
+            if (r.code === 802 && st) st.textContent = '扫到了，在手机上点「确认登录」';
+            else if (r.code === 800) { stop(); if (st) st.textContent = r.hint ? '没登上：' + r.hint : '二维码过期了'; box.innerHTML = '<button class="ne-mini" id="qq-re">刷新二维码</button>'; box.querySelector('#qq-re').onclick = () => paint(); }
+            else if (r.code === 803) { stop(); toast('登录成功', 1800, 'success'); paint(); }
+          }, 2000);
+        } catch (e) { const box = pane.querySelector('#qq-qrimg'); if (box) box.innerHTML = '<small>拿不到二维码：' + escapeHtml(e.message || '') + '</small>'; }
       }
     }
     paint();
