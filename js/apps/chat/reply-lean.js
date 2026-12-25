@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261225184500';
+import * as store from '../../store.js?v=20261225224500';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -65,7 +65,7 @@ function lineOf(m, charName, userName) {
   if (m.type === 'image') t = '［发了一张图片' + (m.extra?.caption ? '：' + m.extra.caption : '') + '］';
   else if (m.type === 'transfer') t = `［转账 ¥${Number(m.extra?.amount || 0).toFixed(2)}${m.extra?.note ? '，备注：' + m.extra.note : ''}${m.extra?.returned ? '，已被退还' : m.extra?.status === 'received' ? '，已被收下' : '，对方还没收'}］`;
   else if (m.type === 'sticker') t = '［表情包' + (m.extra?.name ? '：' + m.extra.name : '') + '］';
-  else if (m.type === 'voice') t = '［语音］' + t;
+  else if (m.type === 'voice') t = t.startsWith('［语音') ? t : '［语音］' + (m.extra?.text || t);
   else if (m.type === 'music' || m.type === 'location' || m.type === 'familycard') t = String(m.content || '');
   else if (m.type === 'redpacket') t = `［${m.role === 'user' ? '发了' : '发了'}红包 ¥${Number(m.extra?.amount || 0).toFixed(2)}「${m.extra?.greeting || ''}」，${m.extra?.status === 'opened' ? '已被领取' : '还没被领'}］`;
   else if (m.type === 'call' && m.extra?.dir === 'in' && !m.extra?.duration) {

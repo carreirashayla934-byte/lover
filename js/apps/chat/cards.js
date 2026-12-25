@@ -3,20 +3,22 @@
 // TA 也能发：回复里单独一条写标签，这里解析成卡片或动作：
 //   ［音乐：歌名｜歌手］ ［位置：地名｜距离］ ［亲属卡：每月额度］
 //   ［收下转账］ ［退还转账］ ［收下亲属卡］ ［退还亲属卡］
-import { el, escapeHtml, toast } from '../../ui.js?v=20261225184500';
-import * as store from '../../store.js?v=20261225184500';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261225224500';
+import * as store from '../../store.js?v=20261225224500';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261225224500';
 
-export const CARD_TYPES = ['music', 'location', 'familycard', 'redpacket'];
+export const CARD_TYPES = ['music', 'location', 'familycard', 'redpacket', 'voice'];
 
 export const CARD_RULE = '【卡片·钱·你真的能发】你不只会打字，还能像真人一样发卡片、发钱。下面这些标签会直接变成真的卡片，钱会真的进对方的钱包：'
   + '\n- 「［红包：金额｜祝福语］」发红包。节日、生日、纪念日、哄人、道歉、庆祝、对方考得好、想逗对方开心时都可以发，金额按你的身份和性格来（如 5.20、52、66、188、520）。'
   + '\n- 「［转账：金额｜备注］」转账。对方说没钱、想买东西、要交钱、生病、打车、吃饭你想请客时用，金额要符合场景。'
   + '\n- 「［亲属卡：每月额度］」送亲属卡，让对方每月花你的钱。关系亲近、想长期照顾对方、对方经济紧张、或你本来就大方宠人时送；额度按你的身份来（如 500、2000、10000）。'
+  + '\n- 「［语音：你要说的话］」发一条语音。想撒娇、哄人、困了懒得打字、在走路、情绪上头、想让对方听听你的声音时用；里面写你嘴上说的原话，口语，可以带语气词，不写动作和旁白。'
   + '\n- 「［音乐：歌名｜歌手］」分享真实存在的歌；「［位置：地名｜大概距离］」发位置。'
   + '\n- 对方给你发的红包、转账、亲属卡你还没处理时，按性格决定：「［领取红包］」「［收下转账］」「［退还转账］」「［收下亲属卡］」「［退还亲属卡］」。'
   + '\n规则：只要你这一轮说了要给钱、发红包、转账、送卡，就必须在 messages 里真的单独放一条对应标签，绝不能只用嘴说「给你转了」「红包发你了」却不发标签。标签单独成一条，前后不带别的字。合适就用，不必每轮都用。';
 
-const TAG = /[［\[【]\s*(音乐|位置|亲属卡|红包|转账|领取红包|领红包|收下红包|收下转账|退还转账|收下亲属卡|退还亲属卡)\s*(?:[:：]\s*([^］\]】]*?))?\s*[］\]】]/g;
+const TAG = /[［\[【]\s*(语音|音乐|位置|亲属卡|红包|转账|领取红包|领红包|收下红包|收下转账|退还转账|收下亲属卡|退还亲属卡)\s*(?:[:：]\s*([^］\]】]*?))?\s*[］\]】]/g;
 const money = (v, d) => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); return n > 0 ? Math.round(n * 100) / 100 : d; };
 
 /** 把回复里的卡片标签抽出来：返回 { segments（去掉标签后）, acts } */
@@ -28,7 +30,8 @@ export function extractCardTags(segments) {
     const rest = str.replace(TAG, (_all, k, arg = '') => {
       const parts = String(arg).split(/[｜|/／]/).map(x => x.trim()).filter(Boolean);
       const before = acts.length;
-      if (k === '音乐' && parts[0]) acts.push({ type: 'music', extra: { title: parts[0], artist: parts[1] || '' } });
+      if (k === '语音' && String(arg).trim()) { const t = String(arg).trim(); acts.push({ type: 'voice', extra: { text: t, sec: voiceSec(t) } }); }
+      else if (k === '音乐' && parts[0]) acts.push({ type: 'music', extra: { title: parts[0], artist: parts[1] || '' } });
       else if (k === '位置' && parts[0]) acts.push({ type: 'location', extra: { name: parts[0], dist: parts[1] || '' } });
       else if (k === '亲属卡') acts.push({ type: 'familycard', extra: { limit: money(parts[0], 1000), status: 'pending' } });
       else if (k === '红包') acts.push({ type: 'redpacket', extra: { amount: money(parts[0], 6.66), greeting: parts.slice(1).join(' ') || '恭喜发财，大吉大利', status: 'pending' } });
@@ -48,9 +51,13 @@ export function extractCardTags(segments) {
   return { segments: out, acts };
 }
 
+/** 语音时长：中文大约每秒 4 个字，1–60 秒 */
+export const voiceSec = (t) => Math.max(1, Math.min(60, Math.ceil(String(t || '').length / 4)));
+
 /** 给 lean 转写稿用的一行 */
 export function cardLine(m, who) {
   const x = m.extra || {};
+  if (m.type === 'voice') return `［语音］${m.extra?.text || ''}`;
   if (m.type === 'music') return `［分享了歌《${x.title || ''}》${x.artist ? ' - ' + x.artist : ''}］`;
   if (m.type === 'location') return `［发了位置：${x.name || ''}${x.dist ? '，' + x.dist : ''}］`;
   if (m.type === 'redpacket') return `［发了红包 ¥${Number(x.amount || 0).toFixed(2)}「${x.greeting || ''}」，${x.status === 'opened' ? '已被领取' : '还没被领'}］`;
@@ -71,7 +78,7 @@ const MAP = `<svg class="cc-map__svg" viewBox="0 0 240 110" preserveAspectRatio=
   <g transform="translate(120 34)"><path d="M0-16a9 9 0 0 1 9 9c0 7-9 17-9 17S-9 0-9-7a9 9 0 0 1 9-9z" fill="#ef5a4c" stroke="#fff" stroke-width="1.5"/><circle cy="-7" r="3" fill="#fff"/></g></svg>`;
 
 const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.6"/><path d="M5 8.2c2.2 1.9 4.5 2.8 7 2.8s4.8-.9 7-2.8"/><circle cx="12" cy="11.2" r="1.9"/></svg>';
-const W = () => import('../../system/wallet.js?v=20261225184500');
+const W = () => import('../../system/wallet.js?v=20261225224500');
 const fmtY = (n) => '¥' + (Number(n) || 0).toFixed(2);
 
 function av(src, name) {
@@ -81,6 +88,20 @@ function av(src, name) {
 /** 卡片内层 HTML（放进 .fh-special-bubble） */
 export function cardHtml(m, mine, chat, me) {
   const x = m.extra || {};
+  if (m.type === 'voice') {
+    const text = x.text || String(m.content || '').replace(/^［语音］/, '');
+    const sec = x.sec || voiceSec(text);
+    const style = (chat?.id && getChatPrefs(chat.id).voiceStyle) || 'ipod';
+    // 波形：按文字算出固定的一串高度，每条语音长得不一样，但重开不变
+    let h = 7; const bars = Array.from({ length: Math.min(28, 10 + sec) }, (_, i) => { h = (h * 31 + text.charCodeAt(i % Math.max(1, text.length)) + i) % 97; return 22 + (h % 70); });
+    const wave = `<span class="cc-voice__wave">${bars.map((v, i) => `<i style="height:${v}%;--k:${(i / bars.length).toFixed(3)}"></i>`).join('')}</span>`;
+    const ico = style === 'vinyl' ? '<span class="cc-voice__disc"><i></i></span>' : `<span class="cc-voice__btn">${PLAY}</span>`;
+    const open = style === 'plain' || x.open;
+    return `<div class="cc-voice vs-${escapeHtml(style)}${open ? ' is-open' : ''}" data-cc="voice">
+      <button class="cc-voice__bar" aria-label="播放语音">${ico}${wave}<b>${sec}″</b></button>
+      <div class="cc-voice__txt"><p>${escapeHtml(text)}</p></div>
+      <div class="cc-voice__foot"><small>VOICE</small><button class="cc-voice__tt">${open ? '收起' : '转文字'}</button></div></div>`;
+  }
   if (m.type === 'music') {
     return `<div class="cc-music" data-cc="music"><div class="cc-music__art"${x.cover ? ` style="background-image:url('${escapeHtml(x.cover)}')"` : ''}>${x.cover ? '' : NOTE}</div>
       <div class="cc-music__txt"><b>${escapeHtml(x.title || '')}</b><span>${escapeHtml(x.artist || '')}</span><small>${NOTE}Music</small></div>
@@ -111,7 +132,7 @@ export function bindCard(node, m, ctx) {
   const box = node.querySelector('[data-cc]'); if (!box) return;
   const x = m.extra || {};
   if (m.type === 'music') {
-    import('../../system/music-player.js?v=20261225184500').then(async (MP) => {
+    import('../../system/music-player.js?v=20261225224500').then(async (MP) => {
       if (!x.cover) try { const hit = await MP.lookupPreview({ title: x.title, artist: x.artist }); if (hit?.artwork) { const art = box.querySelector('.cc-music__art'); if (art) { art.style.backgroundImage = `url('${hit.artwork}')`; art.innerHTML = ''; } } } catch (_) {}
       box.addEventListener('click', () => { MP.play({ title: x.title, artist: x.artist }); toast('正在播放 ' + x.title); });
     }).catch(() => {});
@@ -121,7 +142,35 @@ export function bindCard(node, m, ctx) {
     box.querySelector('.cc-fam__btn')?.addEventListener('click', () => famSheet(m, ctx));
   } else if (m.type === 'redpacket') {
     box.addEventListener('click', () => rpSheet(m, ctx));
+  } else if (m.type === 'voice') {
+    const text = x.text || String(m.content || '').replace(/^［语音］/, '');
+    const tt = box.querySelector('.cc-voice__tt');
+    tt?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = box.classList.toggle('is-open'); tt.textContent = open ? '收起' : '转文字';
+      store.put('messages', { ...m, extra: { ...x, open } }).catch(() => {}); x.open = open;
+    });
+    box.querySelector('.cc-voice__bar')?.addEventListener('click', () => playVoice(box, text, x.sec || voiceSec(text), m.role === 'user'));
   }
+}
+
+// 播放：用系统朗读把这条语音念出来；波形按时长走一遍进度。再点一下停。
+let playing = null;
+function playVoice(box, text, sec, mine) {
+  const stop = () => { if (!playing) return; clearTimeout(playing.t); playing.box.classList.remove('is-playing'); playing.box.style.removeProperty('--vdur'); try { speechSynthesis.cancel(); } catch (_) {} playing = null; };
+  if (playing?.box === box) return stop();
+  stop();
+  box.style.setProperty('--vdur', sec + 's');
+  void box.offsetWidth; box.classList.add('is-playing');
+  playing = { box, t: setTimeout(stop, sec * 1000 + 400) };
+  try {
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN'; u.rate = 1.02; u.pitch = mine ? 1.08 : 0.96;
+      u.onend = () => { if (playing?.box === box) { clearTimeout(playing.t); playing.t = setTimeout(stop, 200); } };
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  } catch (_) {}
 }
 
 /** 浮层：白卡 + 角外 ✕（用户指定样式） */
@@ -222,7 +271,7 @@ export async function resolveLatest(msgs, kind, status) {
     await setStatus(m, status);
     if (kind === 'transfer' && status === 'returned') {
       // 退回的钱回到零钱
-      try { const W = await import('../../system/wallet.js?v=20261225184500'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
+      try { const W = await import('../../system/wallet.js?v=20261225224500'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
     }
     return m;
   }
@@ -234,6 +283,7 @@ export function sendSheet(kind, host, onSend) {
   const mask = el('div', { class: 'modal-mask show' });
   const sheet = el('div', { class: 'modal-sheet' });
   const F = {
+    voice: ['发语音', [['text', '要说的话', '会变成一条语音，对方能点开听、转文字']]],
     music: ['分享音乐', [['title', '歌名', '例如：晴天'], ['artist', '歌手（可选）', '例如：周杰伦']]],
     location: ['发送位置', [['name', '地点', '例如：我家楼下的便利店'], ['dist', '距离（可选）', '例如：2 千米']]],
     familycard: ['亲属卡', [['limit', '每月额度（¥）', '1000']]],
@@ -248,6 +298,7 @@ export function sendSheet(kind, host, onSend) {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'x') return close();
     const v = {}; sheet.querySelectorAll('[data-k]').forEach(i => { v[i.dataset.k] = i.value.trim(); });
+    if (kind === 'voice') { if (!v.text) return toast('写一下要说的话'); v.sec = voiceSec(v.text); }
     if (kind === 'music' && !v.title) return toast('写一下歌名');
     if (kind === 'location' && !v.name) return toast('写一下地点');
     if (kind === 'redpacket') { v.amount = money(v.amount, 0); if (!v.amount) return toast('写一下金额'); v.greeting = v.greeting || '恭喜发财，大吉大利'; v.status = 'pending'; }

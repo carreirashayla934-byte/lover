@@ -232,3 +232,38 @@
 .cc-pay__foot small{color:rgba(255,255,255,.45)}
 .cc-pay__st{background:rgba(255,255,255,.14);color:#fff}
 .cc-pay__st.is-wait{background:#fff;color:#111}
+
+/* 2026-12-25 语音消息：白色大圆角卡 + 黑色圆播放键 + 波形，点「转文字」展开原话。样式跟随 聊天设置 · 语音卡样式 */
+.cc-voice{width:226px;box-sizing:border-box;background:#fff;color:#111;border-radius:22px;border:1px solid rgba(0,0,0,.06);box-shadow:0 6px 18px rgba(20,20,30,.06);padding:10px 12px 10px;white-space:normal;line-height:1.3;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif}
+.cc-voice__bar{display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cc-voice__btn{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#111;color:#fff}
+.cc-voice__btn svg{margin-left:2px}
+.cc-voice__wave{flex:1;display:flex;align-items:center;gap:2px;height:26px;min-width:0}
+.cc-voice__wave i{flex:1;max-width:3px;min-width:2px;border-radius:2px;background:#d3d3d8}
+.cc-voice b{flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.cc-voice__txt{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}
+.cc-voice__txt p{overflow:hidden;margin:0;font-size:14px;line-height:1.5;color:#333}
+.cc-voice.is-open .cc-voice__txt{grid-template-rows:1fr}
+.cc-voice.is-open .cc-voice__txt p{margin-top:9px}
+.cc-voice__foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:8px;border-top:1px solid rgba(0,0,0,.07)}
+.cc-voice__foot small{font-size:9.5px;font-weight:600;letter-spacing:.18em;color:#a2a2a8}
+.cc-voice__tt{border:0;font:inherit;font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;background:#f1f1f3;color:#111;cursor:pointer}
+.cc-voice.is-open .cc-voice__tt{background:#111;color:#fff}
+/* 播放中：波形从左到右依次涂黑（每根柱子按位置延迟） */
+.cc-voice.is-playing .cc-voice__wave i{animation:ccvBar .12s linear forwards;animation-delay:calc(var(--vdur,3s) * var(--k,0))}
+.cc-voice.is-playing .cc-voice__btn svg{display:none}
+.cc-voice.is-playing .cc-voice__btn::before{content:"";width:10px;height:12px;border-left:3px solid #fff;border-right:3px solid #fff;box-sizing:border-box}
+@keyframes ccvBar{to{background:#111}}
+/* 唱片：黑胶转盘 */
+.cc-voice__disc{flex:none;width:36px;height:36px;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#2a2a2e 2px 3px);display:grid;place-items:center}
+.cc-voice__disc i{width:11px;height:11px;border-radius:50%;background:#fff}
+.cc-voice.is-playing .cc-voice__disc{animation:ccvSpin 1.6s linear infinite}
+@keyframes ccvSpin{to{transform:rotate(360deg)}}
+/* 便签：浅灰纸面，无阴影 */
+.cc-voice.vs-note{background:#f4f4f1;box-shadow:none;border-color:rgba(0,0,0,.08)}
+/* 纯文本：只留原话和时长 */
+.cc-voice.vs-plain .cc-voice__wave{display:none}
+.cc-voice.vs-plain .cc-voice__bar{justify-content:space-between}
+.theme-dark .cc-voice{background:#1f2024;color:#f2f3f5;border-color:#2a2b30}
+.theme-dark .cc-voice__txt p{color:#d6d7db}
+.theme-dark .cc-voice__btn{background:#f2f3f5;color:#111}
