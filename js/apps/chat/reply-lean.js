@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261226020000';
+import * as store from '../../store.js?v=20261226024500';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -18,7 +18,7 @@ export const TZ_LIST = [
   ['America/New_York', '纽约'], ['America/Toronto', '多伦多'], ['America/Chicago', '芝加哥'], ['America/Denver', '丹佛'], ['America/Los_Angeles', '洛杉矶'], ['America/Vancouver', '温哥华'],
   ['America/Sao_Paulo', '圣保罗'], ['Australia/Sydney', '悉尼'], ['Australia/Melbourne', '墨尔本'], ['Pacific/Auckland', '奥克兰'],
 ];
-const tzName = z => (TZ_LIST.find(x => x[0] === z) || [z, z])[1];
+export const tzName = z => (TZ_LIST.find(x => x[0] === z) || [z, z])[1];
 function wallMs(tz, t) {
   // 某时区在 t 时刻的「墙上时间」当作 UTC 读出来的毫秒数（用来算时差）
   const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
@@ -33,11 +33,43 @@ export function tzOffsetH(tz, t = Date.now()) {
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const pad = n => String(n).padStart(2, '0');
 function partOfDay(h) { return h < 5 ? '凌晨' : h < 8 ? '早上' : h < 11 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : h < 23 ? '晚上' : '深夜'; }
-function clockIn(tz, t) {
+export function clockIn(tz, t) {
   const d = new Date(tz ? wallMs(tz, t) : t);
   const [mo, da, wd, h, mi] = tz ? [d.getUTCMonth(), d.getUTCDate(), d.getUTCDay(), d.getUTCHours(), d.getUTCMinutes()] : [d.getMonth(), d.getDate(), d.getDay(), d.getHours(), d.getMinutes()];
   return `${mo + 1}月${da}日 ${WK[wd]} ${partOfDay(h)} ${pad(h)}:${pad(mi)}`;
 }
+// ── 角色时区（2026-12-26）：时区设在单聊设置里（按会话存），这里按「角色」查，群聊 / 主动消息 / 来电 / 慢递都用 ──
+let tzIdx = null;   // personaId → chatId（同步缓存，异步刷新）
+export async function refreshTzIndex() {
+  try {
+    const chats = ((await store.getAll('chats')) || []).filter(c => !c.mock && c.personaId).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+    const m = {}; for (const c of chats) m[c.personaId] = c.id; tzIdx = m;
+  } catch (_) { tzIdx = tzIdx || {}; }
+  return tzIdx;
+}
+/** 角色所在时区 { tz, city }，tz 为空 = 和用户同一时区。同步版用缓存（第一次可能还没就绪 → 当同时区） */
+export function personaTzSync(pid) {
+  if (!tzIdx) refreshTzIndex();
+  const cid = tzIdx?.[pid]; if (!cid) return { tz: '', city: '' };
+  const all = store.kvGet('chatPrefs', {}) || {}; const p = all[cid] || {};
+  return { tz: p.charTz || '', city: p.charCity || '' };
+}
+export async function personaTz(pid) { await refreshTzIndex(); return personaTzSync(pid); }
+/** 角色那边的「本地时间」Date：getHours() 读出来就是 TA 那边几点 */
+export function charDate(tz, t = Date.now()) {
+  if (!tz) return new Date(t);
+  try { return new Date(wallMs(tz, t) + new Date(t).getTimezoneOffset() * 60000); } catch (_) { return new Date(t); }
+}
+/** 多人版【时间】块（群聊）：用户那边一行，有时区的成员各一行 */
+export function buildGroupTimeBlock(userName, members, t = Date.now()) {
+  const far = members.filter(m => m.tz && tzOffsetH(m.tz, t) !== 0);
+  if (!far.length) return `【时间·以此为准】现在是 ${clockIn('', t)}，群里所有人都在同一个时区。不要随口报别的钟点；记录前面的 [月/日 时:分] 是发送时间。`;
+  return [`【时间·以此为准，已经算好，不要自己推算时差】`, `- ${userName}和其余成员那边：${clockIn('', t)}`,
+    ...far.map(m => `- ${m.name}在${m.city || tzName(m.tz)}：${clockIn(m.tz, t)}（比${userName}那边${tzOffsetH(m.tz, t) > 0 ? '早' : '晚'} ${Math.abs(tzOffsetH(m.tz, t))} 小时）`),
+    `每个人的作息按自己那边的时间来（半夜的人在睡觉或者熬夜）。记录前面的 [月/日 时:分] 是${userName}那边的发送时间。`].join('\n');
+}
+if (typeof window !== 'undefined') window.addEventListener('chat-message-changed', () => { refreshTzIndex(); });
+
 /** 聊天记录里的时间戳（用户手机时间，短） */
 export function stamp(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
@@ -80,7 +112,7 @@ function lineOf(m, charName, userName) {
 }
 
 
-function gapText(ms) {
+export function gapText(ms) {
   const m = Math.round(ms / 60000);
   if (m < 30) return '';
   if (m < 120) return ` ${m} 分钟`;

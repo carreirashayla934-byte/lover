@@ -1,5 +1,5 @@
 // 一起听（对照 listen-together.ts + music-sharing-protocol + music-listening-* + listening-*）
-import { uid, now, put, all, del, cleanText, emit } from './base.js?v=20261226020000';
+import { uid, now, put, all, del, cleanText, emit } from './base.js?v=20261226024500';
 export const CHARACTER_LISTENING_INVITE_PROTOCOL = '<listeningInvite>邀请你一起听</listeningInvite>';
 let _room = null; const subs = new Set();
 export const subscribeListeningRoom = (fn) => { subs.add(fn); return () => subs.delete(fn); };

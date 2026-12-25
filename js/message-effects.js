@@ -1,7 +1,7 @@
 // js/message-effects.js
 // ③ 消息效果：Tapback 点回 / 转发协议 / 屏幕特效 / 重试版本。
 // 纯逻辑 + 极轻自创呈现（气泡上的小 chip、全屏一次性特效），不改已有气泡结构。
-import * as store from './store.js?v=20261226020000';
+import * as store from './store.js?v=20261226024500';
 
 const KV_TAP = 'msgTapbacks';      // { [msgId]: emoji }
 const KV_FWD = 'msgForwards';      // [{ id, fromChat, toChat, text, at }]

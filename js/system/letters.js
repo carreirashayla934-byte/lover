@@ -3,7 +3,7 @@
 // status：me → 'transit' 在路上 / 'delivered' 已送到 TA 手里 / 'replied' TA 已回信
 //         ta → 'transit' 回信在路上 / 'arrived' 已到你的信箱
 // 规则：没配接口就不编回信，信停在「已送达」，接口好了之后下一次检查会补写。
-import * as store from '../store.js?v=20261226020000';
+import * as store from '../store.js?v=20261226024500';
 
 const KEY = 'letters';
 const CFG = 'letterPrefs';
@@ -56,16 +56,24 @@ function parse(raw) {
 }
 
 async function apiReady() {
-  try { const { chatReady, getConfig } = await import('../api.js?v=20261226020000'); return chatReady(await getConfig()); } catch (_) { return false; }
+  try { const { chatReady, getConfig } = await import('../api.js?v=20261226024500'); return chatReady(await getConfig()); } catch (_) { return false; }
 }
 
+async function timeBlockFor(roleId, name, who) {
+  try {
+    const RL = await import('../apps/chat/reply-lean.js?v=20261226024500');
+    const z = await RL.personaTz(roleId);
+    return RL.buildTimeBlock({ charName: name || 'TA', userName: who, charTz: z.tz, charCity: z.city }) + '\n';
+  } catch (_) { return ''; }
+}
 async function writeReply(letter) {
-  const { generateForApp } = await import('./app-engine.js?v=20261226020000');
+  const { generateForApp } = await import('./app-engine.js?v=20261226024500');
   const me = store.kvGet('namecard', {}) || {};
   const who = me.name || '你';
   const thread = list().filter(x => x.roleId === letter.roleId && x.id !== letter.id).sort((a, b) => a.sentAt - b.sentAt).slice(-4)
     .map(x => `${x.from === 'me' ? who : '你'}（${fmt(x.sentAt)}）：${String(x.body).slice(0, 160)}`).join('\n');
-  const system = `这是一个「慢递信」功能：信要在路上走一段时间才会送到。你刚收到 ${who} 寄给你的一封信。
+  const tb = await timeBlockFor(letter.roleId, letter.roleName, who);
+  const system = tb + `这是一个「慢递信」功能：信要在路上走一段时间才会送到。你刚收到 ${who} 寄给你的一封信。
 信是 ${fmt(letter.sentAt)} 寄出的，路上走了 ${spanText(letter.deliverAt - letter.sentAt)}，${fmt(letter.deliverAt)} 送到你手上。
 请用手写信的样子回一封信：有称呼、有落款，150 到 400 字。用你自己的口吻和说话习惯，具体回应信里写的事和情绪，可以讲讲你这几天在做什么、想到了什么。
 不要写成聊天消息，不要用括号写动作，不要用表情符号。
@@ -76,10 +84,11 @@ ${thread ? '你们之前的信（节选）：\n' + thread + '\n' : ''}只输出 
 }
 
 async function writeProactive(role) {
-  const { generateForApp } = await import('./app-engine.js?v=20261226020000');
+  const { generateForApp } = await import('./app-engine.js?v=20261226024500');
   const me = store.kvGet('namecard', {}) || {};
   const who = me.name || '对方';
-  const system = `这是一个「慢递信」功能：信要在路上走一两天才会送到。现在是 ${fmt(Date.now())}，你想主动给 ${who} 写一封信，不是回信。
+  const tb = await timeBlockFor(role.id, role.name, who);
+  const system = tb + `这是一个「慢递信」功能：信要在路上走一两天才会送到。现在是 ${fmt(Date.now())}，你想主动给 ${who} 写一封信，不是回信。
 写你最近真实想说、但在聊天里没说出口的话，可以从你们最近聊过的事、季节和天气、你今天的一件小事说起。
 手写信的样子：有称呼、有落款，150 到 350 字，用你自己的口吻。不要用括号写动作，不要用表情符号。
 只输出 JSON：{"title":"信封上写的一句话，12 字以内","body":"正文","sign":"落款","ps":"附言，可以留空"}`;
@@ -121,7 +130,7 @@ export async function check() {
 }
 
 async function maybeProactive() {
-  const { listRoster } = await import('./app-engine.js?v=20261226020000');
+  const { listRoster } = await import('./app-engine.js?v=20261226024500');
   const roster = await listRoster(); if (!roster.length) return;
   const day = new Date().toLocaleDateString('sv-SE');
   const rolled = store.kvGet('letterRoll', {}) || {};

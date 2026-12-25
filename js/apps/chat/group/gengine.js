@@ -1,18 +1,21 @@
 // 群聊引擎：拼上下文 → 一次请求 → 解析 JSON 动作 → 落库。
 // 只有在线（跟随作息）的成员会被安排发言；没配 API 就什么都不写（不放占位内容）。
-import * as store from '../../../store.js?v=20261226020000';
-import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261226020000';
+import * as store from '../../../store.js?v=20261226024500';
+import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261226024500';
 import {
   ME, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, presenceOf, groupMessages, addMsg, putMsg,
   splitLucky, rpState, RP_TTL, stickersFor, saveGroup, loadGroup, money, walletCredit,
-} from './gdata.js?v=20261226020000';
+} from './gdata.js?v=20261226024500';
+
+import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261226024500';
 
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const fmtClock = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** 公开消息 → 一行文字（给模型看的聊天记录） */
+let ME_NAME = '我';   // 用户在群里的名字（面具 / 名片），buildContext 每轮设好；记录里不写「我」，免得模型分不清「我」是谁
 function lineOf(m) {
-  const who = m.speaker || (m.speakerId === ME ? '我' : '?');
+  const who = m.speakerId === ME ? ME_NAME : (m.speaker || '?');
   const x = m.extra || {};
   switch (m.type) {
     case 'sticker': return `${who}：[表情 ${x.d || ''}${m.content || ''}]`;
@@ -45,10 +48,10 @@ async function worldbookText(ids = []) {
   return clip(parts.join('\n'), 4000);
 }
 
-async function memoryOf(pid) {
+async function memoryOf(pid, query = '') {
   try {
-    const M = await import('../../../system/memory-system.js?v=20261226020000');
-    return clip(await M.formatInjection(pid, '', { maxChars: 600 }), 600);
+    const M = await import('../../../system/memory-system.js?v=20261226024500');
+    return clip(await M.formatInjection(pid, String(query || '').slice(0, 200), { maxChars: 500 }), 500);
   } catch (_) { return ''; }
 }
 
@@ -57,45 +60,49 @@ export function presenceMap(g, personas, at = new Date()) {
   const out = {};
   for (const id of g.memberIds) {
     const p = personas.find(x => x.id === id);
-    out[id] = g.settings.followState ? presenceOf(p, at) : { state: 'online', label: '在线' };
+    // 按 TA 自己那边的时间算作息（角色在国外时，北京白天 TA 可能正睡觉）
+    out[id] = g.settings.followState ? presenceOf(p, charDate(personaTzSync(id).tz, at.getTime())) : { state: 'online', label: '在线' };
   }
   return out;
 }
 
-/** 拼出整轮上下文：system + 一条带聊天记录的 user */
+/**
+ * 拼出整轮上下文（2026-12-26 精简版，和单聊 reply-lean 同一套思路）：
+ * ① system 只放「不常变」的东西（群设定、成员人设、规则、输出格式）→ 连续几轮前缀一字不差，API 前缀缓存命中，输入按缓存价算；
+ * ② 每轮会变的（时间、谁在线、记忆、私聊、OOC、剧情走向）放最后一条 user 里；
+ * ③ 聊天记录写成带名字 + 时间的剧本体，用户写自己的名字不写「我」；窗口起点按 10 条一档对齐；
+ * ④ 记忆只给这一轮能说话的人取，按最近的话题检索，不给离线的人白花 token。
+ */
 export async function buildContext(g, { mode = 'reply', hint = '' } = {}) {
   const personas = await personasAll();
   const S = g.settings;
+  for (const id of g.memberIds) await personaTz(id).catch(() => {});   // 先把时区缓存刷好，presence 按各自时间算
   const pres = presenceMap(g, personas);
   const all = await groupMessages(g.id);
   const pub = all.filter(m => !['dm-note', 'opinion'].includes(m.type));
-  const recent = pub.slice(-Math.max(1, Math.min(200, Number(S.historyN) || 40)));
   const mask = g.includeMe ? await resolveMask(g) : null;
+  let nc = {}; try { nc = store.kvGet('namecard', {}) || {}; } catch (_) {}
+  ME_NAME = String((mask?.name && mask.name !== '我' ? mask.name : '') || nc.name || '我').slice(0, 12);
   const speakable = g.memberIds.filter(id => pres[id]?.state !== 'offline' && !g.mutedIds.includes(id));
   const busyIds = g.memberIds.filter(id => pres[id]?.state === 'busy');
+  const names = (ids) => ids.map(id => memberOf(g, personas, id).name).join('、') || '（无）';
 
+  // ---- system：稳定部分 ----
   const memberBlocks = [];
   for (const id of g.memberIds) {
     const m = memberOf(g, personas, id); const p = m.persona || {};
-    const tag = [ROLE_LABEL[roleOf(g, id)], g.titles[id] ? `头衔「${g.titles[id]}」` : '', g.mutedIds.includes(id) ? '被禁言' : '', pres[id]?.label].filter(Boolean).join('·');
-    const lines = [`### ${m.name}（${tag}）`];
+    const tag = [ROLE_LABEL[roleOf(g, id)], g.titles[id] ? `头衔「${g.titles[id]}」` : ''].filter(Boolean).join('·');
+    const lines = [`### ${m.name}${tag ? '（' + tag + '）' : ''}`];
     if (p.description) lines.push('简介：' + clip(p.description, 300));
     if (p.personality) lines.push('性格：' + clip(p.personality, 200));
     if (p.speaking) lines.push('说话方式：' + clip(p.speaking, 200));
     if (p.backstory) lines.push('经历：' + clip(p.backstory, 300));
     if (p.core || p.coreSetting) lines.push('核心设定：' + clip(p.core || p.coreSetting, 400));
-    if (S.memSync.inject) { const mem = await memoryOf(id); if (mem) lines.push(mem); }
     memberBlocks.push(lines.join('\n'));
   }
-
-  const secrets = all.filter(m => m.type === 'dm-note').slice(-6).map(m => `- ${m.speaker} 私下跟用户说过：${clip(m.extra?.text || '', 80)}`);
-  const ooc = all.filter(m => m.type === 'ooc').slice(-3).map(m => '- ' + m.content);
   const summaries = (g.summaries || []).slice(-3).map(s => '- ' + s.text);
   const wb = await worldbookText(S.worldbookIds);
   const stickers = stickersFor(S.stickerGroup).slice(0, 30).map(s => `${s.e}(${s.d || ''})`).join(' ');
-  const last = all[all.length - 1];
-
-  const names = (ids) => ids.map(id => memberOf(g, personas, id).name).join('、') || '（无）';
   const sys = [
     `你在扮演一个群聊里的多个角色。群名「${g.name}」${g.type ? '，群类型：' + g.type : ''}。`,
     g.intro ? '【群介绍】' + g.intro : '',
@@ -104,13 +111,9 @@ export async function buildContext(g, { mode = 'reply', hint = '' } = {}) {
     summaries.length ? '【前情总结】\n' + summaries.join('\n') : '',
     '【群成员】\n' + memberBlocks.join('\n\n'),
     g.includeMe
-      ? `【用户】用户也在群里，身份是「${mask?.name || '我'}」${mask?.description || mask?.bg ? '，' + clip(mask.description || mask.bg, 200) : ''}。用户的话只由用户自己说，你绝不替用户发言。`
+      ? `【用户】用户也在群里，名字是「${ME_NAME}」${mask?.description || mask?.bg ? '，' + clip(mask.description || mask.bg, 200) : ''}。记录里「${ME_NAME}：」开头的才是用户说的；用户的话只由用户自己说，你绝不替用户发言。`
       : '【模式】这是只有角色的群，用户在旁边围观，不在群里。角色们不知道有人在看。',
-    S.timeAware ? `【时间】现在是 ${fmtClock(Date.now())}${last ? `，上一条消息在 ${fmtClock(last.createdAt)}` : ''}。时间感要对得上（深夜、上班、吃饭……）。` : '',
-    `【谁能说话】在线可发言：${names(speakable)}。${busyIds.length ? `忙碌（最多冒一两句）：${names(busyIds)}。` : ''}不在线/被禁言的人这一轮完全不出现：${names(g.memberIds.filter(id => !speakable.includes(id)))}。`,
-    secrets.length ? '【只有当事人知道的私聊】下面这些是角色私下发给用户的，群里其他人不知道，谁都不许在群里提起：\n' + secrets.join('\n') : '',
-    ooc.length ? '【用户的 OOC 修正，必须照做，回到人设】\n' + ooc.join('\n') : '',
-    hint ? '【用户希望这一轮的剧情走向】' + hint + '（自然地往这个方向推，别生硬）' : '',
+    `【谁是谁】记录里每行开头的名字就是说这句话的人，别把甲说的话安到乙头上，也别让一个角色重复自己或别人刚说过的话。`,
     `【像真人群聊】
 - 不是每个人都要说话，也不是轮流发言。有人刷屏、有人潜水、有人只回个表情，看人设。
 - 一句话一条消息，短。可以连发几条。不要每条都 @ 人，不要复述别人的话，不要总结，不要客套，不要说「大家好」。
@@ -121,13 +124,13 @@ export async function buildContext(g, { mode = 'reply', hint = '' } = {}) {
     S.allowDM ? '【私聊】某个角色如果有不想当着群说的话，可以用 dm 动作私信用户（只有用户看得到），群里照常装作没事。少用，一轮最多一次。' : '',
     `【输出】只输出一个 JSON，不要代码块，不要解释：
 {"messages":[ 动作… ]}
-每个动作都有 "from"（发言角色的名字），按发生顺序排列，一共 ${mode === 'push' ? '4-10' : '1-8'} 个：
+每个动作都有 "from"（发言角色的名字），按发生顺序排列，数量按最后给的要求：
 {"from":"名字","type":"text","text":"一句话"}
 {"from":"名字","type":"sticker","e":"表情"}   可用表情：${stickers || '🥹 😌 🥰'}
 {"from":"名字","type":"voice","text":"语音里说的话","sec":5}
 {"from":"名字","type":"image","desc":"照片内容的描述"}
 {"from":"名字","type":"location","place":"地点"}
-{"from":"名字","type":"transfer","to":"收款人名字${g.includeMe ? '或 我' : ''}","amount":5.2,"note":"备注"}
+{"from":"名字","type":"transfer","to":"收款人名字${g.includeMe ? '或 ' + ME_NAME : ''}","amount":5.2,"note":"备注"}
 {"from":"名字","type":"redpacket","kind":"lucky|exclusive|password|voice","total":20,"count":3,"to":"专属红包的收款人","password":"口令红包的口令 / 语音红包要大家说的那句话","greeting":"留言"}
 {"from":"名字","type":"grab","id":"红包编号"}        领红包（口令红包要先发一条 text 说出口令；语音红包要先发一条 voice 说出那句话，可以按人设说得别扭、拖长音）
 {"from":"名字","type":"accept","id":"转账编号"}      收下转给自己的转账；{"from":"名字","type":"return","id":"转账编号"} 退回
@@ -137,12 +140,50 @@ export async function buildContext(g, { mode = 'reply', hint = '' } = {}) {
 ${S.allowDM && g.includeMe ? '{"from":"名字","type":"dm","text":"私信用户的话"}' : ''}`,
   ].filter(Boolean).join('\n\n');
 
-  const transcript = recent.map(lineOf).join('\n') || '（群里还没人说话）';
+  // ---- 聊天记录：对齐窗口 + 剧本体 ----
+  const ctxN = Math.max(1, Math.min(200, Number(S.historyN) || 40)), chunk = 10;
+  const start = pub.length <= ctxN ? 0 : Math.floor((pub.length - ctxN) / chunk) * chunk;
+  const list = pub.slice(start);
+  let k = list.length;   // 末尾：最后一条角色发言之后的新内容（用户的话、系统提示）= 这一轮要接的
+  while (k > 0 && list[k - 1].role !== 'assistant') k--;
+  const line = (m) => (m.createdAt && !['ooc', 'notice'].includes(m.type) ? `[${stamp(m.createdAt)}] ` : '') + lineOf(m);
+  const withGaps = (arr, prev) => arr.map((m, i) => {
+    const p = i ? arr[i - 1] : prev; const gp = p?.createdAt && m.createdAt ? gapText(m.createdAt - p.createdAt) : '';
+    return (gp ? `—— 过了${gp} ——\n` : '') + line(m);
+  }).join('\n');
+  const before = list.slice(0, k), fresh = list.slice(k);
+  const messages = [];
+  if (before.length) {
+    messages.push({ role: 'user', content: '【之前的群聊记录】\n' + withGaps(before) });
+    messages.push({ role: 'assistant', content: '（记住了，谁说的哪句我分得清。）' });
+  }
+
+  // ---- 最后一条 user：每轮变的东西 ----
+  const dyn = [];
+  if (S.timeAware) {
+    const mem = g.memberIds.map(id => ({ name: memberOf(g, personas, id).name, ...personaTzSync(id) }));
+    dyn.push(buildGroupTimeBlock(g.includeMe ? ME_NAME : '群里', mem));
+  }
+  dyn.push(`【这一轮谁能说话】在线：${names(speakable)}。${busyIds.length ? `忙碌（最多冒一两句）：${names(busyIds)}。` : ''}不在线/被禁言的这一轮完全不出现：${names(g.memberIds.filter(id => !speakable.includes(id)))}。`);
+  if (S.memSync.inject) {
+    const q = [...pub].reverse().find(m => m.speakerId === ME)?.content || pub.slice(-1)[0]?.content || '';
+    const mems = [];
+    for (const id of speakable) { const t = await memoryOf(id, q); if (t) mems.push(`### ${memberOf(g, personas, id).name} 记得的\n${t}`); }
+    if (mems.length) dyn.push('【记忆】\n' + mems.join('\n\n'));
+  }
+  const secrets = all.filter(m => m.type === 'dm-note').slice(-6).map(m => `- ${m.speaker} 私下跟${ME_NAME}说过：${clip(m.extra?.text || '', 80)}`);
+  if (secrets.length) dyn.push('【只有当事人知道的私聊】群里其他人不知道，谁都不许在群里提起：\n' + secrets.join('\n'));
+  const ooc = all.filter(m => m.type === 'ooc').slice(-3).map(m => '- ' + m.content);
+  if (ooc.length) dyn.push('【用户的 OOC 修正，必须照做，回到人设】\n' + ooc.join('\n'));
+  if (hint) dyn.push('【用户希望这一轮的剧情走向】' + hint + '（自然地往这个方向推，别生硬）');
+  const lastB = before[before.length - 1];
+  const freshText = fresh.length ? withGaps(fresh, lastB) : '';
   const tail = mode === 'push'
-    ? '（继续推进群里的剧情：让在线的角色自然地聊下去，可以开新话题。）'
-    : '（接着上面的群聊，让在线的角色回应。）';
-  const user = `【最近的群聊记录】\n${transcript}\n\n${tail}`;
-  return { system: sys, user, personas, pres, speakable };
+    ? '继续推进群里的剧情：让在线的角色自然地聊下去，可以开新话题。输出 4-10 个动作。'
+    : (fresh.length ? '让在线的角色接着上面的新消息回应。输出 1-8 个动作。' : '让在线的角色自然地接着聊。输出 1-8 个动作。');
+  messages.push({ role: 'user', content: [dyn.join('\n\n'), fresh.length ? '【刚刚的新消息】\n' + freshText : (before.length ? '' : '（群里还没人说话）'), tail].filter(Boolean).join('\n\n') });
+  const user = messages.map(m => m.content).join('\n\n');
+  return { system: sys, user, messages, personas, pres, speakable };
 }
 
 export function estimateTokens(text) {
@@ -196,7 +237,7 @@ export async function runTurn(gid, { mode = 'reply', hint = '', signal } = {}) {
   if (!ctx.speakable.length) return { ok: false, error: '现在群里没有在线的人', quiet: true };
   let raw = '';
   try {
-    raw = await completeChat([{ role: 'user', content: ctx.user }], { temperature: 0.95, maxTokens: 1400, system: ctx.system });
+    raw = await completeChat(ctx.messages, { temperature: 0.95, maxTokens: 1400, system: ctx.system });
   } catch (e) { return { ok: false, error: '请求失败：' + (e?.message || e) }; }
   if (signal?.aborted) return { ok: false, error: 'aborted' };
   const acts = parseActions(raw);
@@ -224,7 +265,7 @@ export async function runTurn(gid, { mode = 'reply', hint = '', signal } = {}) {
     else if (t === 'location') rec = await addMsg(gid, { ...base, type: 'location', content: clip(a.place || a.text || '某处', 60) });
     else if (t === 'transfer') {
       const amt = Math.round((Number(a.amount) || 0) * 100) / 100; if (amt <= 0) continue;
-      const toMe = g.includeMe && /^(我|用户|you)$/i.test(String(a.to || '').trim());
+      const toMe = g.includeMe && (/^(我|用户|you)$/i.test(String(a.to || '').trim()) || String(a.to || '').trim() === ME_NAME);
       const toId = toMe ? ME : byName(a.to); if (!toId || toId === pid) continue;
       rec = await addMsg(gid, { ...base, type: 'transfer', content: '', extra: { amount: amt, to: toId, toName: toMe ? '我' : memberOf(g, personas, toId).name, note: clip(a.note || '', 40), status: 'pending' } });
     }
@@ -232,7 +273,7 @@ export async function runTurn(gid, { mode = 'reply', hint = '', signal } = {}) {
       const total = Math.round((Number(a.total) || 0) * 100) / 100; if (total <= 0) continue;
       const kind = ['lucky', 'exclusive', 'password', 'voice'].includes(a.kind) ? a.kind : 'lucky';
       let count = kind === 'exclusive' ? 1 : Math.max(1, Math.min(20, Number(a.count) || 3));
-      const toMe = kind === 'exclusive' && /^(我|用户)$/.test(String(a.to || '').trim());
+      const toMe = kind === 'exclusive' && (/^(我|用户)$/.test(String(a.to || '').trim()) || String(a.to || '').trim() === ME_NAME);
       const toId = kind === 'exclusive' ? (toMe && g.includeMe ? ME : byName(a.to)) : '';
       if (kind === 'exclusive' && !toId) continue;
       rec = await addMsg(gid, { ...base, type: 'redpacket', content: '', extra: { kind, total, count, to: toId, toName: toId ? (toId === ME ? '我' : memberOf(g, personas, toId).name) : '',
@@ -327,7 +368,7 @@ export async function summarize(gid, { manual = false } = {}) {
   // 同步到角色：每个成员各记一条场景记忆，私聊里 TA 也记得群里的事
   if (g.settings.memSync.syncToRole) {
     try {
-      const M = await import('../../../system/memory-system.js?v=20261226020000');
+      const M = await import('../../../system/memory-system.js?v=20261226024500');
       for (const pid of g.memberIds) await M.addScene(pid, '群聊·' + g.name, text, { groupId: g.id });
     } catch (_) {}
   }
@@ -351,7 +392,7 @@ export async function maybeAutoSummary(gid) {
 export async function translateMsg(m, lang) {
   if (!m || !['text', 'voice'].includes(m.type) || !m.content) return '';
   try {
-    const T = await import('../../../translation.js?v=20261226020000');
+    const T = await import('../../../translation.js?v=20261226024500');
     const from = T.detectLanguage(m.content);
     if (from === lang) return '';
     return await T.translateText(m.content, from, lang, { timeout: 8000 });
