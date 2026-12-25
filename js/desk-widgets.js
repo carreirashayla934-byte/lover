@@ -1,8 +1,8 @@
 // 桌面小组件页（2026-12-25）：在一起天数 / TA 在线卡 / 今日卡。参考用户素材 IMG_2217（头像+Online+爱心计数）、
 // IMG_2106（Today's Pick 大号日期）。黑白极简：白色大圆角卡、黑色胶囊；不加新颜色。
 // 每个小组件跟着「和谁」走（多角色），数据都来自本地：人设、状态、心声，不调用 API。
-import * as store from './store.js?v=20261226024500';
-import { escapeHtml as esc } from './ui.js?v=20261226024500';
+import * as store from './store.js?v=20261226033000';
+import { escapeHtml as esc } from './ui.js?v=20261226033000';
 
 const KEY = 'deskWidgets';
 export const getCfg = () => ({ on: true, roleId: '', since: '', ...(store.kvGet(KEY, {}) || {}) });
@@ -33,7 +33,7 @@ async function role(cfg) {
   if (!p) return null;
   const chats = (await store.getAll('chats').catch(() => [])) || [];
   const chat = chats.find(c => c.personaId === p.id) || null;
-  let st = null; try { const C = await import('./character-state.js?v=20261226024500'); st = await C.getState(p.id) || (chat && await C.getState(chat.id)); } catch (_) {}
+  let st = null; try { const C = await import('./character-state.js?v=20261226033000'); st = await C.getState(p.id) || (chat && await C.getState(chat.id)); } catch (_) {}
   let thought = ''; try { const X = window.pbExtras; const t = X?.latestThought ? await X.latestThought(p.id) : null; thought = t?.text || ''; } catch (_) {}
   return { p, chat, st, thought, avatar: chat?.avatar || p.avatar || '', name: chat?.title || p.name || 'TA' };
 }
@@ -80,7 +80,7 @@ export async function openWidgetSheet(host, { onDone } = {}) {
   const cfg = getCfg();
   const ps = (await store.getAll('personas').catch(() => [])) || [];
   const curRole = cfg.roleId || ps.find(x => x.active)?.id || ps[0]?.id || '';
-  const X = window.pbExtras || await import('./extras.js?v=20261226024500');
+  const X = window.pbExtras || await import('./extras.js?v=20261226033000');
   const mode = X.getWidgetMode?.() || 'date';
   const mask = document.createElement('div'); mask.className = 'dw-mask';
   mask.innerHTML = `<div class="dw-sheet" role="dialog" aria-label="小组件">

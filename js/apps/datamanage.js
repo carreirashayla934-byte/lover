@@ -1,8 +1,8 @@
 // 数据管理：iOS 风格深色数据管理页（作为「设置」里的子页，不是独立 App）。
 // 三屏参考图从上到下：数据概览 / 本地保护 / 媒体管理 / 存储空间 / 备份与恢复 / 云端备份 / 按模块清理。
 // 已有模块接真实数据；未实现的模块（云备份、资源集市、创作与玩法）只做占位，点按给提示。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226024500';
-import * as store from '../store.js?v=20261226024500';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226033000';
+import * as store from '../store.js?v=20261226033000';
 
 // 10 个模块 → 对应数据仓库。
 // stores: 参与占用统计与导出的仓库；clear: 清理时清空的仓库。
@@ -48,7 +48,7 @@ export async function render(host, ctx, back) {
   const autoClean = store.kvGet('dmAutoClean', true);
   const backupScope = store.kvGet('dmBackupScope', 'all');
   const noMedia = store.kvGet('dmNoMedia', false);
-  const C = await import('../cloud-backup.js?v=20261226024500');
+  const C = await import('../cloud-backup.js?v=20261226033000');
 
   const switchHtml = (on) => `<span class="dm-switch ${on ? 'is-on' : ''}"><i></i></span>`;
 
@@ -174,11 +174,11 @@ export async function render(host, ctx, back) {
             <div class="dm-row dm-row--inline" data-act="nomedia" style="margin-top:14px">
               <div class="dm-row__body">
                 <div class="dm-row__title">文件备份不含多媒体</div>
-                <div class="dm-row__sub">省略大文件，保留角色头像。仅影响文件导出</div>
+                <div class="dm-row__sub">聊天图片、相册、壁纸、铃声这些大文件不打包，头像保留；导回本机时已有的图片不会被冲掉。影响整合导出和分模块导出</div>
               </div>
               ${switchHtml(noMedia)}
             </div>
-            <button class="dm-zip" id="dm-zip"><span class="dm-zip__i">${icon('download')}</span><b>整合导出（文字 + 媒体）</b><small>一个 .zip，换设备、换浏览器都靠它</small><em>完整</em></button>
+            <button class="dm-zip" id="dm-zip"><span class="dm-zip__i">${icon('download')}</span><b>${noMedia ? '整合导出（仅文字 + 头像）' : '整合导出（文字 + 媒体）'}</b><small>${noMedia ? '一个小 .zip，图片和音频不打包' : '一个 .zip，换设备、换浏览器都靠它'}</small><em>${noMedia ? '轻量' : '完整'}</em></button>
             <div class="dm-block-title" style="margin-top:16px">分模块导出 · 适合分次备份</div>
             <div class="dm-subline"><span id="dm-exp-count">已选择 ${exportSel.size} / ${MODULES.length} 个模块</span>
               <span class="dm-textbtns"><button id="dm-exp-all">全选</button><button id="dm-exp-light">轻量</button></span>
@@ -374,7 +374,7 @@ export async function render(host, ctx, back) {
   async function doZip() {
     toast('正在打包…');
     try {
-      const blob = await store.exportZip({ includeMedia: true });
+      const blob = await store.exportZip({ includeMedia: !store.kvGet('dmNoMedia', false) });
       const d = new Date(), name = `小手机备份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.zip`;
       const file = new File([blob], name, { type: 'application/zip' });
       // iPhone 上优先走系统分享（可存到「文件」），不支持再下载

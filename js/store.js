@@ -234,6 +234,30 @@ export const DATA_STORES = ['chats','messages','notes','memories','memlogs','mem
   'momentsComments','friendRequests','walletTransactions','mascotEvents','listeningRooms',
   'shortcutCommands','themePackages','diaryEntries','customApps','appMarketItems','yykAppItems','yykEngineCalls'];
 
+
+// ---------- 备份「不含多媒体」（2026-12-26）----------
+// 记录里内嵌的大块 data: 图片 / 音频（聊天图片、相册、壁纸、铃声…）换成占位符，头像（字段名含 avatar，400KB 内）保留。
+// 导入时遇到占位符：本机已有同一条记录就沿用本机的那份，没有才留空 —— 不会把本机已有的图片冲掉。
+export const MEDIA_OMIT = '[[媒体已省略]]';
+const BIG = 30 * 1024, AVATAR_MAX = 400 * 1024;
+function stripDeep(v, key = '') {
+  if (typeof v === 'string') {
+    if (v.startsWith('data:') && v.length > BIG && !(/avatar/i.test(key) && v.length <= AVATAR_MAX)) return MEDIA_OMIT;
+    return v;
+  }
+  if (Array.isArray(v)) return v.map(x => stripDeep(x, key));
+  if (v && typeof v === 'object' && !(v instanceof Blob)) { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = stripDeep(x, k); return o; }
+  return v;
+}
+function hasOmit(v) { return typeof v === 'string' ? v === MEDIA_OMIT : Array.isArray(v) ? v.some(hasOmit) : (v && typeof v === 'object') ? Object.values(v).some(hasOmit) : false; }
+function fillOmit(v, old) {
+  if (v === MEDIA_OMIT) return typeof old === 'string' ? old : '';
+  if (Array.isArray(v)) return v.map((x, i) => fillOmit(x, Array.isArray(old) ? old[i] : undefined));
+  if (v && typeof v === 'object' && !(v instanceof Blob)) { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = fillOmit(x, old && typeof old === 'object' ? old[k] : undefined); return o; }
+  return v;
+}
+export function stripMediaData(data) { const out = {}; for (const [k, v] of Object.entries(data)) out[k] = k === 'media' ? [] : stripDeep(v, k); out.mediaOmitted = true; return out; }
+
 export async function exportData() {
   const entries = await Promise.all(DATA_STORES.map(async s => [s, await getAll(s)]));
   const data = Object.fromEntries(entries);
@@ -265,6 +289,16 @@ export async function importData(payload, { merge = true, stores = null, include
     await Promise.all([...only, 'media', 'kv'].map(s => clear(s)));
   }
   const pick = (arr) => Array.isArray(arr) ? arr : [];
+  if (d.mediaOmitted) {
+    // 不含多媒体的备份：占位符沿用本机已有的那份
+    for (const s of only) {
+      const rows = pick(d[s]); if (!rows.some(hasOmit)) continue;
+      let old = []; try { old = await getAll(s); } catch (_) {}
+      const byId = new Map(old.map(r => [r?.id ?? r?.key, r]));
+      d[s] = rows.map(r => hasOmit(r) ? fillOmit(r, byId.get(r?.id ?? r?.key)) : r);
+    }
+    if (d.kv) for (const [k, v] of Object.entries(d.kv)) if (hasOmit(v)) d.kv[k] = fillOmit(v, kvGet(k, null));
+  }
   await Promise.all(only.map(s => putMany(s, pick(d[s]))));
   if (includeKv) for (const [k, v] of Object.entries(d.kv || {})) await kvSet(k, v);
   if (includeMedia) for (const m of pick(d.media)) {
@@ -316,7 +350,7 @@ export async function usageByStore(storeNames = null) {
 
 // 整合导出：所有数据 + kv 写进 data.json，媒体原样放进 media/（不转 base64），打成 zip
 export async function exportZip({ includeMedia = true } = {}) {
-  const { makeZip } = await import('./system/zip.js?v=20261226024500');
+  const { makeZip } = await import('./system/zip.js?v=20261226033000');
   const entries = await Promise.all(DATA_STORES.map(async s => [s, await getAll(s)]));
   const data = Object.fromEntries(entries);
   data.kv = await kvAll();
@@ -328,14 +362,14 @@ export async function exportZip({ includeMedia = true } = {}) {
     media.push({ id: m.id, name: m.name, type: m.type || m.blob.type || '', createdAt: m.createdAt, path });
   }
   data.media = media;
-  const payload = { format: 'mini-phone-backup', version: 3, packed: 'zip', exportedAt: Date.now(), data };
+  const payload = { format: 'mini-phone-backup', version: 3, packed: 'zip', exportedAt: Date.now(), data: includeMedia ? data : stripMediaData(data) };
   return makeZip([{ name: 'data.json', data: JSON.stringify(payload) }, ...files]);
 }
 /** 读 .zip 或 .json 备份文件，返回可交给 importData 的对象（zip 里的媒体还原成 dataUrl 以外的 blob） */
 export async function readBackupFile(file) {
   const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   if (head[0] === 0x50 && head[1] === 0x4b) {
-    const { readZip } = await import('./system/zip.js?v=20261226024500');
+    const { readZip } = await import('./system/zip.js?v=20261226033000');
     const z = await readZip(file);
     const j = z.get('data.json'); if (!j) throw new Error('zip 里没有 data.json');
     const payload = JSON.parse(new TextDecoder().decode(j));
@@ -361,7 +395,7 @@ export async function exportModules(stores, { includeMedia = true } = {}) {
     }
     data.media = media;
   }
-  return { format: 'mini-phone-backup', version: 2, exportedAt: Date.now(), data };
+  return { format: 'mini-phone-backup', version: 2, exportedAt: Date.now(), data: includeMedia ? data : stripMediaData(data) };
 }
 
 function blobToDataUrl(blob) {
