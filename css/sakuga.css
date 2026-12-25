@@ -1,0 +1,12 @@
+/* sakuga-vfx 的摆放（特效本身由 vendor/sakuga/*.js 画，这里只管位置） */
+.pb-sk-toast { position: fixed; z-index: 2147482000; left: calc(50% - 118px); top: calc(env(safe-area-inset-top, 0px) + 54px); }
+.pb-sk-dialog { position: fixed; inset: 0; z-index: 2147481000; display: grid; place-items: center; background: rgba(0,0,0,0); transition: background .2s ease; }
+.pb-sk-dialog.is-in { background: rgba(0,0,0,.22); }
+.pb-sk-dialog.is-out { background: rgba(0,0,0,0); pointer-events: none; }
+.pb-sk-dialog sakuga-dialog { width: 280px; }
+.app-beautify .sk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: #fff; border-radius: 22px; overflow: visible; }
+.app-beautify .sk-row .sw-text { display: flex; flex-direction: column; gap: 3px; }
+.app-beautify .sk-row .sw-text small { color: #8a8a8a; font-size: 12px; }
+.app-beautify .sk-slot sakuga-toggle { --sk-toggle-w: 60px; margin: 0 6px 0 0; }
+.app-beautify .sk-try { display: flex; flex-wrap: wrap; gap: 12px; padding: 18px 4px 6px; }
+.app-beautify .sec:has(.sk-row) { overflow: visible; }

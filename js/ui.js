@@ -1,7 +1,7 @@
 // DOM 工具 + SVG 图标库 + toast / dialog
 // ICONS 是 App 桌面图标专用旧表（legacyIcon），其余界面图标统一走 64 Icons 去重库。
-import { icon64 } from './ui-icons-64.js?v=20261224035000';
-import { icon58 } from './ui-icons-58.js?v=20261224035000';
+import { icon64 } from './ui-icons-64.js?v=20261225134500';
+import { icon58 } from './ui-icons-58.js?v=20261225134500';
 
 export const $  = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -101,6 +101,12 @@ export function popDigits(target, text) {
 // ---------- Toast ----------
 // kind 可选：'error' 抖动提示 / 'success' 对勾弹入。不传则完全保持原样（向后兼容）。
 export function toast(message, ms = 2200, kind = '') {
+  // 「成功」这一刻交给 sakuga-vfx 的 Toast（美化里可关）；加载失败就走下面原样的提示条
+  const sk = window.pbSakuga;
+  if (kind === 'success' && sk?.sakugaOn()) { sk.sakugaToast(message, Math.max(1.6, ms / 1000)).catch(() => plainToast(message, ms, kind)); return; }
+  plainToast(message, ms, kind);
+}
+function plainToast(message, ms, kind) {
   const layer = $('#toast-layer');
   if (!layer) return;
   const t = el('div', { class: kind ? `toast toast--${kind}` : 'toast' });
@@ -122,6 +128,12 @@ export function toast(message, ms = 2200, kind = '') {
 
 // ---------- Dialog ----------
 export function confirmDialog({ title, body, confirmText = '确认', cancelText = '取消', extraText = null, danger = false }) {
+  // 普通确认（非删除类、无第三个按钮）用 sakuga-vfx 的弹窗；删除类保持原来的安静弹窗
+  const sk = window.pbSakuga;
+  if (!danger && !extraText && sk?.sakugaOn()) return sk.sakugaConfirm({ title, body, confirmText, cancelText }).catch(() => plainConfirm({ title, body, confirmText, cancelText }));
+  return plainConfirm({ title, body, confirmText, cancelText, extraText, danger });
+}
+function plainConfirm({ title, body, confirmText = '确认', cancelText = '取消', extraText = null, danger = false }) {
   return new Promise(resolve => {
     const layer = $('#dialog-layer');
     layer.innerHTML = '';

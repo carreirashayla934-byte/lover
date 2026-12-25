@@ -1,8 +1,8 @@
 // 角色状态面板：AI 每轮回复末尾额外输出 <状态>...</状态> 块，前端解析剥离、
 // 存 IndexedDB（每角色独立），并渲染成对话流里可折叠的「TA的内心」卡。
 // 纯 JS + 复用设置页「模型接口」里用户自填的 API，本地运行，不连酒馆。
-import * as store from './store.js?v=20261224035000';
-import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261224035000';
+import * as store from './store.js?v=20261225134500';
+import { parsePanelBlock, similarMonologue, panelDetail, fallbackPanel, parseLeanState, applyLeanDeltas, STATE_KEYS } from './state-round.js?v=20261225134500';
 
 const SETTINGS_KEY = 'statePanelSettings';
 const STORE = 'characterStates'; // DB 对象仓库：{ roleId, ...state }
@@ -216,6 +216,10 @@ export async function decayStates(perDay = 3) {
 }
 
 /** 从一轮回复的原始文本里解析并落库；返回 state 或 null。 */
+// 只在 AI 真写了数值时通知（本地兜底估算不算升级）；sakuga.js 监听它播好感升级特效
+function levelUp(roleId, prev, state) {
+  try { window.dispatchEvent(new CustomEvent('affection-levelup', { detail: { roleId, prev, state } })); } catch (_) {}
+}
 export async function consumeReply(raw, roleId, userText = '') {
   const { text, block } = extractState(raw);
   // 精简引擎：心声 + 四个数值的增减就在 JSON 的 "state" 里
@@ -223,7 +227,9 @@ export async function consumeReply(raw, roleId, userText = '') {
     const lean = parseLeanState(raw);
     if (lean) {
       const prev = await getState(roleId);
-      return { text, state: await saveState(roleId, applyLeanDeltas(prev, lean)) };
+      const st = await saveState(roleId, applyLeanDeltas(prev, lean));
+      levelUp(roleId, prev, st);
+      return { text, state: st };
     }
   }
   if (!block) {
@@ -247,6 +253,7 @@ export async function consumeReply(raw, roleId, userText = '') {
   const repeated = !!(prev?.monologue && parsed.monologue && similarMonologue(parsed.monologue, prev.monologue));
   if (repeated) parsed.monologueRepeated = true;
   const state = await saveState(roleId, parsed);
+  levelUp(roleId, prev, state);
   if (repeated && window.__pbInner?.repairInnerVoice) {
     window.__pbInner.repairInnerVoice({ raw: block, visibleText: '', signal: null })
       .then(async v => {
