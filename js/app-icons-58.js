@@ -1,7 +1,7 @@
 // 新加 App 的桌面图标 —— 按用户给的「58 Icons · 反着来版」出图。
 // 老 App 桌面图标（四件套线稿 / 功能图标雪碧 / 原线性表）保持原样，不动。
-import { ICONS58 } from './ui-icons-58.js?v=20261225225000';
-import { glassSvg, hasGlass } from './glass-icons.js?v=20261225225000';
+import { ICONS58 } from './ui-icons-58.js?v=20261226020000';
+import { glassSvg, hasGlass } from './glass-icons.js?v=20261226020000';
 
 // 25 个后加 App → 58 库 key，全部互不重复、语义贴合。
 export const APP_ICON58 = {
@@ -33,6 +33,7 @@ export const APP_ICON58 = {
   resourcehub:  'cart',
   realitybridge:'share',
   wallet:       'wallet',
+  letters:      'send',
 };
 
 export const APP_ICON58_IDS = Object.keys(APP_ICON58);
@@ -56,6 +57,6 @@ export const APP_GLASS = {
   music: 'headphones', namecard: 'user', notes: 'file', persona: 'cardFav', groups: 'team', phoneinspect: 'magnifier',
   plugins: 'connect', presence: 'cloudMoon', reading: 'bookOpen', realitybridge: 'link', reminder: 'bulletList',
   resourcehub: 'box', screenfx: 'sparkle', settings: 'gear', shop: 'shopping', stickywall: 'note', storyapp: 'layers',
-  blackmarket: 'stackPlay', vnapp: 'video', wallet: 'wallet', world: 'earth', xiaohongshu: 'heart',
+  blackmarket: 'stackPlay', vnapp: 'video', wallet: 'wallet', letters: 'envelope', world: 'earth', xiaohongshu: 'heart',
 };
 export function appGlass(id) { const k = APP_GLASS[id]; return k && hasGlass(k) ? glassSvg(k) : ''; }

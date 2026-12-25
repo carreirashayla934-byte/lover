@@ -1,6 +1,6 @@
 // js/system/calendar-system.js —— 对方 calendar-engine / storage / utils 口径
 // 周计划：AI 生成一周日程（标记块 → 解析 → 归一），保留手动编辑；时间轴视图默认 8:00–24:00。
-import { uid, now, put, all, del, byIndex, cleanText, emit } from './base.js?v=20261225225000';
+import { uid, now, put, all, del, byIndex, cleanText, emit } from './base.js?v=20261226020000';
 export const CALENDAR_HOUR_START = 8, CALENDAR_HOUR_END = 24;
 export const CALENDAR_COLOR_KEYS = ['blue','green','orange','pink','purple','gray'];
 export const CALENDAR_DAYS_PER_PAGE_OPTIONS = [3, 5, 7];
@@ -65,13 +65,13 @@ export async function generateWeeklyCalendarSchedule(weekStart = getWeekStartIso
   ].join('\n');
   let personaText = '';
   try {
-    const store = await import('../store.js?v=20261225225000');
+    const store = await import('../store.js?v=20261226020000');
     const p = characterId ? await store.get('personas', characterId) : null;
-    if (p) { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261225225000'); personaText = buildPersonaBlock(p); characterName = p.name || characterName; }
+    if (p) { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226020000'); personaText = buildPersonaBlock(p); characterName = p.name || characterName; }
   } catch (_) {}
   let raw = '';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261225225000');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261226020000');
     const cfg = await getConfig();
     if (chatReady(cfg)) raw = await completeChat([{ role: 'user', content: '生成本周日程' }], { temperature: .8, maxTokens: 1200, system: [personaText, system].filter(Boolean).join('\n\n') });
   } catch (_) {}

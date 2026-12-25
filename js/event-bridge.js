@@ -1,15 +1,15 @@
 // 事件贯通层：体系里各引擎派发的 yyk-* 事件（角色发朋友圈 / 评论 / 写日记 / 排日程 / 好友申请）
 // 原来没人监听。这里统一接住：弹玻璃横幅（复用 msg-popup 样式）+ 桌面图标角标，点横幅直达对应 App。
-import * as store from './store.js?v=20261225225000';
-import { icon, escapeHtml as esc } from './ui.js?v=20261225225000';
-import { closeApp } from './router.js?v=20261225225000';
+import * as store from './store.js?v=20261226020000';
+import { icon, escapeHtml as esc } from './ui.js?v=20261226020000';
+import { closeApp } from './router.js?v=20261226020000';
 
 const BADGE_KEY = 'appBadges';
 const DURATION = 4200;
 let openAppFn = null;
 let inited = false;
 
-const APP_LABEL = { friend: '好友申请', echo: '回声', journal: '手记', calendar: '日历', chat: '信息' };
+const APP_LABEL = { letters: '慢递', friend: '好友申请', echo: '回声', journal: '手记', calendar: '日历', chat: '信息' };
 
 function badges() { return store.kvGet(BADGE_KEY, {}) || {}; }
 function setBadges(b) { store.kvSet(BADGE_KEY, b); paintBadges(); }
@@ -94,6 +94,7 @@ async function nameOf(id) {
 }
 
 const HANDLERS = {
+  'yyk-letter-arrive': (d) => notify({ appId: 'letters', title: d.reply ? `${d.name || 'TA'} 的回信到了` : `${d.name || 'TA'} 给你寄了一封信`, text: d.title ? '《' + d.title + '》' : '信到了，去信箱拆开看看', roleId: d.roleId }),
   'yyk-moment-post': (d) => (d.roleId || (d.author && d.author !== '我')) && notify({ appId: 'echo', title: `${d.author || 'TA'} 发了一条回声`, text: d.text || d.content || '', roleId: d.roleId }),
   'yyk-moment-comment': (d) => { if (d.likeOnly) { if (!isOnTop('echo')) bump('echo'); return; } notify({ appId: 'echo', title: d.toUser ? `${d.author || 'TA'} 评论了你` : `${d.author || 'TA'} 在回声里评论了`, text: d.text || '', roleId: d.roleId }); },
   'yyk-moment-reply': (d) => notify({ appId: 'echo', title: d.toUser ? `${d.author || 'TA'} 回复了你` : `${d.author || 'TA'} 回了一句`, text: d.text || '', roleId: d.roleId }),
@@ -108,7 +109,7 @@ const ROLE_APPS = new Set(['phoneinspect', 'presence', 'shop', 'reading', 'stick
 async function ensureRoleCtx() {
   const cur = window.pbSystemCtx || {};
   try {
-    const { listRoster } = await import('./system/app-engine.js?v=20261225225000');
+    const { listRoster } = await import('./system/app-engine.js?v=20261226020000');
     const ppl = await listRoster();
     if (cur.roleId && ppl.some(p => p.id === cur.roleId)) return cur;
     const p = ppl.find(x => x.active) || ppl[0];
@@ -123,7 +124,7 @@ async function addRolePill(win) {
   const id = win.dataset.app;
   if (!ROLE_APPS.has(id) || win.querySelector('.role-pill')) return;
   const ctx = await ensureRoleCtx();
-  const { listRoster } = await import('./system/app-engine.js?v=20261225225000');
+  const { listRoster } = await import('./system/app-engine.js?v=20261226020000');
   const ppl = await listRoster();
   if (!ppl.length) return;
   const me = ppl.find(p => p.id === ctx.roleId) || ppl[0];
@@ -134,7 +135,7 @@ async function addRolePill(win) {
   bar.querySelector('.appbar__title')?.after(pill);
   if (ppl.length < 2) return;
   pill.addEventListener('click', async () => {
-    const { pickRole } = await import('./apps/sys-common.js?v=20261225225000');
+    const { pickRole } = await import('./apps/sys-common.js?v=20261226020000');
     const p = await pickRole('看谁的？', win);
     if (!p || p === 'all') return;
     const chats = (await store.getAll('chats')) || [];
