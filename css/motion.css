@@ -44,3 +44,17 @@
   .window, .window.is-closing, .desktop { transition-duration: .01s !important; }
   .window.is-entering .app-body > *, .m-stagger > *, .modal-mask.show > .modal-sheet, .cc-pop, .wl-pop { animation: none !important; }
 }
+
+/* App 推入过渡（2026-12-26，js/push-nav.js）：进二级页从右推入、旧页左移变暗；返回反过来。iOS 导航曲线 */
+.pn-host { position: relative; overflow-x: hidden !important; }
+.pn-in, .pn-back { z-index: 2; background-color: var(--pn-bg); min-height: var(--pn-h); }
+.pn-in { animation: pn-in .42s cubic-bezier(.2,.85,.25,1) both; box-shadow: -12px 0 28px rgba(0,0,0,.08); }
+.pn-back { z-index: 1; animation: pn-under .42s cubic-bezier(.2,.85,.25,1) both; }
+.pn-ghost { position: absolute !important; left: 0; right: 0; margin: 0 !important; overflow: hidden; pointer-events: none; background-color: var(--pn-bg); box-sizing: border-box; }
+.pn-ghost--fwd { z-index: 1; animation: pn-under-out .42s cubic-bezier(.2,.85,.25,1) both; }
+.pn-ghost--back { z-index: 3; animation: pn-out .42s cubic-bezier(.2,.85,.25,1) both; box-shadow: -12px 0 28px rgba(0,0,0,.08); }
+@keyframes pn-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes pn-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes pn-under { from { transform: translateX(-28%); filter: brightness(.94); } to { transform: none; filter: none; } }
+@keyframes pn-under-out { from { transform: none; filter: none; } to { transform: translateX(-28%); filter: brightness(.94); } }
+@media (prefers-reduced-motion: reduce) { .pn-in, .pn-back, .pn-ghost { animation: none !important; } .pn-ghost { display: none; } }

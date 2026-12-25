@@ -1,14 +1,14 @@
 // 慢递（2026-12-26）：写给 TA 的信隔一段时间才送到，TA 读完回信，回信也在路上走一阵。
 // 引擎在 system/letters.js；多 AI：收件人从 Chats 里的角色挑，每封信只属于一个角色。
-import { escapeHtml as esc, toast, confirmDialog } from '../ui.js?v=20261226033000';
-import * as store from '../store.js?v=20261226033000';
-import * as L from '../system/letters.js?v=20261226033000';
+import { escapeHtml as esc, toast, confirmDialog } from '../ui.js?v=20261226034500';
+import * as store from '../store.js?v=20261226034500';
+import * as L from '../system/letters.js?v=20261226034500';
 
 export const id = 'letters';
 export const name = '慢递';
 export const iconName = 'send';
 
-const V = '20261226033000';
+const V = '20261226034500';
 const PEN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20z"/><path d="M14.5 6.5l3 3"/></svg>';
 const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6.2L20.5 7"/></svg>';
