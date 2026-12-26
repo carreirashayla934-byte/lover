@@ -1954,3 +1954,11 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .mc-tag.is-done { background: var(--c-surface-2, #f0f0f2); color: var(--c-ink-mute, #8a8a90); }
 .mc-tag.is-guess { background: transparent; color: var(--c-ink-mute, #8a8a90); border: 1px dashed currentColor; }
 .mc-tag { white-space: nowrap; }
+/* 人设码预览（2026-12-26） */
+.psh-prev:empty{display:none}
+.psh-card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--c-surface-2,#f0f0f2);margin:4px 0 6px}
+.psh-av{width:46px;height:46px;border-radius:12px;background:center/cover no-repeat;flex:none}
+.psh-card b{display:block;font-size:15px}
+.psh-card span{display:block;font-size:12px;color:var(--c-ink-mute);margin-top:2px}
+.psh-card small{display:block;font-size:11px;color:var(--c-ink-mute);margin-top:4px}
+.psh-diff{font-size:12px;line-height:1.5;color:var(--c-ink);margin:4px 2px 2px}

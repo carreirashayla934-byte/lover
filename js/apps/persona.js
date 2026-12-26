@@ -1,9 +1,10 @@
 // 人设卡：TARGET ARCHIVES 档案板。当前激活的人设作为 system prompt 注入聊天。
+import * as share from '../system/persona-share.js?v=20261226163749';
 // 视觉：拍立得角色卡散落叠放 + 档案纸/胶带/便利贴；世界=persona.world 分组；深浅两套走令牌。
 // 编辑页：按「人设档案模板」6 大分区逐字段填写，支持「AI 提取」从外部原文归类填入（不改写）。
-import { uniquePhoneCode, formatPhoneCode } from '../phone-code.js?v=20261226163537';
-import { el, icon, toast, escapeHtml, confirmDialog } from '../ui.js?v=20261226163537';
-import * as store from '../store.js?v=20261226163537';
+import { uniquePhoneCode, formatPhoneCode } from '../phone-code.js?v=20261226163749';
+import { el, icon, toast, escapeHtml, confirmDialog } from '../ui.js?v=20261226163749';
+import * as store from '../store.js?v=20261226163749';
 
 export const id = 'persona';
 export const name = '人设卡';
@@ -338,7 +339,7 @@ export async function render(root, ctx) {
       return b;
     };
     tools.append(
-      mkTool('', 'download', 'IMPORT', importRoles),
+      mkTool('', 'download', 'IMPORT', importMenu),
       mkTool('', 'plus', 'CREATE', () => editor(null, false)),
       mkTool('tac-tool--npc', 'user', 'NPC', () => editor(null, true)),
     );
@@ -458,6 +459,102 @@ export async function render(root, ctx) {
     board();
   }
 
+  // 导入入口：文件 / 人设码
+  function importMenu() {
+    const mask = el('div', { class: 'tac-sheet' });
+    const card = el('div', { class: 'tac-sheet__card' });
+    card.innerHTML = '<div class="tac-sheet__h">导入角色</div>';
+    const b1 = el('button', { class: 'tac-sheet__close', text: '粘贴人设码' });
+    b1.style.background = 'var(--c-ink)'; b1.style.color = 'var(--c-surface)';
+    b1.addEventListener('click', () => { mask.remove(); pasteCode(); });
+    const b2 = el('button', { class: 'tac-sheet__close', text: '从文件导入（.json）' });
+    b2.style.marginTop = '8px';
+    b2.addEventListener('click', () => { mask.remove(); importRoles(); });
+    const b3 = el('button', { class: 'tac-sheet__close', text: '取消' });
+    b3.style.marginTop = '8px';
+    b3.addEventListener('click', () => mask.remove());
+    card.append(b1, b2, b3); mask.append(card);
+    mask.addEventListener('click', e => { if (e.target === mask) mask.remove(); });
+    root.closest('.window').append(mask);
+  }
+
+  // 粘贴人设码 → 预览 → 导入 / 更新已有
+  function pasteCode() {
+    const mask = el('div', { class: 'tac-sheet' });
+    const card = el('div', { class: 'tac-sheet__card' });
+    card.innerHTML = `<div class="tac-sheet__h">粘贴人设码</div><div style="font-size:12px;color:var(--c-ink-mute);margin-bottom:10px">以「小手机人设码:」开头的一整串</div>`;
+    const ta = document.createElement('textarea');
+    ta.className = 'textarea'; ta.style.cssText = 'width:100%;box-sizing:border-box;min-height:110px;font-size:12px';
+    const prev = el('div', { class: 'psh-prev' });
+    const go = el('button', { class: 'tac-sheet__close', text: '识别' });
+    go.style.background = 'var(--c-ink)'; go.style.color = 'var(--c-surface)';
+    const cancel = el('button', { class: 'tac-sheet__close', text: '取消' });
+    cancel.style.marginTop = '8px';
+    cancel.addEventListener('click', () => mask.remove());
+    card.append(ta, prev, go, cancel); mask.append(card);
+    root.closest('.window').append(mask);
+    setTimeout(() => ta.focus(), 50);
+    let decoded = null;
+    go.addEventListener('click', async () => {
+      if (decoded) return;
+      try { decoded = await share.decode(ta.value); }
+      catch (e) { toast(e.message || '识别失败'); return; }
+      const o = decoded;
+      const all = await allPersonas();
+      const same = all.find(p => p.id === o.sid || p.shareFrom === o.sid);
+      const filled = Object.values(o.fields || {}).filter(v => String(v || '').trim()).length;
+      const changes = same ? share.diff(same, o, FIELD_LABELS) : [];
+      prev.innerHTML = `<div class="psh-card">${o.avatar ? `<div class="psh-av" style="background-image:url('${escapeHtml(o.avatar)}')"></div>` : ''}<div><b>${escapeHtml(o.name)}</b><span>${escapeHtml(String(o.description || o.fields?.summary || '').slice(0, 60))}</span><small>填了 ${filled} 项档案${same ? ` · 本机已有「${escapeHtml(same.name)}」` : ''}</small></div></div>`
+        + (same ? `<div class="psh-diff">${changes.length ? '这次改了：' + changes.map(escapeHtml).join('、') : '和本机的一模一样'}</div>` : '');
+      ta.hidden = true;
+      go.remove();
+      const mk = (txt, primary, fn) => { const b = el('button', { class: 'tac-sheet__close', text: txt }); if (primary) { b.style.background = 'var(--c-ink)'; b.style.color = 'var(--c-surface)'; } b.style.marginTop = '8px'; b.addEventListener('click', fn); card.insertBefore(b, cancel); };
+      const asNew = async () => {
+        await store.put('personas', {
+          id: store.uid(), name: String(o.name), avatar: o.avatar || '',
+          description: String(o.description || ''), personality: String(o.personality || ''), speaking: String(o.speaking || ''), backstory: String(o.backstory || ''),
+          fields: o.fields && typeof o.fields === 'object' ? o.fields : {},
+          phoneCode: await uniquePhoneCode(), maskId: '', world, active: false,
+          shareFrom: o.sid, shareRev: o.rev, createdAt: Date.now(), updatedAt: Date.now(),
+        });
+        mask.remove(); toast(`已导入「${o.name}」到「${world}」`); ctx.emit?.('persona-changed'); board();
+      };
+      if (same && changes.length) mk('更新「' + same.name + '」', true, async () => {
+        await store.put('personas', { ...same, name: String(o.name), avatar: o.avatar || same.avatar, description: String(o.description || ''),
+          personality: String(o.personality || ''), speaking: String(o.speaking || ''), backstory: String(o.backstory || ''),
+          fields: o.fields || {}, shareFrom: same.id === o.sid ? same.shareFrom : o.sid, shareRev: o.rev, updatedAt: Date.now() });
+        mask.remove(); toast('已更新'); ctx.emit?.('persona-changed'); board();
+      });
+      mk(same ? '另存为新角色' : '导入', !same, asNew);
+    });
+  }
+
+  // 生成分享码：复制到剪贴板，同时显示出来可以手动全选
+  async function showShareCode(p) {
+    let code = '';
+    try { code = await share.encode(p); } catch (e) { toast('这台设备不支持生成人设码'); return; }
+    let copied = false;
+    try { await navigator.clipboard.writeText(code); copied = true; } catch (_) {}
+    const mask = el('div', { class: 'tac-sheet' });
+    const card = el('div', { class: 'tac-sheet__card' });
+    card.innerHTML = `<div class="tac-sheet__h">「${escapeHtml(p.name || '')}」的人设码</div><div style="font-size:12px;color:var(--c-ink-mute);margin-bottom:10px">${copied ? '已复制。' : ''}发给朋友，在人设卡 › IMPORT › 粘贴人设码 就能导入；以后改了再分享，对方可以直接更新。${p.avatar && p.avatar.length >= 80000 ? '头像太大没带上。' : ''}</div>`;
+    const ta = document.createElement('textarea');
+    ta.className = 'textarea'; ta.readOnly = true; ta.value = code;
+    ta.style.cssText = 'width:100%;box-sizing:border-box;min-height:110px;font-size:11px';
+    ta.addEventListener('focus', () => ta.select());
+    const cp = el('button', { class: 'tac-sheet__close', text: '复制' });
+    cp.style.background = 'var(--c-ink)'; cp.style.color = 'var(--c-surface)';
+    cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); toast('已复制'); } catch (_) { ta.focus(); ta.select(); toast('长按选中复制'); } });
+    const sh = navigator.share ? el('button', { class: 'tac-sheet__close', text: '发送给…' }) : null;
+    if (sh) { sh.style.marginTop = '8px'; sh.addEventListener('click', () => navigator.share({ text: code }).catch(() => {})); }
+    const close = el('button', { class: 'tac-sheet__close', text: '关闭' });
+    close.style.marginTop = '8px';
+    close.addEventListener('click', () => mask.remove());
+    card.append(ta, cp, ...(sh ? [sh] : []), close); mask.append(card);
+    mask.addEventListener('click', e => { if (e.target === mask) mask.remove(); });
+    root.closest('.window').append(mask);
+  }
+
   // 导入角色（JSON：单个对象或数组）
   function importRoles() {
     const inp = document.createElement('input');
@@ -533,7 +630,12 @@ export async function render(root, ctx) {
     const save = el('button', { class: 'tac-rnd', title: '保存' });
     save.innerHTML = icon('check');
     save.addEventListener('click', doSave);
-    top.append(back, title, save);
+    if (item) {
+      const sh = el('button', { class: 'tac-rnd', title: '分享人设码' });
+      sh.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+      sh.addEventListener('click', () => showShareCode(item));
+      top.append(back, title, sh, save);
+    } else top.append(back, title, save);
     pane.append(top);
 
     const form = el('div', { class: 'tac-file__scroll' });
@@ -669,7 +771,7 @@ export async function render(root, ctx) {
       aiBtn.classList.add('is-busy');
       aiBtn.querySelector('span').textContent = '提取中…';
       try {
-        const { completeChat } = await import('../api.js?v=20261226163537');
+        const { completeChat } = await import('../api.js?v=20261226163749');
         const out = await completeChat([{ role: 'user', content: raw }], { system, temperature: 0.2, maxTokens: 4000 });
         const mm = out.match(/\{[\s\S]*\}/);
         if (!mm) throw new Error('AI 返回格式无法解析');
@@ -711,6 +813,7 @@ export async function render(root, ctx) {
         maskId: form.querySelector('#p-mask').value || '',
         world: w, npc: isNpc || (item?.npc ?? false),
         active: item?.active ?? isFirst,
+        ...(item?.shareFrom ? { shareFrom: item.shareFrom, shareRev: item.shareRev } : {}),
         createdAt: item?.createdAt || Date.now(), updatedAt: Date.now(),
       });
       // 头像/名字改了要同步到该角色的会话快照：消息列表、聊天室顶栏、气泡都读 chat.avatar / chat.title
