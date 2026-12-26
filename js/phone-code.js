@@ -1,6 +1,6 @@
 // 虚拟电话码：人设创建时自动分配，新建 chat 时用它配对到真实的人。
 // 号段 199 为虚拟运营商风格，纯本地生成，不联网、不连酒馆。
-import * as store from './store.js?v=20261226144000';
+import * as store from './store.js?v=20261226132427';
 
 export function randomPhoneCode() {
   let s = '199';
