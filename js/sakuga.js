@@ -1,7 +1,7 @@
 // sakuga-vfx 接入（finktheartist/sakuga-vfx，MIT）。原文件放在 vendor/sakuga/，一字不改，
 // 按需用普通 <script> 标签加载（不是 module），第一次用到才下载，不拖慢开机。
 // 特效全由组件自己画；这里只负责：何时加载、套黑白「Manga Ink」配色、把它们放到场景里。
-import { kvGet, kvSet } from './store.js?v=20261226133224';
+import { kvGet, kvSet } from './store.js?v=20261226162609';
 
 const BASE = './vendor/sakuga/';
 const loading = {};
@@ -24,7 +24,7 @@ export function loadSakuga(name) {
   loading[name] = new Promise((res, rej) => {
     if (customElements.get(TAG[name])) { tone(); return res(); }
     const s = document.createElement('script');
-    s.src = `${BASE}${name}.js?v=20261226133224`;
+    s.src = `${BASE}${name}.js?v=20261226162609`;
     s.onload = () => customElements.whenDefined(TAG[name]).then(() => { tone(); res(); });
     s.onerror = () => { delete loading[name]; rej(new Error('sakuga load failed')); };
     document.head.append(s);

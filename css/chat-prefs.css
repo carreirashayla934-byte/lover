@@ -121,3 +121,6 @@
 .win-msg .msg-reply-chip{display:flex;justify-content:center;flex:none;padding:6px 0 2px}
 .win-msg .msg-reply-chip[hidden]{display:none}
 .win-msg .msg-reply-chip button{border:0;border-radius:999px;padding:8px 18px;background:#111;color:#fff;font:inherit;font-size:13px;letter-spacing:.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+
+/* 撤回提示（2026-12-26） */
+.win-msg .msg-recalled{align-self:center;margin:8px auto;padding:3px 10px;border-radius:10px;font-size:11.5px;color:var(--c-ink-mute,#8a8a90);text-align:center}

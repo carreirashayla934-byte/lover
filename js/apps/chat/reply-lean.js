@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261226133224';
+import * as store from '../../store.js?v=20261226162609';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -107,6 +107,10 @@ function lineOf(m, charName, userName) {
     const tr = (m.extra?.transcript || []).slice(-6).map(x => (x.who === 'me' ? userName : charName) + '：' + x.text).join(' / ');
     t = `［打了${m.extra?.kind === 'video' ? '视频' : '语音'}电话 ${String(m.content || '').replace(/^\S+\s*/, '')}${tr ? '，聊到：' + tr : ''}］`;
   }
+  if (m.extra?.recalled) {
+    const r = m.extra.recalled;
+    t = r.seen ? `［撤回了一条消息，但你已经看到过：「${cut(r.text, 60)}」］` : '［撤回了一条消息，你没来得及看到内容］';
+  } else if (m.extra?.edited?.seen && m.extra.edited.from) t += `（这条后来改过，你最初看到的是「${cut(m.extra.edited.from, 40)}」）`;
   if (m.extra?.quote?.content) t = `（引用「${cut(m.extra.quote.content, 24)}」）` + t;
   return `${m.createdAt ? '[' + stamp(m.createdAt) + '] ' : ''}${who}：${cut(t, 400)}`;
 }
