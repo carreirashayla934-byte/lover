@@ -68,3 +68,4 @@
 - 识图接口：`js/system/vision.js`（kv visionApis 多个按顺序试、Key 空用聊天 Key；visionDescPrompt）。发图后后台描述写进 extra.caption/captionBy，回复前 waitPending。设置在功能中心/总设置「图片识别」。
 - 小组件库：`desk-widgets.js` openAddSheet = 仿 iOS 深色抽屉（实时预览、搜索、下拉关闭、逐个浮现、选中后新组件 dw-w--new 弹出、删除 is-gone 缩没），样式 css/desk-widgets.css「dwg-」。尊重 prefers-reduced-motion。
 - 音效库：`assets/sfx/*.mp3`（Kenney CC0，许可证在同目录）；`sound.js` LIBRARY + 每种场景可选（kv fhSoundPick_<kind>），场景 send/receive/key/sheetOpen/sheetClose/widgetAdd/widgetDel，调用 window.fhBeep(kind)。
+- 转场手势：`js/motion-gestures.js`（window.pbMotion）：左边缘侧滑返回（子页点它的返回按钮，否则 closeApp，底层 0.3× 视差+由暗变亮）、景深弹层 depthOpen/depthClose/depth(p,{drag})（背景 0.92×、压暗 34%，样式在 motion.css）、launchFrom(el) 让下一次 openApp 从小组件卡片放大。新弹层记得调 depthOpen/depthClose 并加进 OPEN_SHEETS。转账/亲属卡新卡片 cc-flip-in 3D 翻转。

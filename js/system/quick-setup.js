@@ -1,9 +1,9 @@
 // 首次引导：三步把聊天接口配好（2026-12-26）。
 // ① 选服务商（只预填地址，模型从接口的 /models 实时拉，不写死）② 填 Key、选模型、发一句「你好」测通 ③ 去建第一个角色。
 // 第一次解锁、接口还没配好时自动弹一次（kv quickSetupShown）；聊天页「还没配置 API」提示里也能打开。
-import * as store from '../store.js?v=20261227022723';
-import { getConfig, chatReady } from '../api.js?v=20261227022723';
-import { el, escapeHtml, toast } from '../ui.js?v=20261227022723';
+import * as store from '../store.js?v=20261227023650';
+import { getConfig, chatReady } from '../api.js?v=20261227023650';
+import { el, escapeHtml, toast } from '../ui.js?v=20261227023650';
 
 const VENDORS = [
   { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1', tip: '国内直连，便宜，中文好' },
@@ -34,7 +34,9 @@ export function openQuickSetup(ctx) {
   const mask = el('div', { class: 'qs-mask' });
   const card = el('div', { class: 'qs-card' });
   mask.append(card); host.append(mask);
-  const close = () => mask.remove();
+  window.pbMotion?.depthOpen?.();
+  let shut = false;
+  const close = () => { if (shut) return; shut = true; window.pbMotion?.depthClose?.(); mask.classList.add('is-out'); setTimeout(() => mask.remove(), 260); };
   let vendor = VENDORS[0], key = '', base = vendor.base, model = '';
 
   const step1 = () => {

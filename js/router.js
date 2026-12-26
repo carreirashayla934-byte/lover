@@ -1,6 +1,6 @@
 // 轻量视图路由：打开 / 关闭 App，返回桌面，管理窗口栈。
-import { getApp } from './registry.js?v=20261227022723';
-import { $ } from './ui.js?v=20261227022723';
+import { getApp } from './registry.js?v=20261227023650';
+import { $ } from './ui.js?v=20261227023650';
 
 const windows = () => $('#windows');
 const desktop = () => $('#desktop');
@@ -11,6 +11,17 @@ function aimAtIcon(win, id) {
   try {
     const phone = document.getElementById('phone') || document.body;
     const pr = phone.getBoundingClientRect();
+    // 共享元素转场：点小组件打开时从那张卡片放大（motion-gestures.js launchFrom）
+    const card = win.classList.contains('is-closing') || win.classList.contains('is-open') ? null : window.pbMotion?.takeOrigin?.();
+    if (card) {
+      const r = card.getBoundingClientRect();
+      win.style.setProperty('--ox', (r.left + r.width / 2 - pr.left) + 'px');
+      win.style.setProperty('--oy', (r.top + r.height / 2 - pr.top) + 'px');
+      win.style.setProperty('--s0', Math.max(.2, Math.min(.9, r.width / pr.width)).toFixed(3));
+      win.classList.add('from-card');
+      setTimeout(() => win.classList.remove('from-card'), 700);
+      return;
+    }
     const box = [...document.querySelectorAll(`.app-icon[data-badge-id="${id}"] .app-icon__box`)].find(b => b.offsetParent && b.getBoundingClientRect().width);
     if (box) {
       const r = box.getBoundingClientRect();

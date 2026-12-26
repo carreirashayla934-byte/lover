@@ -58,3 +58,50 @@
 @keyframes pn-under { from { transform: translateX(-28%); filter: brightness(.94); } to { transform: none; filter: none; } }
 @keyframes pn-under-out { from { transform: none; filter: none; } to { transform: translateX(-28%); filter: brightness(.94); } }
 @media (prefers-reduced-motion: reduce) { .pn-in, .pn-back, .pn-ghost { animation: none !important; } .pn-ghost { display: none; } }
+
+/* ---------- 2026-12-27 苹果式转场（js/motion-gestures.js） ---------- */
+/* ③ 空间景深：抽屉弹起时后面缩到 0.92×、压暗 34%；下拉时 1:1 联动 */
+#phone { --depth: 0; }
+#phone.has-depth :is(.desktop:not(.is-hidden), #windows > .window.is-open:not(.is-closing)) {
+  transform: scale(calc(1 - .08 * var(--depth))) !important;
+  filter: brightness(calc(1 - .34 * var(--depth))) !important;
+  border-radius: calc(40px * var(--depth));
+  overflow: hidden;
+  transition: transform .5s cubic-bezier(.18,1.15,.35,1), filter .4s linear, border-radius .4s !important;
+}
+#phone.depth-drag :is(.desktop, #windows > .window) { transition: none !important; }
+#phone:not(.has-depth) :is(.desktop:not(.is-hidden), #windows > .window.is-open.is-landed) { transition: transform .45s cubic-bezier(.2,.9,.25,1), filter .35s linear, border-radius .35s !important; }
+/* 背景已经压暗了，遮罩本身只留一点点 */
+.dwg-mask.is-in { background: rgba(0,0,0,calc(.12 * var(--dim))) !important; }
+.dw-mask.is-in { background: rgba(0,0,0,.1) !important; }
+.qs-mask { background: rgba(0,0,0,.1) !important; }
+.qs-card { animation: qs-up .5s cubic-bezier(.18,1.15,.35,1) both; }
+.qs-mask.is-out .qs-card { animation: qs-down .26s cubic-bezier(.5,0,.75,0) forwards; }
+@keyframes qs-up { from { transform: translateY(100%); } }
+@keyframes qs-down { to { transform: translateY(100%); } }
+
+/* ① 共享元素：从小组件卡片放大，起点带卡片圆角 */
+.window.from-card { border-radius: 28px; }
+
+/* ④ 侧滑返回：当前页左边缘投影，底下一层暗幕 */
+.window.is-edge { box-shadow: -14px 0 32px rgba(0,0,0,.18); border-radius: 0 !important; }
+.edge-shade { position: absolute; inset: 0; background: #000; opacity: .34; pointer-events: none; z-index: auto; }
+#phone.edge-swiping .desktop { visibility: visible !important; }
+
+/* ② 卡片 3D 翻转滑入：绕 Y 轴转一圈，中段（背面朝外时）盖一层磁条卡背 */
+.cc-flip-in { animation: cc-flip 1.05s cubic-bezier(.22,.8,.2,1) both; transform-origin: 50% 50%; position: relative; backface-visibility: visible; }
+.cc-flip-in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(#0a0a0b, #0a0a0b) 0 26% / 100% 20% no-repeat, linear-gradient(90deg, transparent 62%, rgba(255,255,255,.75) 62% 88%, transparent 88%) 0 62% / 100% 12% no-repeat, linear-gradient(160deg, #4a4a50, #1d1d20);
+  animation: cc-back 1.05s cubic-bezier(.22,.8,.2,1) both; }
+@keyframes cc-flip {
+  0% { transform: perspective(800px) translate3d(48px, 10px, 0) rotateY(-360deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: perspective(800px) translate3d(0, 0, 0) rotateY(0); opacity: 1; }
+}
+/* 这条缓动下，卡片侧面朝前在 6.7% 和 24.7% 的时间点（按贝塞尔算的）：中间这段换成卡背 */
+@keyframes cc-back { 0%, 6.7% { opacity: 0; } 6.8%, 24.7% { opacity: 1; } 24.8%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #phone.has-depth :is(.desktop, #windows > .window) { transform: none !important; }
+  .cc-flip-in, .cc-flip-in::after, .qs-card { animation: none !important; }
+}
