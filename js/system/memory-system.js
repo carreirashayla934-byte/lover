@@ -1,6 +1,6 @@
 // js/system/memory-system.js —— 对方「记忆体系」
 // 核心记忆构建 / 注入格式化 / 摘要 / Embedding 语义检索 / 场景记忆 / 便签墙记忆。
-import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261226162908';
+import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261226163050';
 
 const CFG = 'sysMemoryCfg';
 export const DEFAULT_MEM_CFG = { coreLimit: 12, halfLifeDays: 30, digestLen: 160, embedTopK: 6 };
@@ -90,7 +90,7 @@ export async function formatInjection(personaId, query = '', { maxChars = 1200 }
   // ① 记忆条目
   let items = [];
   let E = null;
-  try { E = await import('../memory-engine.js?v=20261226162908'); } catch (_) {}
+  try { E = await import('../memory-engine.js?v=20261226163050'); } catch (_) {}
   // ⓪ 没兑现的约定：单列一块，带日子，到了/过了要主动提
   let promIds = new Set();
   try {
@@ -155,7 +155,7 @@ export async function writeDigest(personaId, kind, messages = []) {
   // AI 摘要：一次轻量请求出「一句话摘要」，没配 API / 失败静默降级为截取拼接
   let text = '', source = 'local';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261226162908');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261226163050');
     const acfg = await getConfig();
     // 省 token：每轮都会写一条「轮次」摘要，以前每轮都额外打一次 API；现在轮次只走本地抽取，AI 摘要留给手动 / 日 / 月 / 剧情
     if (chatReady(acfg) && ['日', '月', '手动总结', '剧情'].includes(kind)) {

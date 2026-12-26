@@ -1,6 +1,6 @@
 // js/system/session-merge.js —— 对方 chat-session-merge 口径
 // 同一角色的单聊、同一批成员的群聊算重复；合并=消息并入最近活跃会话，其余一站式清掉。
-import { all, byIndex, put, del, emit } from './base.js?v=20261226162908';
+import { all, byIndex, put, del, emit } from './base.js?v=20261226163050';
 export const CHAT_SESSIONS_MERGED_EVENT = 'chat-sessions-merged';
 const dismissKey = 'ai_phone_dismissed_session_merge_signatures';
 const sig = (ids) => [...ids].sort().join('|');

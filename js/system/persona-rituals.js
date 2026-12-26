@@ -2,8 +2,8 @@
 // 没配 API 就没有计划 = 什么都不做（规则：后台引擎不写占位内容）。人设改了会自动重新生成。
 // kv personaRituals: { [roleId]: { sig, at, plan, failAt } }
 // kv ritualDone:     { 'roleId:slot': 'YYYY-MM-DD' }   slot = morning | night | anni
-import * as store from '../store.js?v=20261226162908';
-import { completeChat, getConfig, chatReady } from '../api.js?v=20261226162908';
+import * as store from '../store.js?v=20261226163050';
+import { completeChat, getConfig, chatReady } from '../api.js?v=20261226163050';
 
 const PLAN_KEY = 'personaRituals';
 const DONE_KEY = 'ritualDone';
@@ -16,7 +16,7 @@ const clamp = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.
 async function personaText(persona) {
   if (!persona) return '';
   let t = '';
-  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226162908'); t = buildPersonaBlock(persona) || ''; } catch (_) {}
+  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226163050'); t = buildPersonaBlock(persona) || ''; } catch (_) {}
   if (!t) t = [persona.description, persona.personality, persona.persona, persona.prompt, JSON.stringify(persona.fields || {})].filter(Boolean).join('\n');
   return String(t).slice(0, 3000);
 }
@@ -125,8 +125,48 @@ export function dueCall(plan, now = new Date(), lastUserAt = 0) {
 }
 
 /** 今天有没有纪念日：在一起的日子（整百天 / 周年 / 很在意的每月那天）+ 日历里记的纪念日（按月日每年都算） */
+// ---------- 节日 / 特别时光（2026-12-26） ----------
+const SOLAR_FEST = { '01-01': '元旦', '02-14': '情人节', '03-14': '白色情人节', '05-20': '520', '05-21': '521', '10-31': '万圣节前夜', '12-24': '平安夜', '12-25': '圣诞节', '12-31': '跨年夜' };
+const LUNAR_FEST = { '1-1': '春节', '1-15': '元宵节', '5-5': '端午节', '7-7': '七夕', '8-15': '中秋节' };
+function lunarMD(d) {
+  try {
+    const parts = new Intl.DateTimeFormat('zh-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(d);
+    const mo = parts.find(p => p.type === 'month')?.value || '', da = parts.find(p => p.type === 'day')?.value || '';
+    if (/闰|bis/.test(mo)) return '';
+    return `${parseInt(mo, 10)}-${parseInt(da, 10)}`;
+  } catch (_) { return ''; }
+}
+// 农历节公历日期表（按紫金山天文台规则；Intl 的 chinese 日历在朔日贴近午夜时会差一天，例如 2027、2030 春节）
+const LUNAR_TABLE = {
+  2026: { '02-16': '除夕', '02-17': '春节', '03-03': '元宵节', '06-19': '端午节', '08-19': '七夕', '09-25': '中秋节' },
+  2027: { '02-05': '除夕', '02-06': '春节', '02-20': '元宵节', '06-09': '端午节', '08-08': '七夕', '09-15': '中秋节' },
+  2028: { '01-25': '除夕', '01-26': '春节', '02-09': '元宵节', '05-28': '端午节', '08-26': '七夕', '10-03': '中秋节' },
+  2029: { '02-12': '除夕', '02-13': '春节', '02-27': '元宵节', '06-16': '端午节', '08-16': '七夕', '09-22': '中秋节' },
+  2030: { '02-02': '除夕', '02-03': '春节', '02-17': '元宵节', '06-05': '端午节', '08-05': '七夕', '09-12': '中秋节' },
+};
+/** 今天是什么节：公历固定节 + 农历节（含除夕）+ TA 人设里写的生日 */
+export function festivalsToday(now = new Date(), persona = null) {
+  const out = [];
+  const md = ymd(now).slice(5);
+  if (SOLAR_FEST[md]) out.push(SOLAR_FEST[md]);
+  const tbl = LUNAR_TABLE[now.getFullYear()];
+  if (tbl) { if (tbl[md]) out.push(tbl[md]); }
+  else {
+    const lmd = lunarMD(now);
+    if (LUNAR_FEST[lmd]) out.push(LUNAR_FEST[lmd]);
+    if (lunarMD(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) === '1-1') out.push('除夕');
+  }
+  const b = String(persona?.birthday || persona?.fields?.birthday || '').match(/(\d{1,2})\s*[月\/.-]\s*(\d{1,2})/);
+  if (b && Number(b[1]) === now.getMonth() + 1 && Number(b[2]) === now.getDate()) out.push('你自己的生日');
+  return out;
+}
+
 export async function anniversaryToday(roleId, plan, now = new Date()) {
   const out = [];
+  try {
+    const ps0 = (await store.getAll('personas').catch(() => [])) || [];
+    for (const f of festivalsToday(now, ps0.find(p => p.id === roleId))) out.push(f);
+  } catch (_) {}
   const today = ymd(now), md = today.slice(5);
   try {
     const dw = store.kvGet('deskWidgets', {}) || {};

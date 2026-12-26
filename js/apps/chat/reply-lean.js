@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261226162908';
+import * as store from '../../store.js?v=20261226163050';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -74,7 +74,15 @@ if (typeof window !== 'undefined') window.addEventListener('chat-message-changed
 export function stamp(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
 /** 【时间】块：两边各自几点都算好给模型 */
-export function buildTimeBlock({ charName, userName, charTz = '', charCity = '' }, t = Date.now()) {
+let festMod = null;
+import('../../system/persona-rituals.js?v=20261226163050').then(m => { festMod = m; }).catch(() => {});
+export function buildTimeBlock(o, t = Date.now()) {
+  const base = buildTimeBlock0(o, t);
+  let f = [];
+  try { f = festMod ? festMod.festivalsToday(new Date(t)).filter(x => !x.startsWith('你')) : []; } catch (_) {}
+  return f.length ? base + `\n今天是${f.join('、')}。按你的性格决定要不要提、怎么过（别每句都绕着节日说）。` : base;
+}
+function buildTimeBlock0({ charName, userName, charTz = '', charCity = '' }, t = Date.now()) {
   const mine = clockIn('', t);
   if (!charTz) {
     return `【时间·以此为准】现在是 ${mine}。你和${userName}在同一个时区，时间一样。不要随口报别的钟点；记录里每条前面的 [月/日 时:分] 是发送时间，按它判断隔了多久、事情先后。`;
