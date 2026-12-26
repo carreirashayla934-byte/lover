@@ -1,8 +1,8 @@
 // 手记 App —— 对方「手记」：日记体归档，支持用 API 自动总结一次对话。
-import { el, icon } from '../ui.js?v=20261226131500';
-import * as store from '../store.js?v=20261226131500';
-import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast, pickRole, roster } from './sys-common.js?v=20261226131500';
-import { runSummary } from '../auto-summary.js?v=20261226131500';
+import { el, icon } from '../ui.js?v=20261226133000';
+import * as store from '../store.js?v=20261226133000';
+import { V, fmt, dayKey, esc, actions, addBtn, empty, sec, chip, line, toast, pickRole, roster } from './sys-common.js?v=20261226133000';
+import { runSummary } from '../auto-summary.js?v=20261226133000';
 
 export const id = 'journal';
 export const name = '手记';
@@ -36,7 +36,7 @@ export async function render(root, ctx) {
   // TA 的日记：后台每 30 分钟按人设 + 最近聊天写一篇（diaryEntries），这里统一展示
   let who = '';   // 筛选：'' = 所有角色
   async function roleList() {
-    const D = await import('../system/diary-entry.js?v=20261226131500');
+    const D = await import('../system/diary-entry.js?v=20261226133000');
     const ppl = await roster();
     const pm = Object.fromEntries(((await store.getAll('personas')) || []).map(p => [p.id, p]));
     const rows = (await D.listDiaryEntries()).filter(r => !who || r.characterId === who);

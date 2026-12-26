@@ -1,8 +1,8 @@
 // js/auto-summary.js —— 用 API 自动总结一次对话
 // 取当前会话最近消息 → completeChat 出结构化 JSON → 落进体系层各表 + 心声流。
 // 没配 API / 请求失败 → 本地降级折句，绝不阻塞、绝不弹红错。
-import { getConfig, chatReady, completeChat } from './api.js?v=20261226131500';
-import * as store from './store.js?v=20261226131500';
+import { getConfig, chatReady, completeChat } from './api.js?v=20261226133000';
+import * as store from './store.js?v=20261226133000';
 
 const SYS = `你是「记忆整理助手」。读完一段聊天记录，只输出一个严格 JSON 对象，不要代码块、不要解释：
 {"title":"8字以内的一篇手记标题","digest":"60字以内的第三人称视角剧情摘要（用角色名，不要写用户）","thought":"一句角色第一人称心声，不超过30字，不写'用户/系统/数值'","scene":"一个场景标签，如 深夜/雨天/通勤/生日","mood":"一个情绪词","tags":["2~3个关键词"]}
