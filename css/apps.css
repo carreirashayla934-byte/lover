@@ -69,7 +69,7 @@
 .rem-card.is-done .rem-title { text-decoration: line-through; }
 .rem-check { width: 24px; height: 24px; flex: 0 0 auto; position: relative; cursor: pointer; }
 .rem-check input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.rem-check span { position: absolute; inset: 0; border: 2px solid var(--c-ink-mute); border-radius: 8px; transition: all .18s var(--ease); }
+.rem-check span { position: absolute; inset: 0; border: 2px solid var(--c-ink-mute); border-radius: 8px; transition: border-color .18s var(--ease), background-color .18s var(--ease), transform .18s var(--ease); }
 .rem-check input:checked + span { background: var(--c-ink); border-color: var(--c-ink); }
 .rem-check input:checked + span::after { content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .rem-main { flex: 1; min-width: 0; cursor: pointer; }
@@ -156,7 +156,7 @@
 .mc-persona__arrow { width: 26px; height: 26px; border: 0; background: none; color: var(--c-ink-mute); cursor: pointer; display: grid; place-items: center; }
 .mc-persona__arrow svg { width: 15px; height: 15px; }
 .mc-dots { display: flex; gap: 5px; justify-content: center; margin-top: 10px; }
-.mc-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c-ink-mute); opacity: .35; transition: all .25s var(--ease); }
+.mc-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c-ink-mute); opacity: .35; transition: width .25s var(--ease), opacity .25s var(--ease), background-color .25s var(--ease); }
 .mc-dots i.on { width: 16px; border-radius: 99px; opacity: 1; background: var(--c-ink); }
 .mc-no-persona .mc-persona__name { color: var(--c-ink-soft); font-size: var(--fs-lg); }
 
@@ -234,7 +234,7 @@
 .mseg { display: flex; gap: 6px; background: var(--c-surface-2); border-radius: 14px; padding: 5px; margin: 8px 0 18px; }
 .mseg button {
   flex: 1; border: 0; background: transparent; border-radius: 10px; padding: 10px 0;
-  font: inherit; font-size: var(--fs-sm); color: var(--c-ink-soft); cursor: pointer; transition: all .2s var(--ease);
+  font: inherit; font-size: var(--fs-sm); color: var(--c-ink-soft); cursor: pointer; transition: background-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
 }
 .mseg button.on { background: var(--c-surface); color: var(--c-ink); font-weight: 700; box-shadow: var(--sh-card); }
 

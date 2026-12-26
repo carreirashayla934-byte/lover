@@ -1,9 +1,9 @@
 // 记忆引擎：三层记忆（短期滚动 / 中期归档 / 长期条目）+ 自动总结 + 去重 + 时间加权衰减 + 上下文注入。
 // 文本总结走 api.js 主配置（completeChat）；向量化走独立单开的 Embedding 接口（vector-api.js）。
 
-import * as store from './store.js?v=20261226124500';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261226124500';
-import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261226124500';
+import * as store from './store.js?v=20261226130000';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261226130000';
+import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261226130000';
 
 // 5 个分类（对应参考图 Tab）
 export const CATEGORIES = ['关系', '关键', '剧情', '生活', '纪念日'];
@@ -268,7 +268,7 @@ ${convo}`;
  *  （AI 摘要 / 抽取式降级），自有 memlogs 只作投影，不再自己拼一段 AI 请求、不再两套各写一遍。 */
 async function systemDigest(personaId, kind, messages) {
   try {
-    const M = await import('./system/memory-system.js?v=20261226124500');
+    const M = await import('./system/memory-system.js?v=20261226130000');
     const rec = await M.writeDigest(personaId, kind, messages);
     return rec?.text || '';
   } catch (_) { return ''; }

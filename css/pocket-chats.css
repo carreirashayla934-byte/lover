@@ -359,7 +359,7 @@
 .pc-page .menu button{display:block;width:100%;border:0;background:transparent;text-align:left;
  padding:11px 13px;border-radius:11px;font:inherit;font-size:12px;font-weight:600;
  color:var(--ink);cursor:pointer;font-family:inherit}
-.pc-page .menu button:hover{background:var(--soft)}
+@media (hover:hover) and (pointer:fine){.pc-page .menu button:hover{background:var(--soft)}}
 .pc-page .rowmenu{min-width:164px}
 .pc-page .toast{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;
  pointer-events:none;background:var(--deep);color:#fff;border-radius:999px;

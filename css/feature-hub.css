@@ -24,7 +24,7 @@
   box-shadow:0 6px 18px rgba(20,24,32,.035),0 1px 2px rgba(20,24,32,.03);transition:transform .28s cubic-bezier(.34,1.4,.64,1),box-shadow .28s ease,border-color .28s ease;animation:fhRise .5s cubic-bezier(.22,1,.36,1) both}
 .fh-card:nth-child(2n){animation-delay:.05s}
 .fh-card:nth-child(3n){animation-delay:.1s}
-.fh-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(20,24,32,.09),0 2px 6px rgba(20,24,32,.05);border-color:#e3e6ea}
+@media (hover:hover) and (pointer:fine){.fh-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(20,24,32,.09),0 2px 6px rgba(20,24,32,.05);border-color:#e3e6ea}}
 .fh-card:active{transform:scale(.975)}
 .fh-card__top{display:flex;align-items:center;justify-content:space-between}
 .fh-card__ico{width:40px;height:40px;border-radius:13px;background:#111318;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}

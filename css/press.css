@@ -1,0 +1,21 @@
+/* 按下反馈（2026-12-26，按 Emil Kowalski 设计工程清单）
+   - 手指一按下就缩一点（不等松手），松开弹回；用独立的 scale 属性，不覆盖元素原有的 transform
+   - :where() 零优先级：已有自己按下效果的按钮不受影响
+   - 桌面图标、聊天气泡、拖动中的元素不加 */
+:root { --press-ease: cubic-bezier(.23, 1, .32, 1); }
+:where(button, [role="button"], .ui-btn, .btn, .pill, .chip):not(:disabled):not([aria-disabled="true"]) {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: scale, background-color, color, border-color, opacity, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--press-ease);
+}
+:where(button, [role="button"], .ui-btn, .btn, .pill, .chip):not(:disabled):not([aria-disabled="true"]):active {
+  scale: .97;
+  transition-duration: 90ms;
+}
+/* 不需要的地方 */
+:where(.desk-app, .dock-app, .app-icon, .msg-row-self, .msg-row-other, .bubble, .dw-item, .is-drag, .is-edit, [data-no-press]):active,
+:where(.desk-app, .dock-app, .app-icon, .msg-row-self, .msg-row-other, .bubble, .dw-item, .is-drag, .is-edit, [data-no-press]) :where(button):active { scale: none; }
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], .ui-btn, .btn, .pill, .chip):active { scale: none; }
+}
