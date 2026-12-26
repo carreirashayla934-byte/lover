@@ -1,7 +1,7 @@
 // 网易云音乐连接（2026-12-26）
 // 浏览器不能直接调网易云（跨域 + 加密），所以走开源的 NeteaseCloudMusicApi 服务（自己部署一个，Vercel 一键就行）。
 // 这里只存：服务地址 + 登录后的 cookie（kv neteaseCfg），一切请求都带 cookie 发到那个服务。
-import * as store from '../store.js?v=20261226132531';
+import * as store from '../store.js?v=20261226133109';
 
 const KEY = 'neteaseCfg';
 export const cfg = () => ({ base: '', cookie: '', profile: null, ...(store.kvGet(KEY, {}) || {}) });
