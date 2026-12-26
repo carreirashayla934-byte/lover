@@ -1,6 +1,6 @@
 // 轻量视图路由：打开 / 关闭 App，返回桌面，管理窗口栈。
-import { getApp } from './registry.js?v=20261226130000';
-import { $ } from './ui.js?v=20261226130000';
+import { getApp } from './registry.js?v=20261226131500';
+import { $ } from './ui.js?v=20261226131500';
 
 const windows = () => $('#windows');
 const desktop = () => $('#desktop');
@@ -45,6 +45,13 @@ function makeWindow(app, ctx) {
   // 图标注入（避免 XSS，app.name 来自内部注册表）
   win.querySelector('[data-act="home"]').innerHTML = ctx.icon('home');
   win.querySelector('[data-act="home"]').addEventListener('click', () => ctx.goHome());
+  // 统一退出（2026-12-26）：左上角「‹ 标题」点文字退出。主页回桌面；子页（小房子被藏起来时）点它等于右上角的「返回」
+  win.querySelector('.appbar__title').addEventListener('click', () => {
+    const bar = win.querySelector('.appbar');
+    const home = bar.querySelector('[data-act="home"]');
+    const back = bar.querySelector('.appbar__actions [title="返回"], .appbar__actions [aria-label="返回"]');
+    if (home && home.style.display === 'none' && back) back.click(); else ctx.goHome();
+  });
 
   const body = win.querySelector('.app-body');
   try {

@@ -1,5 +1,5 @@
 // 资源集市（多 AI）：内容按角色分开，生成带角色人设 —— 逻辑见 yyk-mini.js
-import { makeMiniApp, CONFIGS } from './yyk-mini.js?v=20261226130000';
+import { makeMiniApp, CONFIGS } from './yyk-mini.js?v=20261226131500';
 const app = makeMiniApp(CONFIGS.resourcehub);
 export const id = app.id; export const name = app.name; export const iconName = app.iconName;
 export const render = app.render;

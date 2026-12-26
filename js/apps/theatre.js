@@ -1,14 +1,14 @@
 // 小剧场（2026-12-24，用户发的小红书视频「和予珀宁演剧场剧」为参考，替换原黑市剧场）
 // 剧本库 → 剧本详情（选角色 / 场景 / 氛围甜↔虐 / 篇幅）→ 拉幕 → 夜色舞台（飘雪、打字机、分支选择）→ 结局卷轴。
 // 多 AI：主角从 Chats 里的角色挑，生成带这个角色的人设和记忆（generateForApp roleId）。没配接口不编内容。
-import { escapeHtml as esc, toast } from '../ui.js?v=20261226130000';
-import { uid, now, put, all } from '../system/base.js?v=20261226130000';
+import { escapeHtml as esc, toast } from '../ui.js?v=20261226131500';
+import { uid, now, put, all } from '../system/base.js?v=20261226131500';
 
 export const id = 'blackmarket';
 export const name = '小剧场';
 export const iconName = 'mask';
 
-const V = '20261226130000';
+const V = '20261226131500';
 const GENRES = ['全部', '校园', '雪夜', '民国', '末日', '重逢', '都市'];
 const SCRIPTS = [
   { id: 'sn', genre: '雪夜', title: '雪夜', en: 'Snow Night', acts: 8, tone: '甜虐', place: '街角 · 雪夜便利店', time: '23:40 · 初雪', weather: 'snow', npc: '阿雪', npcRole: '店员 · NPC',
@@ -77,8 +77,8 @@ export async function render(root, ctx = {}) {
     const list = SCRIPTS.filter(s => genre === '全部' || s.genre === genre);
     const ends = endings();
     root.innerHTML = `<div class="th-home">
-      <header class="th-top"><div><h1>小剧场</h1><small>Theatre · 今晚上演</small></div>
-        <span class="th-topr"><button class="th-ib" data-a="desk" aria-label="回到桌面"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/></svg></button><button class="th-ib dark" data-a="ends" aria-label="我的结局">${CURTAIN}</button></span></header>
+      <header class="th-top"><div><h1 class="ex-back" data-a="desk" role="button" aria-label="回到桌面">小剧场</h1><small>Theatre · 今晚上演</small></div>
+        <span class="th-topr"><button class="th-ib dark" data-a="ends" aria-label="我的结局">${CURTAIN}</button></span></header>
       <button class="th-hero" data-open="${hero.id}">
         <div class="th-hero__art">${cover(true, 1)}<span class="th-hero__tag">ACT ${last ? (last.round || 0) + 1 : 'I'} · ${esc(hero.time.split(' ')[0])}</span><span class="th-hero__live"><s></s>今晚上演</span></div>
         <div class="th-hero__t"><b>${esc(hero.title)} · 第 ${last ? (last.round || 0) + 1 : 1} 幕</b><small>${hero.acts} 幕 · ${esc(hero.tone)}</small></div>

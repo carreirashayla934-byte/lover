@@ -1,14 +1,14 @@
 // 慢递（2026-12-26）：写给 TA 的信隔一段时间才送到，TA 读完回信，回信也在路上走一阵。
 // 引擎在 system/letters.js；多 AI：收件人从 Chats 里的角色挑，每封信只属于一个角色。
-import { escapeHtml as esc, toast, confirmDialog } from '../ui.js?v=20261226130000';
-import * as store from '../store.js?v=20261226130000';
-import * as L from '../system/letters.js?v=20261226130000';
+import { escapeHtml as esc, toast, confirmDialog } from '../ui.js?v=20261226131500';
+import * as store from '../store.js?v=20261226131500';
+import * as L from '../system/letters.js?v=20261226131500';
 
 export const id = 'letters';
 export const name = '慢递';
 export const iconName = 'send';
 
-const V = '20261226130000';
+const V = '20261226131500';
 const PEN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20z"/><path d="M14.5 6.5l3 3"/></svg>';
 const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6.2L20.5 7"/></svg>';
@@ -72,8 +72,8 @@ export async function render(root, ctx = {}) {
     const rows = tab === 'in' ? inbox : sent;
     const unread = all.filter(x => x.from === 'ta' && x.status === 'arrived' && !x.read).length;
     root.innerHTML = `<div class="lt-home">
-      <header class="lt-top"><div><h1>慢递</h1><small>Slow Mail · 慢一点送到</small></div>
-        <span class="lt-topr"><button class="lt-ib" data-a="desk" aria-label="回到桌面"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/></svg></button><button class="lt-ib dark" data-a="write" aria-label="写信">${PEN}</button></span></header>
+      <header class="lt-top"><div><h1 class="ex-back" data-a="desk" role="button" aria-label="回到桌面">慢递</h1><small>Slow Mail · 慢一点送到</small></div>
+        <span class="lt-topr"><button class="lt-ib dark" data-a="write" aria-label="写信">${PEN}</button></span></header>
       ${next ? (() => {
         const tot = next.deliverAt - next.sentAt, done = Math.min(1, Math.max(0, (Date.now() - next.sentAt) / tot));
         const nm = roleOf(next.roleId)?.name || next.roleName || 'TA';

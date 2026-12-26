@@ -2,15 +2,15 @@
 // ① 内置 App 的「获取 / 移除」：移除 = 从桌面藏起来（数据不删），随时再获取回来；
 // ② 自定义 App：粘贴一段 HTML（或导入 pocket-app/1 包）就是一个小 App，在沙盒 iframe 里跑，可以放到桌面；
 //    宿主只开放三件事：toast、本 App 自己的存储、调用 AI（要勾权限）。
-import { escapeHtml as esc, toast, confirmDialog, icon } from '../ui.js?v=20261226130000';
-import * as store from '../store.js?v=20261226130000';
-import { appIcon58 } from '../app-icons-58.js?v=20261226130000';
+import { escapeHtml as esc, toast, confirmDialog, icon } from '../ui.js?v=20261226131500';
+import * as store from '../store.js?v=20261226131500';
+import { appIcon58 } from '../app-icons-58.js?v=20261226131500';
 
 export const id = 'appmarket';
 export const name = '应用市场';
 export const iconName = 'grid';
 
-const V = '20261226130000';
+const V = '20261226131500';
 const HIDDEN = 'hiddenApps';
 export const CORE = new Set(['chat', 'settings', 'appmarket', 'beautify', 'reminder', 'journal']);
 const CATS = [
@@ -68,8 +68,8 @@ export async function render(root, ctx = {}) {
     };
     const hiddenCount = APPS.filter(a => hid.has(a.id)).length;
     root.innerHTML = `<div class="am-home">
-      <header class="am-top"><div><h1>应用市场</h1><small>App Store · ${APPS.length - hiddenCount} 个在桌面</small></div>
-        <span class="am-topr"><button class="am-ib" data-a="desk" aria-label="回到桌面"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/></svg></button></span></header>
+      <header class="am-top"><div><h1 class="ex-back" data-a="desk" role="button" aria-label="回到桌面">应用市场</h1><small>App Store · ${APPS.length - hiddenCount} 个在桌面</small></div>
+        <span class="am-topr"></span></header>
       <section class="am-hero"><small>做你自己的 App</small><b>一段 HTML 就是一个小 App</b><p>在沙盒里运行，可以存东西、可以调用你配好的 AI，还能放到桌面上。</p>
         <span class="am-hero__btns"><button data-a="new">新建</button><button data-a="import">导入包</button></span></section>
       <div class="am-seg">${[['all', '全部'], ['mine', '我的 App' + (customs.length ? ' ' + customs.length : '')], ['hidden', '已移除' + (hiddenCount ? ' ' + hiddenCount : '')]].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>

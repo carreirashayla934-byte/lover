@@ -2,8 +2,8 @@
 // 样式参考小雪发的素材：IMG_2217（头像+Online+爱心计数）、IMG_2106（Today's Pick）、IMG_2482（白色软卡：new message /
 // miss you / endless dream 播放器 / daily reminder / notes / today 日历）、IMG_2480（My heart → Your heart 车票、NOW IS 位置卡）。
 // 黑白极简：白色大圆角卡、黑色胶囊、圆形角标；不加新颜色。数据都来自本地（人设、聊天、提醒、备忘、音乐、慢递），不调用 API。
-import * as store from './store.js?v=20261226130000';
-import { escapeHtml as esc } from './ui.js?v=20261226130000';
+import * as store from './store.js?v=20261226131500';
+import { escapeHtml as esc } from './ui.js?v=20261226131500';
 
 const KEY = 'deskWidgets';
 const DEFAULT_ITEMS = [{ id: 'w1', type: 'together' }, { id: 'w2', type: 'online' }, { id: 'w3', type: 'today' }];
@@ -50,7 +50,7 @@ async function role(cfg) {
   if (!p) return null;
   const chats = (await store.getAll('chats').catch(() => [])) || [];
   const chat = chats.filter(c => c.personaId === p.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
-  let st = null; try { const C = await import('./character-state.js?v=20261226130000'); st = await C.getState(p.id) || (chat && await C.getState(chat.id)); } catch (_) {}
+  let st = null; try { const C = await import('./character-state.js?v=20261226131500'); st = await C.getState(p.id) || (chat && await C.getState(chat.id)); } catch (_) {}
   let thought = ''; try { const X = window.pbExtras; const t = X?.latestThought ? await X.latestThought(p.id) : null; thought = t?.text || ''; } catch (_) {}
   return { p, chat, st, thought, avatar: chat?.avatar || p.avatar || '', name: chat?.title || p.name || 'TA' };
 }
@@ -73,8 +73,8 @@ async function ctxData() {
   let msgs = [];
   if (r?.chat) { try { msgs = ((await store.getByIndex('messages', 'chatId', r.chat.id)) || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); } catch (_) {} }
   let tz = { tz: '', city: '' }, RL = null;
-  try { RL = await import('./apps/chat/reply-lean.js?v=20261226130000'); if (r?.p) tz = await RL.personaTz(r.p.id); } catch (_) {}
-  let MP = null; try { MP = await import('./system/music-player.js?v=20261226130000'); } catch (_) {}
+  try { RL = await import('./apps/chat/reply-lean.js?v=20261226131500'); if (r?.p) tz = await RL.personaTz(r.p.id); } catch (_) {}
+  let MP = null; try { MP = await import('./system/music-player.js?v=20261226131500'); } catch (_) {}
   return { cfg, r, me, msgs, tz, RL, MP };
 }
 
@@ -150,7 +150,7 @@ const W = {
       <span>${wk} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><small>${esc(tz.city || (tz.tz ? RL?.tzName?.(tz.tz) || '' : '和你同一个时间'))}${mood ? ' · ' + esc(mood) : ''}</small></div>`;
   },
   async letter({ r }) {
-    let ls = []; try { ls = (await import('./system/letters.js?v=20261226130000')).list(); } catch (_) {}
+    let ls = []; try { ls = (await import('./system/letters.js?v=20261226131500')).list(); } catch (_) {}
     const unread = ls.filter(x => x.from === 'ta' && x.status === 'arrived' && !x.read).length;
     const road = ls.filter(x => x.status === 'transit').sort((a, b) => a.deliverAt - b.deliverAt)[0];
     let line = '写一封慢一点的信';
@@ -201,7 +201,7 @@ export function bindWidgetPage(grid, { openApp, rerender, host }) {
     if (del) { const c = getCfg(); setCfg({ items: c.items.filter(x => x.id !== del.dataset.del) }); setTimeout(() => rerender(true), 0); return; }
     if (page.classList.contains('is-edit') || page._dragged) { page._dragged = false; const w = t.closest('[data-wid]'); if (w && page.classList.contains('is-edit')) { const it = getCfg().items.find(x => x.id === w.dataset.wid); if (it && (it.type === 'bubble' || it.type === 'countdown')) openItemSheet(sheetHost, it, () => rerender(true)); } return; }
     const mu = t.closest('[data-mu]');
-    if (mu) { try { const P = await import('./system/music-player.js?v=20261226130000'); P?.[mu.dataset.mu === 'prev' ? 'prev' : mu.dataset.mu === 'next' ? 'next' : 'toggle']?.(); setTimeout(() => rerender(), 300); } catch (_) {} return; }
+    if (mu) { try { const P = await import('./system/music-player.js?v=20261226131500'); P?.[mu.dataset.mu === 'prev' ? 'prev' : mu.dataset.mu === 'next' ? 'next' : 'toggle']?.(); setTimeout(() => rerender(), 300); } catch (_) {} return; }
     const rem = t.closest('[data-rem]');
     if (rem) { const r = await store.get('reminders', rem.dataset.rem); if (r) { await store.put('reminders', { ...r, done: !r.done, updatedAt: Date.now() }); rerender(); } return; }
     const card = t.closest('[data-dw]'); if (!card) return;
@@ -301,7 +301,7 @@ export async function openWidgetSheet(host, { onDone } = {}) {
   const cfg = getCfg();
   const ps = (await store.getAll('personas').catch(() => [])) || [];
   const curRole = cfg.roleId || ps.find(x => x.active)?.id || ps[0]?.id || '';
-  const Xm = window.pbExtras || await import('./extras.js?v=20261226130000');
+  const Xm = window.pbExtras || await import('./extras.js?v=20261226131500');
   const mode = Xm.getWidgetMode?.() || 'date';
   const { mask, close } = sheet(host, `<h3>小组件</h3>
     <div class="dw-sec"><span>顶部卡片</span><div class="dw-pills">${[['date', '日期'], ['state', '内心状态'], ['thought', '心声']].map(([k, l]) => `<button class="dw-p${mode === k ? ' is-on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div></div>

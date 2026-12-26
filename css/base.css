@@ -299,7 +299,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261226130000');
+  background-image: url('../assets/glyphs-sheet.png?v=20261226131500');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -307,12 +307,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261226130000');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261226131500');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261226130000'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261226131500'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261226130000');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261226131500');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -324,3 +324,20 @@ body {
 /* 性能（2026-12-22）：App 全屏打开后，下面的桌面（20 多个带模糊的图标/小组件）不再参与绘制；
    开窗动画结束（.36s）后才藏，关窗时立刻显示。玻璃窗口后面看到的仍是 #wallpaper 壁纸。 */
 #phone:has(#windows > .window.is-open:not(.is-closing)) .desktop{visibility:hidden;transition:visibility 0s .36s}
+
+/* 统一退出（2026-12-26）：左上角「‹ 标题」，点文字退出；小房子和右上角「返回」不再显示。
+   电话 / 音乐 / 消息 / 人设卡 自带顶栏，不受影响（它们的 .appbar 本来就隐藏）。 */
+.appbar__home { display: none !important; }
+.appbar__actions [title="返回"], .appbar__actions [aria-label="返回"] { display: none !important; }
+.appbar__title, .ex-back {
+  flex: 0 1 auto; margin-right: auto; display: inline-flex; align-items: center; gap: 2px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  min-height: 44px; transition: opacity 120ms cubic-bezier(.23,1,.32,1);
+}
+.appbar__title::before, .ex-back::before {
+  content: ""; flex: none; width: .62em; height: .9em; margin-left: -2px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 20'%3E%3Cpath d='M10 2 2 10l8 8' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 20'%3E%3Cpath d='M10 2 2 10l8 8' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.appbar__title:active, .ex-back:active { opacity: .45; }
+.ex-back { min-height: 0; margin-right: 0; display: flex; width: fit-content; }
