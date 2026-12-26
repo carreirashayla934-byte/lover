@@ -109,7 +109,7 @@ export function openDiag() {
   document.addEventListener('pb:frame-resize', refresh);
 
   // 补读 manifest 的 display，确认配置有没有被浏览器拿到
-  Promise.resolve().then(() => fetch(document.querySelector('link[rel=manifest]')?.href || './manifest.webmanifest?v=20261226132427'))
+  Promise.resolve().then(() => fetch(document.querySelector('link[rel=manifest]')?.href || './manifest.webmanifest?v=20261226132531'))
     .then(r => r.json()).then(mf => {
       const r = card.querySelector('.diag-card__r:nth-child(4)');
       if (r && !card.querySelector('[data-k="manifest.display"]')) r.insertAdjacentHTML('afterend',
