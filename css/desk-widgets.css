@@ -239,3 +239,6 @@
 .desktop.is-editing .dg-w .dw-del{display:grid}
 .desktop.is-editing .dg-w>.dw-card{pointer-events:none}
 .dg-w.is-drag{animation:none !important;z-index:9;transition:none}
+/* 小的混排小组件永远是正方形（2026-12-27）；图标放大时，那两行自己长高去迁就它，不会把小组件压扁 */
+.desktop__grid:not(.is-widgets) .dg-w.dw-w--small{align-self:start}
+.desktop__grid:not(.is-widgets) .dg-w.dw-w--small>.dw-card{height:auto;aspect-ratio:1/1 !important}
