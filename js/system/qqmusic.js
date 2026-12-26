@@ -2,7 +2,7 @@
 // 和网易云一样，网页不能直接连 QQ 音乐，走开源的 qq-music-api 服务（yakult-green-tea/qq-music-api，Node / Docker / Vercel 都能部署）。
 // 扫码流程和网易云同形：/login/qr/key?channel= → /login/qr/create → /login/qr/check（801 等扫 / 802 已扫 / 803 成功 / 800 过期）。
 // 登录后服务给一个会话 token，之后每个请求带 X-QQ-Session 头。kv qqmusicCfg = { base, token, profile, channel }
-import * as store from '../store.js?v=20261226163346';
+import * as store from '../store.js?v=20261226163537';
 
 const KEY = 'qqmusicCfg';
 export const cfg = () => ({ base: '', token: '', profile: null, ...(store.kvGet(KEY, {}) || {}) });

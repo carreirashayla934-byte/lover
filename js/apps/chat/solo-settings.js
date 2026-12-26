@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226163346';
-import * as store from '../../store.js?v=20261226163346';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226163346';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226163346';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226163346';
-import * as proactive from '../../proactive.js?v=20261226163346';
-import * as characterState from '../../character-state.js?v=20261226163346';
-import { formatPhoneCode } from '../../phone-code.js?v=20261226163346';
-import * as chatPrefs from '../../chat-prefs.js?v=20261226163346';
-import * as anxiety from '../../anxiety.js?v=20261226163346';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226163537';
+import * as store from '../../store.js?v=20261226163537';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226163537';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226163537';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226163537';
+import * as proactive from '../../proactive.js?v=20261226163537';
+import * as characterState from '../../character-state.js?v=20261226163537';
+import { formatPhoneCode } from '../../phone-code.js?v=20261226163537';
+import * as chatPrefs from '../../chat-prefs.js?v=20261226163537';
+import * as anxiety from '../../anxiety.js?v=20261226163537';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -60,6 +60,7 @@ export function createSoloSettings(D) {
       { k: 'ritualCall', label: '早安 / 晚安电话', type: 'sw', desc: '打不打、几点打，由 AI 按 TA 的人设决定' },
       { k: 'anniMention', label: '纪念日 TA 会提起', type: 'sw', desc: '在一起的整百天、周年和日历里的纪念日；在不在意看人设' },
       { k: 'charLife', label: 'TA 自己过日子', type: 'sw', desc: '没聊天时 TA 也在过自己的一天，过后会自然跟你提起' },
+      { k: 'hotTopics', label: 'TA 会刷热搜', type: 'sw', desc: '微博、B站、知乎的真实热榜当背景，TA 感兴趣的会跟你聊' },
       { k: 'charLifeList', label: 'TA 最近在干嘛', type: 'nav', desc: '看 TA 这几天自己经历的小事' },
       { k: 'rituals', label: 'TA 的习惯', type: 'nav', desc: '看 AI 按人设定下的早晚电话、纪念日态度和说话声音' },
       { k: 'anxietyFollow', label: '焦虑连发', type: 'sw', desc: '刚回复完没回，就追问 2-3 条', on: 1 },
@@ -164,7 +165,7 @@ export function createSoloSettings(D) {
   function soloSwState(chat, k) {
     const cid = chat.id, p = chatPrefs.getChatPrefs(cid), t = getTransConfig(), s = characterState.getSettings();
     switch (k) {
-      case 'proactiveCall': case 'ritualCall': case 'anniMention': case 'charLife': return store.kvGet(soloKey(cid, k), 1) ? true : false;
+      case 'proactiveCall': case 'ritualCall': case 'anniMention': case 'charLife': case 'hotTopics': return store.kvGet(soloKey(cid, k), 1) ? true : false;
       case 'pin': { const v = store.kvGet(soloKey(cid, k), null); return v === null ? !!chat.pinned : v === 1; }
       case 'nativeStatus': return (window.__pbInner?.getRegionConfig?.(cid)?.mode || 'native') === 'native';
       case 'bilingual': return !!t.transModeB;
@@ -264,7 +265,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226163346');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226163537');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -405,7 +406,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charLifeList') {
-      const L = await import('../../system/char-life.js?v=20261226163346');
+      const L = await import('../../system/char-life.js?v=20261226163537');
       const rid = chat.personaId || '';
       const evs = rid ? await L.listEvents(rid, 30) : [];
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -423,7 +424,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'rituals') {
-      const R = await import('../../system/persona-rituals.js?v=20261226163346');
+      const R = await import('../../system/persona-rituals.js?v=20261226163537');
       const rid = chat.personaId || '';
       const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
       const plan = rid ? R.cachedPlan(rid) : null;
@@ -447,7 +448,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226163346');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226163537');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;

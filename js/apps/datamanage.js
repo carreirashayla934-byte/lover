@@ -1,8 +1,8 @@
 // 数据管理：iOS 风格深色数据管理页（作为「设置」里的子页，不是独立 App）。
 // 三屏参考图从上到下：数据概览 / 本地保护 / 媒体管理 / 存储空间 / 备份与恢复 / 云端备份 / 按模块清理。
 // 已有模块接真实数据；未实现的模块（云备份、资源集市、创作与玩法）只做占位，点按给提示。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226163346';
-import * as store from '../store.js?v=20261226163346';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226163537';
+import * as store from '../store.js?v=20261226163537';
 
 // 10 个模块 → 对应数据仓库。
 // stores: 参与占用统计与导出的仓库；clear: 清理时清空的仓库。
@@ -48,7 +48,7 @@ export async function render(host, ctx, back) {
   const autoClean = store.kvGet('dmAutoClean', true);
   const backupScope = store.kvGet('dmBackupScope', 'all');
   const noMedia = store.kvGet('dmNoMedia', false);
-  const C = await import('../cloud-backup.js?v=20261226163346');
+  const C = await import('../cloud-backup.js?v=20261226163537');
 
   const switchHtml = (on) => `<span class="dm-switch ${on ? 'is-on' : ''}"><i></i></span>`;
 
