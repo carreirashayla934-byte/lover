@@ -70,3 +70,7 @@
 - 音效库：`assets/sfx/*.mp3`（Kenney CC0，许可证在同目录）；`sound.js` LIBRARY + 每种场景可选（kv fhSoundPick_<kind>），场景 send/receive/key/sheetOpen/sheetClose/widgetAdd/widgetDel，调用 window.fhBeep(kind)。
 - 转场手势：`js/motion-gestures.js`（window.pbMotion）：左边缘侧滑返回（子页点它的返回按钮，否则 closeApp，底层 0.3× 视差+由暗变亮）、景深弹层 depthOpen/depthClose/depth(p,{drag})（背景 0.92×、压暗 34%，样式在 motion.css）、launchFrom(el) 让下一次 openApp 从小组件卡片放大。新弹层记得调 depthOpen/depthClose 并加进 OPEN_SHEETS。转账/亲属卡新卡片 cc-flip-in 3D 翻转。
 - 混排：deskWidgets item 带 page/row/col 时放在 App 页（main.js renderPlacedWidgets、capOf/startOf 分页按格子扣容量；DW.freeSpot/moveTo/removeItem/itemHtml）。小 2×2、整行 4×2，一页 3 行。
+
+## 2026-12-27 开屏
+- 开屏两种：白色（默认，照用户参考图：纸白细点 + 黑色星空画框 + 灰色颗粒月亮 + 墨框铺开动画）/ 黑色（原星空壁纸 + 照片）。kv `bootStyle`（'white'|'black'），美化 › 开屏动画切换。
+- 风格必须首帧前定：index.html 里 #booting 开头的内联脚本只读 localStorage `mp:bootStyle` 写到 `data-boot`（store.js 还没加载，这是唯一例外，写入仍走 kvSet）。白色样式全在 css/booting.css 末尾 `.booting[data-boot="white"]`，额外层在 booting.js 的 paintWhiteExtras。

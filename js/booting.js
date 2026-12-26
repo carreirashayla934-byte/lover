@@ -22,6 +22,10 @@ export function initBooting(container, onEnter) {
   const root = container.querySelector('.Qixian-lmg-widget');
   if (!root) return;
   root.dataset.qixianReady = '1';
+  // 白色版（默认，照用户参考图）：纸白底 + 灰色细点、黑色星空画框、黑色颗粒边、画框外的月亮是灰色颗粒；
+  // 黑色版就是原来的星空壁纸 + 黑白照片。风格由 index.html 首帧前写到 data-boot。
+  const white = container.dataset.boot !== 'black';
+  if (white) paintWhiteExtras(container, root);
 
   /* 1. 亚像素级纤细离屏 Canvas 星尘（粒径大幅缩小，化作细腻银雾紧贴画框边缘） */
   const frames = root.querySelectorAll('.Qixian-lmg-frame');
@@ -33,7 +37,7 @@ export function initBooting(container, onEnter) {
       const rect = frame.getBoundingClientRect();
       const fw = Math.max(220, Math.round(rect.width || 420));
       const fh = Math.max(112, Math.round(rect.height || 215));
-      const pad = 14;
+      const pad = white ? 20 : 14;
       const cw = fw + pad * 2;
       const ch = fh + pad * 2;
 
@@ -62,8 +66,9 @@ export function initBooting(container, onEnter) {
       }
 
       /* 纤细星尘微粒：半径由 0.4~1.18px 压细至 0.22~0.64px，外晕同步收薄 */
-      const maxParticleSpread = 9.0;
-      for (let i = 0; i < 155; i++) {
+      const maxParticleSpread = white ? 13.5 : 9.0;
+      const ink = white ? '20, 20, 22' : '255, 255, 255';
+      for (let i = 0; i < (white ? 520 : 155); i++) {
         const side = i % 4;
         const u = Math.pow(nextRand(), 3.45);
         const outward = 0.12 + u * maxParticleSpread;
@@ -75,19 +80,19 @@ export function initBooting(container, onEnter) {
         const alpha = (0.22 + nextRand() * 0.66) * Math.pow(falloff, 0.82);
 
         ctx.beginPath();
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + (alpha * 0.22).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(' + ink + ', ' + (alpha * 0.22).toFixed(3) + ')';
         ctx.arc(pos.x, pos.y, r * 1.85, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.beginPath();
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(' + ink + ', ' + alpha.toFixed(3) + ')';
         ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
         ctx.fill();
       }
 
       /* 雾状微米细砂：半径由 0.28~0.73px 压细至 0.15~0.38px，质感细腻如霜粉 */
-      const maxGrainSpread = 6.8;
-      for (let j = 0; j < 280; j++) {
+      const maxGrainSpread = white ? 12 : 6.8;
+      for (let j = 0; j < (white ? 900 : 280); j++) {
         const side = j % 4;
         const u = Math.pow(nextRand(), 3.85);
         const outward = u * maxGrainSpread;
@@ -99,7 +104,7 @@ export function initBooting(container, onEnter) {
         const gAlpha = (0.2 + nextRand() * 0.56) * Math.pow(falloff, 0.76);
 
         ctx.beginPath();
-        ctx.fillStyle = 'rgba(248, 248, 252, ' + gAlpha.toFixed(3) + ')';
+        ctx.fillStyle = white ? 'rgba(30, 30, 32, ' + (gAlpha * 0.8).toFixed(3) + ')' : 'rgba(248, 248, 252, ' + gAlpha.toFixed(3) + ')';
         ctx.arc(pos.x, pos.y, gr, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -192,8 +197,10 @@ export function initBooting(container, onEnter) {
       posGroup.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ') rotate(' + tilt.toFixed(1) + ')');
 
       const revealGroup = document.createElementNS(svgNS, 'g');
-      revealGroup.setAttribute('class', 'Qixian-moon-reveal');
-      const moonDelay = 0.2 + visibleMoonSeq * 0.07;
+      // 白色版：落在白底上的月亮（不在任何画框里）画成灰色颗粒，像参考图里画框之间那串
+      const outside = !inRect(pt.x, pt.y, rectOne, -4) && !inRect(pt.x, pt.y, rectTwo, -4) && !inRect(pt.x, pt.y, rectThree, -4);
+      revealGroup.setAttribute('class', 'Qixian-moon-reveal' + (outside ? ' is-out' : ''));
+      const moonDelay = (white ? 1.15 : 0.2) + visibleMoonSeq * 0.07;  // 白色版等墨框铺开再出月亮
       revealGroup.style.setProperty('--qixian-moon-delay', moonDelay.toFixed(3) + 's');
       visibleMoonSeq++;
 
@@ -271,4 +278,69 @@ export function initBooting(container, onEnter) {
 
   // 开机动画：无需滚动检测，入场即主动触发渐显
   requestAnimationFrame(function(){ requestAnimationFrame(triggerReveal); });
+}
+
+/* ===== 白色版的额外层：满屏灰色细点 + 画框里的黑色星空 + 月亮颗粒滤镜 ===== */
+function paintWhiteExtras(container, root) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let seed = 20261227;
+  const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+
+  // 1. 纸面细点：越靠中间越少一点，边缘略密，深浅不一
+  const grain = container.querySelector('.booting__grain');
+  if (grain) {
+    const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight;
+    grain.width = Math.round(w * dpr); grain.height = Math.round(h * dpr);
+    const g = grain.getContext('2d');
+    if (g) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(w * h / 120);
+      for (let i = 0; i < n; i++) {
+        const x = rnd() * w, y = rnd() * h;
+        const r = rnd() < 0.08 ? 0.7 + rnd() * 0.7 : 0.25 + rnd() * 0.45;
+        g.fillStyle = 'rgba(40, 40, 44, ' + (0.08 + rnd() * 0.4).toFixed(3) + ')';
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+
+  // 2. 画框：纯黑星空（替换黑色版里的照片），星星大小亮度随机，少数会闪
+  root.querySelectorAll('.Qixian-lmg-picture').forEach((pic) => {
+    const rect = pic.getBoundingClientRect();
+    const w = Math.max(200, rect.width || 195), h = Math.max(100, rect.height || 100);
+    const c = document.createElement('canvas');
+    c.className = 'booting__stars';
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const x = c.getContext('2d');
+    if (!x) return;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(w * h / 38);
+    for (let i = 0; i < n; i++) {
+      const big = rnd() < 0.05;
+      x.fillStyle = 'rgba(255, 255, 255, ' + (big ? 0.85 : 0.15 + rnd() * 0.55).toFixed(3) + ')';
+      x.beginPath(); x.arc(rnd() * w, rnd() * h, big ? 0.6 + rnd() * 0.5 : 0.2 + rnd() * 0.35, 0, Math.PI * 2); x.fill();
+    }
+    pic.appendChild(c);
+    // 闪烁的几颗单独做成元素，交给 CSS 动画
+    for (let k = 0; k < 5; k++) {
+      const s = document.createElement('i');
+      s.className = 'booting__twinkle';
+      s.style.left = (6 + rnd() * 88).toFixed(1) + '%';
+      s.style.top = (8 + rnd() * 84).toFixed(1) + '%';
+      s.style.animationDelay = (1.2 + rnd() * 2.6).toFixed(2) + 's';
+      pic.appendChild(s);
+    }
+  });
+
+  // 3. 白底月亮的颗粒滤镜：噪点做 alpha 门限，月亮变成一粒粒灰点
+  const defs = root.querySelector('.Qixian-lmg-moons defs');
+  if (defs && !defs.querySelector('#Qixian-moon-grain')) {
+    defs.insertAdjacentHTML('beforeend',
+      '<filter id="Qixian-moon-grain" x="-30%" y="-30%" width="160%" height="160%">' +
+        '<feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="soft"/>' +
+        '<feTurbulence type="fractalNoise" baseFrequency="1.35" numOctaves="2" seed="7" result="noise"/>' +
+        '<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.75" result="dots"/>' +
+        '<feComposite in="soft" in2="dots" operator="in"/>' +
+      '</filter>');
+  }
 }

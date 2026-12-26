@@ -269,3 +269,59 @@
     width: 31.5% !important;
   }
 }
+
+/* ================================================================
+   白色版开屏（默认，2026-12-27 照用户参考图 IMG_2602）
+   纸白底 + 灰色细点；画框是纯黑星空，四周黑色颗粒晕开；
+   画框里的月亮保持白色，落在白底上的月亮是灰色颗粒。黑色版 = 上面原样式（data-boot="black"）。
+   ================================================================ */
+.booting__grain { display: none; }
+.booting[data-boot="white"] { background: #f6f6f3; }
+.booting[data-boot="white"] .booting__bg { display: none; }
+.booting[data-boot="white"] .booting__grain {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+  opacity: 0; animation: boot-grain-in 1.4s ease .05s forwards, boot-grain-drift 9s ease-in-out 1.5s infinite alternate;
+}
+@keyframes boot-grain-in { to { opacity: 1; } }
+@keyframes boot-grain-drift { 0% { transform: translate3d(0,0,0); opacity: 1; } 100% { transform: translate3d(-3px,-5px,0); opacity: .82; } }
+
+.booting[data-boot="white"] .Qixian-lmg-widget { color: #1a1a1c !important; }
+.booting[data-boot="white"] .Qixian-lmg-frame {
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.10) !important;
+  /* 墨从左往右铺开，再整体落定 */
+  clip-path: inset(0 100% 0 0);
+  transition:
+    opacity .5s ease var(--qixian-frame-delay, 0s),
+    transform .9s cubic-bezier(.22,1,.36,1) var(--qixian-frame-delay, 0s),
+    clip-path 1s cubic-bezier(.65,0,.35,1) var(--qixian-frame-delay, 0s) !important;
+}
+.booting[data-boot="white"] .Qixian-lmg-widget.Qixian-is-visible .Qixian-lmg-frame { clip-path: inset(-30px -30px -30px -30px); }
+.booting[data-boot="white"] .Qixian-lmg-picture { background: #000 !important; }
+.booting[data-boot="white"] .Qixian-lmg-picture img { display: none !important; }
+.booting__stars { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; animation: boot-grain-in 1.2s ease .6s forwards; }
+.booting__twinkle {
+  position: absolute; width: 2px; height: 2px; margin: -1px 0 0 -1px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 4px 1px rgba(255,255,255,.75); opacity: 0;
+  animation: boot-twinkle 2.8s ease-in-out infinite;
+}
+@keyframes boot-twinkle { 0%,100% { opacity: 0; transform: scale(.5); } 45% { opacity: 1; transform: scale(1.25); } }
+.booting[data-boot="white"] .Qixian-lmg-dust-canvas { left: -20px !important; top: -20px !important; width: calc(100% + 40px) !important; height: calc(100% + 40px) !important; }
+
+.booting[data-boot="white"] .Qixian-lmg-label {
+  color: #141416 !important; text-shadow: none !important;
+  font-size: 10px !important; letter-spacing: .24em !important;
+}
+.booting[data-boot="white"] .Qixian-lmg-caption {
+  color: #141416 !important; text-shadow: none !important;
+}
+.booting[data-boot="white"] .booting__quote { color: rgba(20,20,22,.78); text-shadow: none; }
+.booting[data-boot="white"] .booting__enter { color: rgba(20,20,22,.6); text-shadow: none; }
+
+/* 白底上的月亮：灰色颗粒，没有白色光晕和描边 */
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out { filter: url(#Qixian-moon-grain); }
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-halo,
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-rim,
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-crater { display: none !important; }
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-lit { fill: rgba(70,70,74,.78) !important; }
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-earthshine { stroke: rgba(70,70,74,.25) !important; }
+.booting[data-boot="white"] .Qixian-lmg-widget.Qixian-is-visible .Qixian-moon-reveal.is-out { opacity: .85 !important; }

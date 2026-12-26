@@ -1,7 +1,7 @@
 // 阅读 App —— 对方「阅读」：书架 + 摘录，每句 [感受] 进逐页心声。
-import { el, icon } from '../ui.js?v=20261227030929';
-import * as store from '../store.js?v=20261227030929';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261227030929';
+import { el, icon } from '../ui.js?v=20261227040519';
+import * as store from '../store.js?v=20261227040519';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261227040519';
 
 export const id = 'reading';
 export const name = '阅读';
