@@ -1,16 +1,18 @@
-// 后台推送客户端（2026-12-26）：配合 server/push-worker（你自己部署的 Cloudflare Worker）。
+// 后台推送客户端（2026-12-26）：配合 server/push-pages（你自己部署在 Cloudflare Pages 上的推送接口，地址形如 https://项目名.pages.dev；
+// 2026-12-27 从 workers.dev 迁过来，因为 workers.dev 在国内基本连不上）。定时由 server/push-cron 负责。
 // - 开启：申请通知权限 → 订阅 Web Push → 登记到 Worker
 // - 同步：网页开着时每 2 分钟把「主动发信息要用的东西」发给 Worker（人设、记忆、最近 20 条、频率、睡眠时段、模型接口），
 //         网页切到后台时再发一次并标记"不在线"，Worker 才开始接手
 // - 取回：打开 / 回到小手机时，把 Worker 写好的消息放进聊天记录（和主动消息一样有未读）
 // 配置 kv pushCfg {url, secret, on}；SW 从 Cache Storage「pb-push-cfg」读地址和口令去取通知文字。
-import * as store from '../store.js?v=20261226201729';
-import { getConfig, chatReady } from '../api.js?v=20261226201729';
+import * as store from '../store.js?v=20261227013810';
+import { getConfig, chatReady } from '../api.js?v=20261227013810';
 
 const KEY = 'pushCfg';
 export const getCfg = () => ({ url: '', secret: '', on: false, ...(store.kvGet(KEY, {}) || {}) });
 export const setCfg = (p) => { const n = { ...getCfg(), ...p }; store.kvSet(KEY, n); return n; };
-const base = (c = getCfg()) => String(c.url || '').trim().replace(/\/+$/, '');
+// 只填项目名也行：自动补成 https://项目名.pages.dev
+const base = (c = getCfg()) => { let u = String(c.url || '').trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//.test(u)) u = 'https://' + (u.includes('.') ? u : u + '.pages.dev'); return u; };
 const call = async (path, body, { keepalive = false } = {}) => {
   const c = getCfg();
   const r = await fetch(base(c) + path, { method: body ? 'POST' : 'GET', keepalive, headers: { 'content-type': 'application/json', 'x-secret': c.secret }, body: body ? JSON.stringify(body) : undefined });
@@ -50,7 +52,7 @@ export const test = () => call('/test', {});
 export const status = () => call('/status');
 
 async function snapshot(alive) {
-  const P = await import('../proactive.js?v=20261226201729');
+  const P = await import('../proactive.js?v=20261227013810');
   const api = await getConfig();
   const roles = [];
   if (P.getGlobalEnabled() && chatReady(api)) {
@@ -63,7 +65,7 @@ async function snapshot(alive) {
       if (!chat) continue;
       const persona = await store.get('personas', roleId).catch(() => null);
       let system = '';
-      try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226201729'); system = '角色人设：\n' + buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
+      try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261227013810'); system = '角色人设：\n' + buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
       try { const mem = await window.pbSystem?.memory?.formatInjection?.(roleId, '', { maxChars: 900 }); if (mem) system += '\n\n' + mem; } catch (_) {}
       const ms = ((await store.getByIndex('messages', 'chatId', chat.id)) || []).filter(m => m.role === 'user' || m.role === 'assistant').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       const lastUser = [...ms].reverse().find(m => m.role === 'user');

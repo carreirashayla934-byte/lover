@@ -1,10 +1,12 @@
-// 小手机 · 后台推送 Worker（Cloudflare Workers，2026-12-26）
+// 小手机 · 后台推送接口（Cloudflare Pages「高级模式」_worker.js；2026-12-27 从 Worker 迁过来，
+// 因为 workers.dev 在国内基本连不上，pages.dev 通常能直连）
 // 作用：网页关掉以后，TA 还能按你设的频率主动给你发消息，手机上弹系统通知。
 // 做法：网页定时把「主动发信息要用的东西」（人设、记忆、最近聊天、你的模型接口）同步到这里；
 //       Cron 每 10 分钟检查一次，到点就调用你的模型写一条消息，存进待取列表，再发一个不带内容的 Web Push；
 //       手机上的 Service Worker 收到后来这里取文字弹通知，下次打开小手机时消息自动进聊天记录。
 // 只服务你一个人：所有接口都要带 SECRET（在 Worker 的变量里设置）。数据存在你自己的 KV 里。
-// 绑定：KV 命名空间绑定名 PUSH；变量 SECRET；Cron 触发器 */10 * * * *
+// 绑定：KV 命名空间绑定名 PUSH；变量 SECRET。
+// Pages 没有定时触发：由 server/push-cron 那个只管定时的 Worker（或任意外部定时服务）每 10 分钟 POST /tick 一次。
 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...CORS } });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type,x-secret', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
@@ -99,6 +101,8 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
+    if (url.pathname === '/' && req.method === 'GET') return new Response('小手机推送接口已部署' + (env.PUSH ? '' : '（还没绑定 KV：PUSH）') + (env.SECRET ? '' : '（还没设置 SECRET）'), { headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } });
+    if (!env.PUSH) return J({ error: '没绑定 KV（变量名 PUSH）' }, 500);
     if (!env.SECRET || (req.headers.get('x-secret') || url.searchParams.get('s')) !== env.SECRET) return J({ error: 'secret' }, 401);
     const p = url.pathname.replace(/\/+$/, '');
     if (p === '/vapid') return J({ key: (await vapid(env)).pub });
@@ -144,5 +148,4 @@ export default {
     if (p === '/tick' && req.method === 'POST') return J(await tick(env));
     return J({ error: 'not found' }, 404);
   },
-  async scheduled(_e, env, ctx) { ctx.waitUntil(tick(env)); },
 };

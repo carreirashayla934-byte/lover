@@ -64,4 +64,4 @@
 - 云端备份：cloud-backup.js `type` = rest / github / webdav；备份前删掉 kv cloudBackupCfg。
 - 音色：`js/system/tts.js`（system / minimax / openai 兼容），语音消息和通话都走 `TTS.speak`；iOS 要在点击里先 `TTS.unlock()`。
 - 首次引导：`js/system/quick-setup.js`（kv quickSetupShown）；聊天「还没配置 API」提示里也能打开。
-- 后台推送：`server/push-worker/`（Cloudflare Worker + KV + Cron，不带内容的 VAPID 推送，SW 去 /pending 取文字）；客户端 `js/system/push-client.js`（kv pushCfg，SW 读 Cache Storage「pb-push-cfg」）。网页在线时 Worker 不发（aliveAt）。
+- 后台推送：`server/push-pages/_worker.js`（Cloudflare Pages 高级模式，KV 绑定 PUSH + 密钥 SECRET；不带内容的 VAPID 推送，SW 去 /pending 取文字）；Pages 没有 Cron，由 `server/push-cron/worker.js`（只管定时的 Worker，变量 PAGES_URL/SECRET）每 10 分钟 POST /tick，也可用外部定时服务 POST /tick?s=SECRET。客户端 `js/system/push-client.js`（kv pushCfg，只填项目名自动补 .pages.dev；SW 读 Cache Storage「pb-push-cfg」）。网页在线时不发（aliveAt）。2026-12-27 从 workers.dev 迁走：国内连不上。
