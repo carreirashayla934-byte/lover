@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226164338';
-import * as store from '../../store.js?v=20261226164338';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226164338';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226164338';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226164338';
-import * as proactive from '../../proactive.js?v=20261226164338';
-import * as characterState from '../../character-state.js?v=20261226164338';
-import { formatPhoneCode } from '../../phone-code.js?v=20261226164338';
-import * as chatPrefs from '../../chat-prefs.js?v=20261226164338';
-import * as anxiety from '../../anxiety.js?v=20261226164338';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226201403';
+import * as store from '../../store.js?v=20261226201403';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226201403';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226201403';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226201403';
+import * as proactive from '../../proactive.js?v=20261226201403';
+import * as characterState from '../../character-state.js?v=20261226201403';
+import { formatPhoneCode } from '../../phone-code.js?v=20261226201403';
+import * as chatPrefs from '../../chat-prefs.js?v=20261226201403';
+import * as anxiety from '../../anxiety.js?v=20261226201403';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -61,6 +61,7 @@ export function createSoloSettings(D) {
       { k: 'anniMention', label: '纪念日 TA 会提起', type: 'sw', desc: '在一起的整百天、周年和日历里的纪念日；在不在意看人设' },
       { k: 'charLife', label: 'TA 自己过日子', type: 'sw', desc: '没聊天时 TA 也在过自己的一天，过后会自然跟你提起' },
       { k: 'hotTopics', label: 'TA 会刷热搜', type: 'sw', desc: '微博、B站、知乎的真实热榜当背景，TA 感兴趣的会跟你聊' },
+      { k: 'hotSource', label: '热搜接口', type: 'nav', desc: '测试能不能拉到热榜；拉不到可以换成自己部署的地址' },
       { k: 'charLifeList', label: 'TA 最近在干嘛', type: 'nav', desc: '看 TA 这几天自己经历的小事' },
       { k: 'ttsVoice', label: 'TA 的声音（音色）', type: 'nav', desc: '接上语音接口后，语音消息和电话都用 TA 自己的音色' },
       { k: 'rituals', label: 'TA 的习惯', type: 'nav', desc: '看 AI 按人设定下的早晚电话、纪念日态度和说话声音' },
@@ -266,7 +267,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226164338');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226201403');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -406,8 +407,28 @@ export function createSoloSettings(D) {
         });
       });
     }
+    if (k === 'hotSource') {
+      const H = await import('../../system/hot-topics.js?v=20261226201403');
+      const c = H.cached();
+      const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      const body = `<span class="menu-desc">默认用开源的 60s API（vikiboss/60s）。拉不到的话，可以按它的说明部署到自己的 Cloudflare，再把地址填这里。</span>
+        <div class="tts-fields"><input class="ui-input" data-hot-base placeholder="${escapeHtml(H.DEFAULT_BASE)}" value="${escapeHtml(store.kvGet('hotBase', '') || '')}" autocapitalize="off"></div>
+        <div class="rt-card" data-hot-out>${c?.items ? `<div class="rt-row"><span>上次拉到</span><b>${fmt(c.at)}</b></div>` + Object.entries(c.items).map(([k, l]) => `<div class="rt-row cl-row"><span>${({ weibo: '微博', bili: 'B站', zhihu: '知乎' })[k] || k}</span><b>${escapeHtml(l.slice(0, 3).join('；'))}</b></div>`).join('') : '<span class="menu-desc">还没拉到过</span>'}</div>
+        <button class="ui-btn ui-btn--primary" data-hot-test>保存并测试</button>`;
+      return soloSubPage(chat, title, body, (page) => {
+        page.querySelector('[data-hot-test]')?.addEventListener('click', async (e) => {
+          await store.kvSet('hotBase', (page.querySelector('[data-hot-base]')?.value || '').trim());
+          e.currentTarget.disabled = true; e.currentTarget.textContent = '拉取中…';
+          const before = H.cached()?.at || 0;
+          const r = await H.refresh({ force: true });
+          if (!r || (r.at || 0) === before) soloToast('没拉到：这个地址连不上，或者不允许网页跨域');
+          else soloToast('拉到了');
+          openSoloNav(chat, 'hotSource');
+        });
+      });
+    }
     if (k === 'ttsVoice') {
-      const T = await import('../../system/tts.js?v=20261226164338');
+      const T = await import('../../system/tts.js?v=20261226201403');
       const rid = chat.personaId || '';
       const c = T.getCfg();
       const opt = (id) => `<button data-tp="${id}" class="${c.provider === id ? 'on' : ''}">${T.PROVIDERS[id].label}</button>`;
@@ -448,7 +469,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charLifeList') {
-      const L = await import('../../system/char-life.js?v=20261226164338');
+      const L = await import('../../system/char-life.js?v=20261226201403');
       const rid = chat.personaId || '';
       const evs = rid ? await L.listEvents(rid, 30) : [];
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -466,7 +487,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'rituals') {
-      const R = await import('../../system/persona-rituals.js?v=20261226164338');
+      const R = await import('../../system/persona-rituals.js?v=20261226201403');
       const rid = chat.personaId || '';
       const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
       const plan = rid ? R.cachedPlan(rid) : null;
@@ -485,12 +506,12 @@ export function createSoloSettings(D) {
           openSoloNav(chat, 'rituals');
         });
         page.querySelector('[data-rt-try]')?.addEventListener('click', () => {
-          import('../../system/tts.js?v=20261226164338').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
+          import('../../system/tts.js?v=20261226201403').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
         });
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226164338');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226201403');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;

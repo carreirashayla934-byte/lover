@@ -3,9 +3,9 @@
 // 小灰字「手机」+ 大细体名字，下方「提醒我 / 信息」，再下「拒绝 / 接听」（Apple 支持文档里的布局）。
 // 30 秒没接 = 未接来电；拒绝 = 已拒绝；信息 = 拒绝并用一句快捷回复发进聊天；提醒我 = 1 小时后提醒回电。
 // 接听后进 call-screen.js 的通话界面，TA 先开口说为什么打来。背景 = 头像取色渐变。图标自绘细线 SVG。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261226164338';
-import * as store from '../../store.js?v=20261226164338';
-import { startCall, avatarGradient } from './call-screen.js?v=20261226164338';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261226201403';
+import * as store from '../../store.js?v=20261226201403';
+import { startCall, avatarGradient } from './call-screen.js?v=20261226201403';
 
 const SV = (d, w = 26, fill = false) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const HANDSET = '<path d="M6.6 2.8c.6-.3 1.3-.1 1.6.5l1.9 3.4c.3.6.2 1.3-.3 1.7L8.4 9.6c1.1 2.4 3.4 4.8 6 6l1.2-1.4c.4-.5 1.1-.6 1.7-.3l3.4 1.9c.6.3.8 1 .5 1.6l-1 2c-.5 1-1.6 1.6-2.7 1.4C10.4 19.8 4.2 13.6 3.2 6.5c-.2-1.1.4-2.2 1.4-2.7z"/>';

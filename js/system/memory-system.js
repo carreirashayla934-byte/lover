@@ -1,6 +1,6 @@
 // js/system/memory-system.js —— 对方「记忆体系」
 // 核心记忆构建 / 注入格式化 / 摘要 / Embedding 语义检索 / 场景记忆 / 便签墙记忆。
-import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261226164338';
+import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261226201403';
 
 const CFG = 'sysMemoryCfg';
 export const DEFAULT_MEM_CFG = { coreLimit: 12, halfLifeDays: 30, digestLen: 160, embedTopK: 6 };
@@ -90,7 +90,7 @@ export async function formatInjection(personaId, query = '', { maxChars = 1200 }
   // ① 记忆条目
   let items = [];
   let E = null;
-  try { E = await import('../memory-engine.js?v=20261226164338'); } catch (_) {}
+  try { E = await import('../memory-engine.js?v=20261226201403'); } catch (_) {}
   // ⓪ 没兑现的约定：单列一块，带日子，到了/过了要主动提
   let promIds = new Set();
   try {
@@ -134,10 +134,10 @@ export async function formatInjection(personaId, query = '', { maxChars = 1200 }
   const stickies = ((await listStickies(personaId)) || []).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   if (stickies.length) parts.push('【便签】\n' + stickies.slice(0, 2).map(s => `- ${s.text}`).join('\n'));
   // ⑤ TA 自己这阵子的生活（char-life）
-  try { const L = await import('./char-life.js?v=20261226164338'); const lb = await L.lifeBlock(personaId); if (lb) parts.push(lb); } catch (_) {}
+  try { const L = await import('./char-life.js?v=20261226201403'); const lb = await L.lifeBlock(personaId); if (lb) parts.push(lb); } catch (_) {}
   // ⑥ 今天刷到的真实热搜（hot-topics）；放最后，超长时先被截掉
   let hot = '';
-  try { const H = await import('./hot-topics.js?v=20261226164338'); hot = await H.hotBlockFor(personaId); } catch (_) {}
+  try { const H = await import('./hot-topics.js?v=20261226201403'); hot = await H.hotBlockFor(personaId); } catch (_) {}
   let out = parts.join('\n\n');
   if (out.length > maxChars) out = out.slice(0, maxChars).replace(/\n[^\n]*$/, '');
   if (hot) out = out ? out + '\n\n' + hot : hot;   // 热搜不占记忆的字数额度
@@ -161,7 +161,7 @@ export async function writeDigest(personaId, kind, messages = []) {
   // AI 摘要：一次轻量请求出「一句话摘要」，没配 API / 失败静默降级为截取拼接
   let text = '', source = 'local';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261226164338');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261226201403');
     const acfg = await getConfig();
     // 省 token：每轮都会写一条「轮次」摘要，以前每轮都额外打一次 API；现在轮次只走本地抽取，AI 摘要留给手动 / 日 / 月 / 剧情
     if (chatReady(acfg) && ['日', '月', '手动总结', '剧情'].includes(kind)) {

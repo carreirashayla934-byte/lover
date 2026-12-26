@@ -2,8 +2,8 @@
 // 每隔几小时（随机 2–5 小时，TA 睡觉时段不写）按人设 + 当下时间生成一件刚经历的小事，存 lifeEvents。
 // 回复、主动消息都会读到最近的几件，TA 会自然地提起（"今天食堂的糖醋排骨居然没了"）。
 // 没配 API 不写任何东西；每段对话可在聊天设置里关（soloSet:<chatId>:charLife，默认开）。
-import * as store from '../store.js?v=20261226164338';
-import { completeChat, getConfig, chatReady } from '../api.js?v=20261226164338';
+import * as store from '../store.js?v=20261226201403';
+import { completeChat, getConfig, chatReady } from '../api.js?v=20261226201403';
 
 const MIN_GAP = 2 * 3600e3, MAX_GAP = 5 * 3600e3;
 let busy = false;
@@ -43,10 +43,10 @@ async function generateFor(chat, persona) {
   const roleId = persona.id;
   const name = persona.name || chat.title || 'TA';
   let desc = '';
-  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226164338'); desc = buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
+  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226201403'); desc = buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
   let timeBlock = '';
   try {
-    const RL = await import('../apps/chat/reply-lean.js?v=20261226164338');
+    const RL = await import('../apps/chat/reply-lean.js?v=20261226201403');
     const p = (store.kvGet('chatPrefs', {}) || {})[chat.id] || {};
     timeBlock = RL.buildTimeBlock({ charName: name, userName: await RL.userDisplayName(), charTz: p.charTz || '', charCity: p.charCity || '' });
   } catch (_) {}

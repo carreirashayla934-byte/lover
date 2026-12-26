@@ -3,18 +3,18 @@
    移植时外链被去掉，字体名回退到系统字体；这里保留原声明，改为本地路径。
    默认不引入本文件，避免请求不存在的字体文件。
    把两个 .ttf 放进 assets/fonts/ 后，在 index.html 的 <head> 加一行即生效：
-   <link rel="stylesheet" href="./css/fonts.css?v=20261226164338" />
+   <link rel="stylesheet" href="./css/fonts.css?v=20261226201403" />
    ============================================================ */
 @font-face {
   font-family: "QixianVeteranTypewriter";
-  src: url("../assets/fonts/veteran_typewriter.ttf?v=20261226164338") format("truetype");
+  src: url("../assets/fonts/veteran_typewriter.ttf?v=20261226201403") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "QixianSourceHanSerifLight";
-  src: url("../assets/fonts/SourceHanSerif_CN_Light.ttf?v=20261226164338") format("truetype");
+  src: url("../assets/fonts/SourceHanSerif_CN_Light.ttf?v=20261226201403") format("truetype");
   font-weight: 300;
   font-style: normal;
   font-display: swap;

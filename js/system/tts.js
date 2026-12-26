@@ -1,8 +1,8 @@
 // 角色音色 TTS（2026-12-26）：每个角色绑一个声音，语音消息和通话都用它。
 // 接口：system = 手机自带朗读（免费，音色看人设 applyVoice）；minimax = MiniMax T2A v2；openai = OpenAI 兼容 /v1/audio/speech（OpenAI、硅基流动等）。
 // Key 用户自己填，存在本机 kv（ttsCfg）；每个角色的音色存 kv ttsVoice:<roleId>。没填 Key 就回落到系统朗读，不造假。
-import * as store from '../store.js?v=20261226164338';
-import { applyVoice } from './persona-rituals.js?v=20261226164338';
+import * as store from '../store.js?v=20261226201403';
+import { applyVoice } from './persona-rituals.js?v=20261226201403';
 
 export const DEFAULT_TTS = { provider: 'system', apiKey: '', baseUrl: '', model: '', defaultVoice: '' };
 export const PROVIDERS = {
