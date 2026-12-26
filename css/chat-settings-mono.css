@@ -223,3 +223,8 @@ html.is-browser-frame .win-msg .page-more .solo-yyk{padding-top:0}
 .rt-row span{color:#8a8a90;flex:none}
 .rt-row b{font-weight:600;color:#111;text-align:right;line-height:1.45}
 [data-rt-gen],[data-rt-try]{width:100%;margin-top:8px}
+/* TA 最近在干嘛（2026-12-26） */
+.cl-row{align-items:flex-start}
+.cl-row span{font-size:11.5px;min-width:78px}
+.cl-row b{flex:1;font-weight:500;text-align:left;line-height:1.5}
+.cl-del{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.05);color:#8a8a90;font-size:15px;line-height:1}

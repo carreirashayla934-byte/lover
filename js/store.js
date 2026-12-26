@@ -2,7 +2,7 @@
 // 铁律：App 里禁止直接操作原生 storage API，一律走这里。
 
 const DB_NAME = 'mini-phone';
-const DB_VER = 13;
+const DB_VER = 14;
 
 // 对象仓库定义。新增数据仓库只改这里。
 export const SCHEMA = {
@@ -89,6 +89,8 @@ export const SCHEMA = {
   appMarketItems:   { keyPath: 'id', indexes: { appId: 'appId', createdAt: 'createdAt' } },
   yykAppItems:      { keyPath: 'id', indexes: { appId: 'appId', createdAt: 'createdAt' } },
   yykEngineCalls:  { keyPath: 'id', indexes: { engine: 'engine', createdAt: 'createdAt' } },
+  // v14（2026-12-26）：TA 自己过日子的小事
+  lifeEvents:      { keyPath: 'id', indexes: { roleId: 'roleId', at: 'at' } },
 };
 
 let dbPromise = null;
@@ -232,7 +234,7 @@ export const DATA_STORES = ['chats','messages','notes','memories','memlogs','mem
   'chatPlugins','pluginLogs','bubbleColorHistory','drawingBoards','retryVersions','forwardedChats','calendarItems','widgetInstances',
   'blackMarketTheaters','blackMarketScenes','gameHallGames','gameHallComments',
   'momentsComments','friendRequests','walletTransactions','mascotEvents','listeningRooms',
-  'shortcutCommands','themePackages','diaryEntries','customApps','appMarketItems','yykAppItems','yykEngineCalls'];
+  'shortcutCommands','themePackages','diaryEntries','customApps','appMarketItems','yykAppItems','yykEngineCalls','lifeEvents'];
 
 
 // ---------- 备份「不含多媒体」（2026-12-26）----------
@@ -350,7 +352,7 @@ export async function usageByStore(storeNames = null) {
 
 // 整合导出：所有数据 + kv 写进 data.json，媒体原样放进 media/（不转 base64），打成 zip
 export async function exportZip({ includeMedia = true } = {}) {
-  const { makeZip } = await import('./system/zip.js?v=20261226163050');
+  const { makeZip } = await import('./system/zip.js?v=20261226163346');
   const entries = await Promise.all(DATA_STORES.map(async s => [s, await getAll(s)]));
   const data = Object.fromEntries(entries);
   data.kv = await kvAll();
@@ -369,7 +371,7 @@ export async function exportZip({ includeMedia = true } = {}) {
 export async function readBackupFile(file) {
   const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   if (head[0] === 0x50 && head[1] === 0x4b) {
-    const { readZip } = await import('./system/zip.js?v=20261226163050');
+    const { readZip } = await import('./system/zip.js?v=20261226163346');
     const z = await readZip(file);
     const j = z.get('data.json'); if (!j) throw new Error('zip 里没有 data.json');
     const payload = JSON.parse(new TextDecoder().decode(j));
