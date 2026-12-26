@@ -1,9 +1,9 @@
 // 功能一览 App —— 清单总览（黑白灰极简）+ 缺失功能补全入口
 // 已有功能：点击直达对应 App / 面板；缺失功能：在本模块内做成真实可用的子页。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261227013810';
-import * as store from '../store.js?v=20261227013810';
-import { getConfig, setConfig } from '../api.js?v=20261227013810';
-import * as sound from '../sound.js?v=20261227013810';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261227015234';
+import * as store from '../store.js?v=20261227015234';
+import { getConfig, setConfig } from '../api.js?v=20261227015234';
+import * as sound from '../sound.js?v=20261227015234';
 
 export const id = 'featurehub';
 export const name = '功能一览';
@@ -415,16 +415,13 @@ export async function render(root, ctx) {
       card.innerHTML = `
         <div class="fh-row">
           <span class="fh-row__ico">${icon('camera')}</span>
-          <div class="fh-row__txt"><b>图片理解能力</b><span>发送图片时一并交给模型识别</span></div>
+          <div class="fh-row__txt"><b>图片理解能力</b><span>发图时先用识图接口描述成文字，TA 就能看懂</span></div>
           <input class="switch" type="checkbox" id="v-on" ${on ? 'checked' : ''}/>
         </div>
-        <label class="fh-sec" style="display:block"><h4>识图提示词</h4>
-          <input class="fh-input" id="v-prompt" placeholder="例如：描述这张图片的内容" value="${escapeHtml(kvGet('fhVisionPrompt', '请描述这张图片的内容，并结合我们的对话给出回应。'))}"/>
-        </label>
-        <p class="fh-hint">开启后，通过聊天「+」发送的图片会以 base64 数据 URL 附带在消息里；是否真正支持识图取决于你填写的模型是否具备视觉能力。</p>`;
+        <p class="fh-hint">识图接口没填时，图片只会原样交给聊天模型（聊天设置里打开「传入最近图片数」，且模型要能看图）。</p>`;
       card.querySelector('#v-on').addEventListener('change', e => { kvSet('fhVision', e.target.checked); toast(e.target.checked ? '图片识别已开启' : '图片识别已关闭'); });
-      card.querySelector('#v-prompt').addEventListener('change', e => { kvSet('fhVisionPrompt', e.target.value.trim()); toast('提示词已保存'); });
       wrap.append(card);
+      import('../system/vision.js?v=20261227015234').then(V => V.renderSettings(card)).catch(() => {});
     });
   }
 

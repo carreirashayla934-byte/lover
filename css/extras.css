@@ -93,3 +93,13 @@
 .qs-primary { background: var(--c-ink, #111); color: var(--c-surface, #fff); }
 .qs-primary:disabled { opacity: .4; }
 .qs-ghost { background: var(--c-surface-2, #f0f0f2); color: var(--c-ink, #111); }
+/* 识图接口（2026-12-27） */
+.vz { margin-top: 12px; }
+.vz-h { font-size: 13px; font-weight: 700; margin: 0 0 8px; } .vz-h span { font-weight: 400; font-size: 11px; color: var(--c-ink-mute, #8a8a90); margin-left: 6px; }
+.vz-item { border: 1px solid var(--c-line, #e6e6ea); border-radius: 14px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.vz-row { display: flex; align-items: center; gap: 8px; font-size: 13px; } .vz-row span { margin-left: auto; font-size: 11px; color: var(--c-ink-mute, #8a8a90); }
+.vz-line { display: flex; gap: 6px; } .vz-line .fh-input { flex: 1; min-width: 0; } .vz-line .fh-btn { flex: 0 0 auto; padding: 0 12px; }
+.vz-out { font-size: 11.5px; line-height: 1.5; color: var(--c-ink-mute, #8a8a90); word-break: break-all; } .vz-out:empty { display: none; }
+.vz-add { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; } .vz-add .fh-btn { padding: 6px 10px; font-size: 12px; }
+.fh-img-seen { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; font-size: 10px; color: #fff; background: rgba(0,0,0,.45); }
+.vz textarea.fh-input { width: 100%; box-sizing: border-box; resize: vertical; }
