@@ -1,7 +1,7 @@
 // DOM 工具 + SVG 图标库 + toast / dialog
 // ICONS 是 App 桌面图标专用旧表（legacyIcon），其余界面图标统一走 64 Icons 去重库。
-import { icon64 } from './ui-icons-64.js?v=20261226143000';
-import { icon58 } from './ui-icons-58.js?v=20261226143000';
+import { icon64 } from './ui-icons-64.js?v=20261226144000';
+import { icon58 } from './ui-icons-58.js?v=20261226144000';
 
 export const $  = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -78,7 +78,7 @@ export const ICONS = {
 // 界面 UI 图标：58 Icons 反着来版，旧调用名保持不变
 export const icon = (name) => icon58(name);
 // 设置 App 专用：双色线条（Solar Line Duotone）
-import { DUO as __DUO } from './ui-icons-line.js?v=20261226143000';
+import { DUO as __DUO } from './ui-icons-line.js?v=20261226144000';
 export const iconDuo = (name) => __DUO[name] || icon58(name);
 // 讯息 App 专用：继续用 64 Icons 去重库，外观一格都不变
 export { icon64 };

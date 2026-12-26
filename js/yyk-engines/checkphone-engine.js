@@ -1,8 +1,8 @@
 // 查手机引擎对齐层 —— 对照 float-yyk/lib/checkphone-engine.ts（356KB / 30 个导出）
 // 真实导出名、真实提示词常量、逐页生成协议；请求走 api-client（服务端在线）/ 本地 LLM（离线）。
-import { ENGINE_CONTRACTS, CONSTS } from './contracts.js?v=20261226143000';
-import { uid, now, put, all, cleanText, emit } from '../system/base.js?v=20261226143000';
-import { call } from '../api-client.js?v=20261226143000';
+import { ENGINE_CONTRACTS, CONSTS } from './contracts.js?v=20261226144000';
+import { uid, now, put, all, cleanText, emit } from '../system/base.js?v=20261226144000';
+import { call } from '../api-client.js?v=20261226144000';
 const C = ENGINE_CONTRACTS['checkphone-engine'];
 export const CHECKPHONE_MANIFEST_OPTIONAL_POOL_TEXT = CONSTS['checkphone-engine.CHECKPHONE_MANIFEST_OPTIONAL_POOL_TEXT'] || '';
 export const CHECKPHONE_PAGE_NAMES = ["Douyin", "Instagram", "Notes", "Email", "Takeout", "Telegram", "Steam", "Reddit", "X", "Youtube", "Bilibili", "Messages", "Browser", "Photos", "Chat", "Assets", "Phone", "Shopping", "Music", "Douban", "Xiaohongshu", "Weibo", "Reading"];
@@ -62,7 +62,7 @@ async function generatePage(page, characterId = '', opts = {}) {
   const api = await call('/api/tool-proxy', { method: 'POST', body: { prompt, page, characterId, kind: 'checkphone' } });
   if (api.ok && api.data?.text) raw = api.data.text;
   if (!raw) {
-    try { const { generateForApp } = await import('../system/app-engine.js?v=20261226143000');
+    try { const { generateForApp } = await import('../system/app-engine.js?v=20261226144000');
       raw = (await generateForApp({ system: prompt, userText: '生成 ' + page + ' 页', expect: 'text' })).raw || '';
     } catch (_) {}
   }

@@ -2,15 +2,15 @@
 // ① 内置 App 的「获取 / 移除」：移除 = 从桌面藏起来（数据不删），随时再获取回来；
 // ② 自定义 App：粘贴一段 HTML（或导入 pocket-app/1 包）就是一个小 App，在沙盒 iframe 里跑，可以放到桌面；
 //    宿主只开放三件事：toast、本 App 自己的存储、调用 AI（要勾权限）。
-import { escapeHtml as esc, toast, confirmDialog, icon } from '../ui.js?v=20261226143000';
-import * as store from '../store.js?v=20261226143000';
-import { appIcon58 } from '../app-icons-58.js?v=20261226143000';
+import { escapeHtml as esc, toast, confirmDialog, icon } from '../ui.js?v=20261226144000';
+import * as store from '../store.js?v=20261226144000';
+import { appIcon58 } from '../app-icons-58.js?v=20261226144000';
 
 export const id = 'appmarket';
 export const name = '应用市场';
 export const iconName = 'grid';
 
-const V = '20261226143000';
+const V = '20261226144000';
 const HIDDEN = 'hiddenApps';
 export const CORE = new Set(['chat', 'settings', 'appmarket', 'beautify', 'reminder', 'journal']);
 const CATS = [
