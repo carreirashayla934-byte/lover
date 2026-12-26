@@ -1,12 +1,12 @@
 // 扩展引擎对齐层 —— 对照 float-yyk/lib 其余 16 个引擎（导出名与提示词常量真实抽取）
 // 每个导出都是可调用、有真实默认行为的对齐函数（走本地 LLM 或结构化等价），不是空壳。
-import { ENGINE_CONTRACTS, CONSTS } from './contracts.js?v=20261226164008';
-import { cleanText, uid, now, put, emit } from '../system/base.js?v=20261226164008';
+import { ENGINE_CONTRACTS, CONSTS } from './contracts.js?v=20261226164338';
+import { cleanText, uid, now, put, emit } from '../system/base.js?v=20261226164338';
 export const ENGINE_NAMES = ["moments-engine", "mascot-engine", "map-rpg-engine", "vn-engine", "story-engine", "cocreate-engine", "interview-magazine-engine", "group-chat-engine", "shopping-engine", "reading-engine", "dwelling-engine", "notewall-engine", "calendar-engine", "black-market-scene-engine", "game-engine", "shopping-gift-utils"];
 export const ENGINE_META = ENGINE_CONTRACTS;
 export const ENGINE_CONSTS = CONSTS;
 async function gen(system, userText) {
-  try { const { generateForApp } = await import('../system/app-engine.js?v=20261226164008');
+  try { const { generateForApp } = await import('../system/app-engine.js?v=20261226164338');
     return (await generateForApp({ system, userText, expect:'text' })).raw || ''; } catch(_) { return ''; }
 }
 function wrap(engine, fn) {

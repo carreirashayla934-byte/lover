@@ -2,7 +2,7 @@
 // 存 kv customWidgets: [{ id, name, size: 'small'|'wide'|'big', html, css, js, updatedAt }]
 // 运行：沙盒 iframe（sandbox="allow-scripts"，不同源，碰不到小手机的数据和 API Key）。
 // 小组件里能读 window.PHONE = { userName, roleName, roleAvatar, together, now }，每分钟刷新时重建。
-import * as store from '../store.js?v=20261226164008';
+import * as store from '../store.js?v=20261226164338';
 
 const KEY = 'customWidgets';
 export const SIZES = [['small', '半行（方块）'], ['wide', '整行（扁）'], ['big', '整行（大）']];

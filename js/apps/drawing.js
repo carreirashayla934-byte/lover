@@ -1,6 +1,6 @@
 // 共画 App —— 对方 chat-drawing 口径：笔触是数据、轮流共画、每轮一个创作意图、角色评论。
-import { el, icon } from '../ui.js?v=20261226164008';
-import { fmt, esc, addBtn, sec, line, chip, toast, SYS } from './sys-common.js?v=20261226164008';
+import { el, icon } from '../ui.js?v=20261226164338';
+import { fmt, esc, addBtn, sec, line, chip, toast, SYS } from './sys-common.js?v=20261226164338';
 export const id = 'drawing'; export const name = '共画'; export const iconName = 'edit';
 export async function render(root, ctx) {
   root.classList.add('app-drawing');

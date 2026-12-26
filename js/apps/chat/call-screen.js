@@ -3,12 +3,13 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261226164008';
-import * as store from '../../store.js?v=20261226164008';
-import { completeChatOnce } from '../../api.js?v=20261226164008';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261226164008';
-import * as STT from '../../system/stt.js?v=20261226164008';
-import { applyVoice } from '../../system/persona-rituals.js?v=20261226164008';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261226164338';
+import * as store from '../../store.js?v=20261226164338';
+import { completeChatOnce } from '../../api.js?v=20261226164338';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261226164338';
+import * as STT from '../../system/stt.js?v=20261226164338';
+import { applyVoice } from '../../system/persona-rituals.js?v=20261226164338';
+import * as TTS from '../../system/tts.js?v=20261226164338';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -64,6 +65,7 @@ export async function avatarGradient(avatar, name = '') {
 }
 
 export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogged, incoming = false, reason = '' }) {
+  TTS.unlock();   // 拨号 / 接听是一次点击：先解锁播放，TA 的声音才放得出来
   if (!chat) return;
   document.querySelectorAll('.ios-call').forEach(x => x.remove());
   const pid = chat.personaId || '';
@@ -120,15 +122,12 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
   };
 
   // ---- TA 说话：朗读 ----
+  // 角色音色（tts.js）：配了语音接口用 TA 的音色，没配用手机自带朗读
   const speak = (text) => new Promise((res) => {
-    if (!speakerOn || !('speechSynthesis' in window)) return res();
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-CN'; u.rate = 1.02; if (chat?.personaId) applyVoice(u, chat.personaId); u.onend = u.onerror = () => res();
-      stopListen(); speechSynthesis.speak(u);
-      setTimeout(res, Math.min(20000, 800 + text.length * 260));
-    } catch (_) { res(); }
+    if (!speakerOn) return res();
+    stopListen();
+    TTS.speak(text, { roleId: chat?.personaId || '' }).then(res);
+    setTimeout(res, Math.min(40000, 4000 + text.length * 300));
   });
 
   // ---- 你说话：语音识别（有就用），没有就键盘 ----
@@ -172,15 +171,15 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     const lastSaid = transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '';
     let wb = { before: '', after: '' };
     try {
-      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261226164008');
+      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261226164338');
       wb = await buildWorldSegments({ text: lastSaid, recentTexts: [...msgs.slice(-6).map(m => String(m.content || '')), ...transcript.slice(-4).map(t => t.text)], personaId: pid }) || wb;
     } catch (_) {}
     let maskCtx = '';
-    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261226164008'); maskCtx = await buildMaskContext(pid); } catch (_) {}
+    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261226164338'); maskCtx = await buildMaskContext(pid); } catch (_) {}
     // 角色时区（2026-12-26）：时间块和单聊同一套；TA 在国外时按 TA 那边的钟点说话
     let nowLine = '';
     try {
-      const RL = await import('./reply-lean.js?v=20261226164008');
+      const RL = await import('./reply-lean.js?v=20261226164338');
       const cp = (store.kvGet('chatPrefs', {}) || {})[chat.id] || {};
       const h = RL.charDate(cp.charTz || '', Date.now()).getHours();
       nowLine = RL.buildTimeBlock({ charName: name, userName: me, charTz: cp.charTz || '', charCity: cp.charCity || '' })
@@ -223,7 +222,7 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     if (ended) return; ended = true;
     clearTimeout(ringT); clearInterval(tick); stopListen();
     try { abort?.abort(); } catch (_) {}
-    try { speechSynthesis.cancel(); } catch (_) {}
+    TTS.stop();
     statusEl.textContent = connected ? '通话结束' : '已取消';
     root.classList.add('is-ending');
     // 留痕：聊天里一条通话记录（下一轮聊天 TA 记得这通电话），通话 App 里一条记录
@@ -255,7 +254,7 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     } else if (a === 'speaker') {
       speakerOn = !speakerOn; b.classList.toggle('on', speakerOn);
       const ic = b.querySelector('i') || b; ic.innerHTML = speakerOn ? IC.speaker : IC.speakerOff;
-      if (!speakerOn) try { speechSynthesis.cancel(); } catch (_) {}
+      if (!speakerOn) TTS.stop();
     } else if (a === 'more') {
       const off = root.classList.toggle('no-caps'); b.classList.toggle('on', off);
       toast(off ? '已隐藏字幕' : '已显示字幕');

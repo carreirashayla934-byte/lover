@@ -1,5 +1,5 @@
 // 好友申请引擎（对照 float-yyk/lib/friend-request-engine.ts + friend-request-storage.ts）
-import { uid, now, put, all, del, cleanText, kvGet, kvSet, emit } from './base.js?v=20261226164008';
+import { uid, now, put, all, del, cleanText, kvGet, kvSet, emit } from './base.js?v=20261226164338';
 export const PENDING_REPLY_PREFIX = 'pending_friend_reply_';
 const PREFIX = PENDING_REPLY_PREFIX;
 /** 删好友反应（多 AI）：被删的那个角色过一会儿发来好友申请，验证消息按 TA 的人设写；没 API 就不发。 */
@@ -9,7 +9,7 @@ export async function triggerDeleteFriendReaction(characterId) {
   if (!p) return { skipped: 'no-role' };
   let text = '';
   try {
-    const { generateForApp } = await import('./app-engine.js?v=20261226164008');
+    const { generateForApp } = await import('./app-engine.js?v=20261226164338');
     text = cleanText((await generateForApp({ roleId: characterId, expect: 'text', userText: '写验证消息',
       system: `【好友申请】你是「${p.name}」，刚发现她把你从聊天列表里删了。用你的口吻写一句好友申请的验证消息（25 字内），只输出这句话。` })).raw || '').replace(/^["「“]|["」”]$/g, '').slice(0, 60);
   } catch (_) {}

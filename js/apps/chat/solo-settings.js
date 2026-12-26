@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226164008';
-import * as store from '../../store.js?v=20261226164008';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226164008';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226164008';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226164008';
-import * as proactive from '../../proactive.js?v=20261226164008';
-import * as characterState from '../../character-state.js?v=20261226164008';
-import { formatPhoneCode } from '../../phone-code.js?v=20261226164008';
-import * as chatPrefs from '../../chat-prefs.js?v=20261226164008';
-import * as anxiety from '../../anxiety.js?v=20261226164008';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226164338';
+import * as store from '../../store.js?v=20261226164338';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226164338';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226164338';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226164338';
+import * as proactive from '../../proactive.js?v=20261226164338';
+import * as characterState from '../../character-state.js?v=20261226164338';
+import { formatPhoneCode } from '../../phone-code.js?v=20261226164338';
+import * as chatPrefs from '../../chat-prefs.js?v=20261226164338';
+import * as anxiety from '../../anxiety.js?v=20261226164338';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -62,6 +62,7 @@ export function createSoloSettings(D) {
       { k: 'charLife', label: 'TA 自己过日子', type: 'sw', desc: '没聊天时 TA 也在过自己的一天，过后会自然跟你提起' },
       { k: 'hotTopics', label: 'TA 会刷热搜', type: 'sw', desc: '微博、B站、知乎的真实热榜当背景，TA 感兴趣的会跟你聊' },
       { k: 'charLifeList', label: 'TA 最近在干嘛', type: 'nav', desc: '看 TA 这几天自己经历的小事' },
+      { k: 'ttsVoice', label: 'TA 的声音（音色）', type: 'nav', desc: '接上语音接口后，语音消息和电话都用 TA 自己的音色' },
       { k: 'rituals', label: 'TA 的习惯', type: 'nav', desc: '看 AI 按人设定下的早晚电话、纪念日态度和说话声音' },
       { k: 'anxietyFollow', label: '焦虑连发', type: 'sw', desc: '刚回复完没回，就追问 2-3 条', on: 1 },
       { k: 'proactiveFreq', label: '触发频率与睡眠时段', type: 'nav' },
@@ -265,7 +266,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226164008');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226164338');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -405,8 +406,49 @@ export function createSoloSettings(D) {
         });
       });
     }
+    if (k === 'ttsVoice') {
+      const T = await import('../../system/tts.js?v=20261226164338');
+      const rid = chat.personaId || '';
+      const c = T.getCfg();
+      const opt = (id) => `<button data-tp="${id}" class="${c.provider === id ? 'on' : ''}">${T.PROVIDERS[id].label}</button>`;
+      const ph = T.PROVIDERS[c.provider] || T.PROVIDERS.system;
+      const body = `<span class="menu-desc">语音接口是所有角色共用的；音色每个角色单独选。Key 只存在这台设备上。</span>
+        <div class="tts-seg">${opt('system')}${opt('minimax')}${opt('openai')}</div>
+        <div class="tts-fields" ${c.provider === 'system' ? 'hidden' : ''}>
+          <input class="ui-input" data-tts="apiKey" type="password" placeholder="API Key" value="${escapeHtml(c.apiKey)}">
+          <input class="ui-input" data-tts="baseUrl" placeholder="接口地址（默认 ${escapeHtml(ph.base || '')}）" value="${escapeHtml(c.baseUrl)}" autocapitalize="off">
+          <input class="ui-input" data-tts="model" placeholder="模型（默认 ${escapeHtml(ph.model || '')}）" value="${escapeHtml(c.model)}" autocapitalize="off">
+          <input class="ui-input" data-tts-voice placeholder="${escapeHtml(rid ? 'TA 的' + (ph.voiceHint || '音色') : '先绑定角色')}" value="${escapeHtml(rid ? T.getVoice(rid) : '')}" autocapitalize="off">
+        </div>
+        <span class="menu-desc">${c.provider === 'system' ? '现在用手机自带的朗读，男声女声按人设挑；想要更像真人，选 MiniMax 或 OpenAI 兼容接口。' : '语音接口按字数收费，费用在你自己的账号里。'}</span>
+        <button class="ui-btn ui-btn--primary" data-tts-save>保存</button><button class="ui-btn" data-tts-try>试听</button>`;
+      return soloSubPage(chat, title, body, (page) => {
+        let prov = c.provider;
+        page.querySelectorAll('[data-tp]').forEach(b => b.addEventListener('click', () => {
+          prov = b.dataset.tp;
+          page.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === b));
+          page.querySelector('.tts-fields').hidden = prov === 'system';
+        }));
+        const save = () => {
+          const patch = { provider: prov };
+          page.querySelectorAll('[data-tts]').forEach(i => { patch[i.dataset.tts] = i.value.trim(); });
+          T.setCfg(patch);
+          if (rid) T.setVoice(rid, page.querySelector('[data-tts-voice]')?.value || '');
+        };
+        page.querySelector('[data-tts-save]')?.addEventListener('click', () => { save(); soloToast('已保存'); openSoloNav(chat, 'ttsVoice'); });
+        page.querySelector('[data-tts-try]')?.addEventListener('click', async () => {
+          save(); T.unlock();
+          const cfg = T.getCfg();
+          if (T.remoteReady(cfg)) {
+            try { await T.synth('在干嘛呢，想你了。', T.getVoice(rid), cfg); }
+            catch (e) { soloToast('接口没通：' + (e?.message || e)); return; }
+          }
+          T.speak('在干嘛呢，想你了。', { roleId: rid });
+        });
+      });
+    }
     if (k === 'charLifeList') {
-      const L = await import('../../system/char-life.js?v=20261226164008');
+      const L = await import('../../system/char-life.js?v=20261226164338');
       const rid = chat.personaId || '';
       const evs = rid ? await L.listEvents(rid, 30) : [];
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -424,7 +466,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'rituals') {
-      const R = await import('../../system/persona-rituals.js?v=20261226164008');
+      const R = await import('../../system/persona-rituals.js?v=20261226164338');
       const rid = chat.personaId || '';
       const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
       const plan = rid ? R.cachedPlan(rid) : null;
@@ -443,12 +485,12 @@ export function createSoloSettings(D) {
           openSoloNav(chat, 'rituals');
         });
         page.querySelector('[data-rt-try]')?.addEventListener('click', () => {
-          try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('在干嘛呢，想你了。'); u.lang = 'zh-CN'; R.applyVoice(u, rid); speechSynthesis.speak(u); } catch (_) {}
+          import('../../system/tts.js?v=20261226164338').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
         });
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226164008');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226164338');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;

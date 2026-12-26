@@ -53,3 +53,13 @@
 - applyChatPage 会被实时总线高频调用：里面不许做「先清空再异步重建」的 DOM/背景操作。
 
 - 图标规则（用户 2026-12-21）：新 UI 用自己的细线内联 SVG，不用用户的图标包 icon()/ui-icons-58，除非用户点名要用。
+
+## 2026-12-26 新增
+- 消息撤回/编辑：消息 `extra.recalled {at,text,seen}` / `extra.edited {at,from,seen}`；reply-lean 的 lineOf 按 seen 告诉 TA 看没看到原文。
+- 记忆：memories 新字段 `certain`（false=推测）、`promise {due,who,done}`；memory-engine 的 `openPromises / promiseWhen / memLine`；formatInjection 先出【你们的约定】。
+- 节日：persona-rituals `festivalsToday`（农历节 2026–2030 用表，Intl 中国历在朔日贴近午夜时会差一天）；buildTimeBlock 带上节日。
+- TA 过日子：`js/system/char-life.js`，表 lifeEvents（DB_VER 14），proactive 每分钟 tick；开关 soloSet:<chatId>:charLife。
+- 热搜：`js/system/hot-topics.js`，60s API v3 `?format=text`，kv hotCache 两小时；开关 soloSet:<chatId>:hotTopics。
+- 人设码：`js/system/persona-share.js`（deflate-raw + base64url，前缀「小手机人设码:」，sid 用来识别同一角色）。
+- 云端备份：cloud-backup.js `type` = rest / github / webdav；备份前删掉 kv cloudBackupCfg。
+- 音色：`js/system/tts.js`（system / minimax / openai 兼容），语音消息和通话都走 `TTS.speak`；iOS 要在点击里先 `TTS.unlock()`。

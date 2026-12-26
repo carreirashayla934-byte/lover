@@ -3,11 +3,12 @@
 // TA 也能发：回复里单独一条写标签，这里解析成卡片或动作：
 //   ［音乐：歌名｜歌手］ ［位置：地名｜距离］ ［亲属卡：每月额度］
 //   ［收下转账］ ［退还转账］ ［收下亲属卡］ ［退还亲属卡］
-import { el, escapeHtml, toast } from '../../ui.js?v=20261226164008';
-import * as store from '../../store.js?v=20261226164008';
-import { getChatPrefs } from '../../chat-prefs.js?v=20261226164008';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261226164338';
+import * as store from '../../store.js?v=20261226164338';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261226164338';
 
-import { applyVoice } from '../../system/persona-rituals.js?v=20261226164008';
+import { applyVoice } from '../../system/persona-rituals.js?v=20261226164338';
+import * as TTS from '../../system/tts.js?v=20261226164338';
 export const CARD_TYPES = ['music', 'location', 'familycard', 'redpacket', 'voice'];
 
 export const CARD_RULE = '【卡片·钱·你真的能发】你不只会打字，还能像真人一样发卡片、发钱。下面这些标签会直接变成真的卡片，钱会真的进对方的钱包：'
@@ -79,7 +80,7 @@ const MAP = `<svg class="cc-map__svg" viewBox="0 0 240 110" preserveAspectRatio=
   <g transform="translate(120 34)"><path d="M0-16a9 9 0 0 1 9 9c0 7-9 17-9 17S-9 0-9-7a9 9 0 0 1 9-9z" fill="#ef5a4c" stroke="#fff" stroke-width="1.5"/><circle cy="-7" r="3" fill="#fff"/></g></svg>`;
 
 const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.6"/><path d="M5 8.2c2.2 1.9 4.5 2.8 7 2.8s4.8-.9 7-2.8"/><circle cx="12" cy="11.2" r="1.9"/></svg>';
-const W = () => import('../../system/wallet.js?v=20261226164008');
+const W = () => import('../../system/wallet.js?v=20261226164338');
 const fmtY = (n) => '¥' + (Number(n) || 0).toFixed(2);
 
 function av(src, name) {
@@ -133,7 +134,7 @@ export function bindCard(node, m, ctx) {
   const box = node.querySelector('[data-cc]'); if (!box) return;
   const x = m.extra || {};
   if (m.type === 'music') {
-    import('../../system/music-player.js?v=20261226164008').then(async (MP) => {
+    import('../../system/music-player.js?v=20261226164338').then(async (MP) => {
       if (!x.cover) try { const hit = await MP.lookupPreview({ title: x.title, artist: x.artist }); if (hit?.artwork) { const art = box.querySelector('.cc-music__art'); if (art) { art.style.backgroundImage = `url('${hit.artwork}')`; art.innerHTML = ''; } } } catch (_) {}
       box.addEventListener('click', () => { MP.play({ title: x.title, artist: x.artist }); toast('正在播放 ' + x.title); });
     }).catch(() => {});
@@ -158,21 +159,15 @@ export function bindCard(node, m, ctx) {
 // 播放：用系统朗读把这条语音念出来；波形按时长走一遍进度。再点一下停。
 let playing = null;
 function playVoice(box, text, sec, mine, roleId = '') {
-  const stop = () => { if (!playing) return; clearTimeout(playing.t); playing.box.classList.remove('is-playing'); playing.box.style.removeProperty('--vdur'); try { speechSynthesis.cancel(); } catch (_) {} playing = null; };
+  const stop = () => { if (!playing) return; clearTimeout(playing.t); playing.box.classList.remove('is-playing'); playing.box.style.removeProperty('--vdur'); TTS.stop(); playing = null; };
   if (playing?.box === box) return stop();
   stop();
+  TTS.unlock();   // iOS：在这次点击里先解锁播放
   box.style.setProperty('--vdur', sec + 's');
   void box.offsetWidth; box.classList.add('is-playing');
-  playing = { box, t: setTimeout(stop, sec * 1000 + 400) };
-  try {
-    if ('speechSynthesis' in window) {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-CN'; u.rate = 1.02; u.pitch = mine ? 1.08 : 0.96;
-      if (!mine && roleId) applyVoice(u, roleId);   // TA 的声音按人设（persona-rituals）
-      u.onend = () => { if (playing?.box === box) { clearTimeout(playing.t); playing.t = setTimeout(stop, 200); } };
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    }
-  } catch (_) {}
+  const me = playing = { box, t: setTimeout(stop, sec * 1000 + 15000) };
+  // 角色音色（tts.js）：配了语音接口就用 TA 的音色，没配用手机自带朗读
+  TTS.speak(text, { roleId: mine ? '' : roleId, mine }).then(() => { if (playing === me) { clearTimeout(me.t); me.t = setTimeout(stop, 200); } });
 }
 
 /** 浮层：白卡 + 角外 ✕（用户指定样式） */
@@ -273,7 +268,7 @@ export async function resolveLatest(msgs, kind, status) {
     await setStatus(m, status);
     if (kind === 'transfer' && status === 'returned') {
       // 退回的钱回到零钱
-      try { const W = await import('../../system/wallet.js?v=20261226164008'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
+      try { const W = await import('../../system/wallet.js?v=20261226164338'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
     }
     return m;
   }
