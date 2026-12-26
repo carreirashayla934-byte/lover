@@ -1,34 +1,34 @@
 // 启动入口：初始化数据层、锁屏、桌面、液态玻璃、全局交互。
-import { APPS, DOCK_IDS, getApp, EXTRA_APPS } from './registry.js?v=20261226135000';
-import { openApp, goHome, currentApps } from './router.js?v=20261226135000';
-import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261226135000';
-import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261226135000';
-import { getConfig, chatReady } from './api.js?v=20261226135000';
-import { createOptics, refreshAll } from './optics.js?v=20261226135000';
-import { applyGlass } from './glass.js?v=20261226135000';
-import { startReminderLoop, nextOccurrence } from './notify.js?v=20261226135000';
-import { initLockscreen } from './lockscreen.js?v=20261226135000';
-import { initChrome } from './chrome.js?v=20261226135000';
-import { startProactive } from './proactive.js?v=20261226135000';
-import { initMsgPopup } from './msg-popup.js?v=20261226135000';
-import { initEventBridge } from './event-bridge.js?v=20261226135000';
-import * as sound from './sound.js?v=20261226135000';
-import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261226135000';
-import { applyIconSize } from './icon-size.js?v=20261226135000';
-import { appIcon } from './app-icons.js?v=20261226135000';
-import { appLineIcon } from './app-line-icons.js?v=20261226135000';
-import { appIcon58, appGlass } from './app-icons-58.js?v=20261226135000';
-import { initInnerLogic } from './inner-logic.js?v=20261226135000';
-import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261226135000';
-import { initStateRound } from './state-round.js?v=20261226135000';
-import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261226135000';
-import { initStatusSandbox } from './status-sandbox.js?v=20261226135000';
-import { initGroupEngine } from './group-engine.js?v=20261226135000';
-import { initMessageEffects } from './message-effects.js?v=20261226135000';
-import { initRegexScopes } from './regex-scopes.js?v=20261226135000';
-import { initPushService } from './push-service.js?v=20261226135000';
-import { initSakuga } from './sakuga.js?v=20261226135000';
-import * as DW from './desk-widgets.js?v=20261226135000';
+import { APPS, DOCK_IDS, getApp, EXTRA_APPS } from './registry.js?v=20261226140000';
+import { openApp, goHome, currentApps } from './router.js?v=20261226140000';
+import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261226140000';
+import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261226140000';
+import { getConfig, chatReady } from './api.js?v=20261226140000';
+import { createOptics, refreshAll } from './optics.js?v=20261226140000';
+import { applyGlass } from './glass.js?v=20261226140000';
+import { startReminderLoop, nextOccurrence } from './notify.js?v=20261226140000';
+import { initLockscreen } from './lockscreen.js?v=20261226140000';
+import { initChrome } from './chrome.js?v=20261226140000';
+import { startProactive } from './proactive.js?v=20261226140000';
+import { initMsgPopup } from './msg-popup.js?v=20261226140000';
+import { initEventBridge } from './event-bridge.js?v=20261226140000';
+import * as sound from './sound.js?v=20261226140000';
+import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261226140000';
+import { applyIconSize } from './icon-size.js?v=20261226140000';
+import { appIcon } from './app-icons.js?v=20261226140000';
+import { appLineIcon } from './app-line-icons.js?v=20261226140000';
+import { appIcon58, appGlass } from './app-icons-58.js?v=20261226140000';
+import { initInnerLogic } from './inner-logic.js?v=20261226140000';
+import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261226140000';
+import { initStateRound } from './state-round.js?v=20261226140000';
+import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261226140000';
+import { initStatusSandbox } from './status-sandbox.js?v=20261226140000';
+import { initGroupEngine } from './group-engine.js?v=20261226140000';
+import { initMessageEffects } from './message-effects.js?v=20261226140000';
+import { initRegexScopes } from './regex-scopes.js?v=20261226140000';
+import { initPushService } from './push-service.js?v=20261226140000';
+import { initSakuga } from './sakuga.js?v=20261226140000';
+import * as DW from './desk-widgets.js?v=20261226140000';
 
 const QUOTES = [
   '今天也要好好生活呀。',
@@ -94,6 +94,10 @@ async function applyDeskWp() {
   } catch (_) {}
 }
 
+const NATIVE_ICONS = new Set(['album', 'appmarket', 'beautify', 'blackmarket', 'calendar', 'call', 'chat', 'cocreate', 'drawing', 'featurecenter', 'featurehub', 'gamehall', 'groups', 'interview', 'journal', 'letters', 'mapapp', 'memory', 'mixology', 'music', 'namecard', 'notes', 'outbox', 'persona', 'phoneinspect', 'plugins', 'presence', 'reading', 'realitybridge', 'reminder', 'resourcehub', 'screenfx', 'settings', 'shop', 'stickywall', 'storyapp', 'vnapp', 'wallet', 'world', 'xiaohongshu']);
+const nativeIconsOn = () => (kvGet('iconStyle', 'native') || 'native') === 'native';
+window.addEventListener('icon-style-changed', () => { try { renderPage(currentPage); const dock = $('#dock'); [...dock.querySelectorAll('.app-icon')].forEach(n => n.remove()); DOCK_IDS.forEach(id => { const a = getApp(id); if (a) dock.append(renderIcon(a)); }); } catch (_) {} });
+
 function renderIcon(app, size = '', { inGrid = false } = {}) {
   const btn = el('button', { class: 'app-icon', title: app.name });
   btn.dataset.appId = inGrid ? app.id : '';
@@ -102,6 +106,14 @@ function renderIcon(app, size = '', { inGrid = false } = {}) {
   if (app.iconImage) {
     box.classList.add('app-icon__box--img');
     box.style.backgroundImage = `url("${app.iconImage}")`;
+  } else if (nativeIconsOn() && NATIVE_ICONS.has(app.id)) {
+    // 2026-12-26 小雪：桌面图标换苹果原生风（图源 github.com/zagnut531/macOS-26-Icons，裁成方块 144px）
+    box.classList.add('app-icon__box--native');
+    if (app.id === 'calendar') {
+      const d = new Date();
+      box.classList.add('app-icon__box--cal');
+      box.innerHTML = `<span class="nc-wk">${['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]}</span><span class="nc-d">${d.getDate()}</span>`;
+    } else box.innerHTML = `<img src="./assets/app-icons-native/${app.id}.png" alt="" draggable="false" decoding="async">`;
   } else if (appGlass(app.id)) {
     // 2026-12-24 全局换 Nucleo Glass 图标
     box.classList.add('app-icon__box--i58', 'app-icon__box--gi');
@@ -145,7 +157,7 @@ function deskApps() {
 async function loadCustomDesk() {
   try {
     const rows = ((await getAll('customApps')) || []).filter(a => a.onDesk && a.enabled !== false).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    const { deskEntry } = await import('./apps/appmarket.js?v=20261226135000');
+    const { deskEntry } = await import('./apps/appmarket.js?v=20261226140000');
     EXTRA_APPS.splice(0, EXTRA_APPS.length, ...rows.map(deskEntry));
   } catch (_) {}
 }
@@ -445,18 +457,18 @@ async function boot() {
     bindGlobal();
     startReminders();
     window.fhBeep = (kind) => sound.play(kind);   // 全局提示音（支持上传，聊天发送/接收调用）
-    import('./system/letters.js?v=20261226135000').then(m => m.startLetters()).catch(() => {}); // 慢递：到点送信 / TA 回信
+    import('./system/letters.js?v=20261226140000').then(m => m.startLetters()).catch(() => {}); // 慢递：到点送信 / TA 回信
     // iOS Safari 需要有 touchstart 监听，:active 才会在手指按下时立刻生效（press feedback, css/press.css）
     document.addEventListener('touchstart', () => {}, { passive: true });
     startProactive();   // 角色主动发信息：每分钟检查一次（不连酒馆）
-    import('./apps/chat/call-incoming.js?v=20261226135000').then(m => m.startCallbackReminders()).catch(() => {}); // 「提醒我」回电横幅
+    import('./apps/chat/call-incoming.js?v=20261226140000').then(m => m.startCallbackReminders()).catch(() => {}); // 「提醒我」回电横幅
     initMsgPopup((id) => openApp(id, ctx));  // 消息弹窗：AI 来信时若不在该聊天页，弹玻璃横幅
-    import('./music-float.js?v=20261226135000').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
+    import('./music-float.js?v=20261226140000').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
     initEventBridge((id) => openApp(id, ctx)); // 角色动态（朋友圈/日记/日程）→ 横幅 + 桌面角标
     initInnerLogic();       // 内心逻辑引擎：契约 / 容错解析 / 状态链 / 状态区 / 补提 / 心声档案
     initInnerArchiveUI();   // 内心档案弹层（自创 UI，不改已有界面）
-    import('./system/qqmusic.js?v=20261226135000').then(m => m.loggedIn() && m.refreshSession()).catch(() => {}); // QQ 音乐 sealed 会话续期
-    import('./push-nav.js?v=20261226135000').then(m => m.initPushNav()).catch(() => {}); // App 推入过渡
+    import('./system/qqmusic.js?v=20261226140000').then(m => m.loggedIn() && m.refreshSession()).catch(() => {}); // QQ 音乐 sealed 会话续期
+    import('./push-nav.js?v=20261226140000').then(m => m.initPushNav()).catch(() => {}); // App 推入过渡
     initSakuga();           // sakuga-vfx：成功 Toast / 普通确认弹窗 / 好感升级
     initStateRound();       // 每轮状态面板：后台任务 + 数值规则 + 档位 + 防重复 + 时间规则
     initAppThoughtBridge(); // 全 App 第一人称心声：标记扫描 + 本地折句 + 保存钩子

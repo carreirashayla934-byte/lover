@@ -1,9 +1,9 @@
 // 钱包 App（2026-12-23，用户：AI 发的红包/亲情卡要有地方落）
 // 零钱（充值 / 提现）· TA 送我的亲属卡（本月额度，可以用来付一笔）· 我送出的亲属卡 · 银行卡 · 账单
 // 数据都在 system/wallet.js：聊天里收红包、收转账、收亲属卡、发红包、转账都走这里。
-import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261226135000';
-import * as store from '../store.js?v=20261226135000';
-import * as W from '../system/wallet.js?v=20261226135000';
+import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261226140000';
+import * as store from '../store.js?v=20261226140000';
+import * as W from '../system/wallet.js?v=20261226140000';
 let lastBal = null, lastNode = null, lastAt = 0; // 余额变化时数字逐位弹入（transitions.dev number pop-in），跨重绘保留
 
 export const id = 'wallet';

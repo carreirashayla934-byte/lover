@@ -1,6 +1,6 @@
 // 备忘 App：轻量笔记，存 IndexedDB。
-import { el, icon, toast, confirmDialog, escapeHtml } from '../ui.js?v=20261226135000';
-import * as store from '../store.js?v=20261226135000';
+import { el, icon, toast, confirmDialog, escapeHtml } from '../ui.js?v=20261226140000';
+import * as store from '../store.js?v=20261226140000';
 
 export const id = 'notes';
 export const name = '备忘';
