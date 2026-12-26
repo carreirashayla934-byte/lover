@@ -2,7 +2,7 @@
 // 和网易云一样，网页不能直接连 QQ 音乐，走开源的 qq-music-api 服务（yakult-green-tea/qq-music-api，Node / Docker / Vercel 都能部署）。
 // 扫码流程和网易云同形：/login/qr/key?channel= → /login/qr/create → /login/qr/check（801 等扫 / 802 已扫 / 803 成功 / 800 过期）。
 // 登录后服务给一个会话 token，之后每个请求带 X-QQ-Session 头。kv qqmusicCfg = { base, token, profile, channel }
-import * as store from '../store.js?v=20261226044500';
+import * as store from '../store.js?v=20261226093500';
 
 const KEY = 'qqmusicCfg';
 export const cfg = () => ({ base: '', token: '', profile: null, ...(store.kvGet(KEY, {}) || {}) });
@@ -45,7 +45,14 @@ export async function qrStart(channel = 'qq') {
   const q = await call('/login/qr/create', { key, qrimg: 'true', channel }, { auth: false });
   return { key, img: q?.data?.qrimg || q?.qrimg || '' };
 }
-const tokenOf = (j) => j?.token || j?.data?.token || j?.session || j?.data?.session || j?.cookie || '';
+// 803 时服务回 cookie: "qqmusic_session=<token>"，只取 token
+const tokenOf = (j) => {
+  const direct = j?.token || j?.data?.token || j?.session || j?.data?.session;
+  if (direct) return direct;
+  const ck = String(j?.cookie || j?.data?.cookie || '');
+  const m = ck.match(/qqmusic_session=([^;\s]+)/);
+  return m ? m[1] : '';
+};
 /** 返回 { code, hint } */
 export async function qrCheck(key) {
   const j = await call('/login/qr/check', { key }, { auth: false });

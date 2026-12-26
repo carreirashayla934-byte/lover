@@ -1,0 +1,7 @@
+{
+  "name": "lover-qq-relay",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@yakult-green-tea/qq-music-api": "3.3.9" }
+}

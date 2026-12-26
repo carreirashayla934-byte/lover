@@ -3,8 +3,8 @@
 // 篇幅不设字数硬上限：人设话少就短句，需要铺陈、回忆、把情绪说透时允许写完整长段（小作文）。
 // 结果按人设内容哈希缓存；没配 API / 请求失败时按人设关键词本地降级。
 // 推导结果只写进本轮请求的 world.after，不写 chatPrefs、不出现在设置页里。
-import * as store from '../store.js?v=20261226044500';
-import { completeChat, getConfig, chatReady } from '../api.js?v=20261226044500';
+import * as store from '../store.js?v=20261226093500';
+import { completeChat, getConfig, chatReady } from '../api.js?v=20261226093500';
 
 const FIELDS = [
   ['name', '姓名'], ['desc', '描述'], ['description', '描述'], ['personality', '性格'],
