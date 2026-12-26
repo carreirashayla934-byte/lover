@@ -65,3 +65,10 @@
   color: var(--c-ink-soft); background: var(--c-surface-2);
   border: 1px dashed var(--c-line); border-radius: var(--r-card-sm);
 }
+/* 云端备份：目的地切换（2026-12-26） */
+.dm-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--c-surface-2, #f0f0f2); margin: 10px 0 8px; }
+.dm-seg button { flex: 1; border: 0; background: none; padding: 7px 0; border-radius: 9px; font: 600 12.5px/1 inherit; color: var(--c-ink-mute); }
+.dm-seg button.on { background: var(--c-surface, #fff); color: var(--c-ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.dm-cloud__fields[hidden] { display: none !important; }
+.dm-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c-ink-soft, #555); margin-top: 2px; }
+.dm-hint { font-size: 11px; line-height: 1.5; color: var(--c-ink-mute); }

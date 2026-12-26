@@ -1,8 +1,8 @@
 // 数据管理：iOS 风格深色数据管理页（作为「设置」里的子页，不是独立 App）。
 // 三屏参考图从上到下：数据概览 / 本地保护 / 媒体管理 / 存储空间 / 备份与恢复 / 云端备份 / 按模块清理。
 // 已有模块接真实数据；未实现的模块（云备份、资源集市、创作与玩法）只做占位，点按给提示。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226163749';
-import * as store from '../store.js?v=20261226163749';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261226164008';
+import * as store from '../store.js?v=20261226164008';
 
 // 10 个模块 → 对应数据仓库。
 // stores: 参与占用统计与导出的仓库；clear: 清理时清空的仓库。
@@ -48,7 +48,7 @@ export async function render(host, ctx, back) {
   const autoClean = store.kvGet('dmAutoClean', true);
   const backupScope = store.kvGet('dmBackupScope', 'all');
   const noMedia = store.kvGet('dmNoMedia', false);
-  const C = await import('../cloud-backup.js?v=20261226163749');
+  const C = await import('../cloud-backup.js?v=20261226164008');
 
   const switchHtml = (on) => `<span class="dm-switch ${on ? 'is-on' : ''}"><i></i></span>`;
 
@@ -197,13 +197,29 @@ export async function render(host, ctx, back) {
             <div class="dm-row">
               <span class="dm-row__ico dm-row__ico--cloud">${icon('backup')}</span>
               <div class="dm-row__body">
-                <div class="dm-row__title">备份到你的端点</div>
+                <div class="dm-row__title">云端备份</div>
                 <div class="dm-row__sub">云端备份与恢复 · <span data-cloud-state>未配置</span></div>
               </div>
             </div>
-            <div class="dm-cloud__fields">
+            <div class="dm-seg" data-cloud-type>
+              <button data-t="github">GitHub</button><button data-t="webdav">WebDAV</button><button data-t="rest">自己的端点</button>
+            </div>
+            <div class="dm-cloud__fields" data-for="rest">
               <input class="dm-input" data-cloud-url placeholder="https://… 备份端点（GET 取回 / POST 上传）" />
               <input class="dm-input" data-cloud-token type="password" placeholder="Bearer Token（可选）" />
+            </div>
+            <div class="dm-cloud__fields" data-for="github">
+              <input class="dm-input" data-gh-repo placeholder="仓库：用户名/仓库名（建议新建一个私有仓库）" autocapitalize="off" />
+              <input class="dm-input" data-gh-token type="password" placeholder="令牌：Fine-grained，Contents 读写" />
+              <input class="dm-input" data-gh-path placeholder="文件名（默认 mini-phone-backup.json）" autocapitalize="off" />
+              <label class="dm-check"><input type="checkbox" data-gh-media> 连图片、音频一起备份（文件会大很多）</label>
+              <div class="dm-hint">令牌只存在这台设备上，不会写进备份文件。</div>
+            </div>
+            <div class="dm-cloud__fields" data-for="webdav">
+              <input class="dm-input" data-dav-url placeholder="文件夹地址：https://…/dav/小手机/" autocapitalize="off" />
+              <input class="dm-input" data-dav-user placeholder="账号" autocapitalize="off" />
+              <input class="dm-input" data-dav-pass type="password" placeholder="密码 / 应用密码" />
+              <div class="dm-hint">要服务端允许网页跨域访问（Alist、自建 Nextcloud 可以配置）；坚果云不支持网页直连。</div>
             </div>
             <div class="dm-cloud__btns">
               <button class="dm-btn" data-cloud-save>${icon('check')} 保存配置</button>
@@ -295,11 +311,16 @@ export async function render(host, ctx, back) {
     bindCloud();
   }
 
+  let cloudType = '';
   function cloudPaint() {
     const cfg = C.getCfg(), st = C.getStatus(), hist = C.history();
-    const url = root.querySelector('[data-cloud-url]'), token = root.querySelector('[data-cloud-token]');
-    if (url && document.activeElement !== url) url.value = cfg.url || '';
-    if (token && document.activeElement !== token) token.value = cfg.token || '';
+    const setv = (sel, v) => { const n = root.querySelector(sel); if (n && document.activeElement !== n) { if (n.type === 'checkbox') n.checked = !!v; else n.value = v || ''; } };
+    setv('[data-cloud-url]', cfg.url); setv('[data-cloud-token]', cfg.token);
+    setv('[data-gh-repo]', cfg.ghRepo); setv('[data-gh-token]', cfg.ghToken); setv('[data-gh-path]', cfg.ghPath); setv('[data-gh-media]', cfg.ghMedia);
+    setv('[data-dav-url]', cfg.davUrl); setv('[data-dav-user]', cfg.davUser); setv('[data-dav-pass]', cfg.davPass);
+    const t = cloudType || cfg.type || 'rest';
+    root.querySelectorAll('[data-cloud-type] button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    root.querySelectorAll('.dm-cloud__fields[data-for]').forEach(f => { f.hidden = f.dataset.for !== t; });
     const state = root.querySelector('[data-cloud-state]');
     if (state) state.textContent = `${st.text || '未配置'}${st.at ? ' · ' + new Date(st.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''}`;
     const sw = root.querySelector('[data-cloud-switch]');
@@ -316,13 +337,17 @@ export async function render(host, ctx, back) {
 
   function bindCloud() {
     cloudPaint();
+    root.querySelector('[data-cloud-type]')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cloudType = b.dataset.t; cloudPaint(); });
     root.querySelector('[data-cloud-save]')?.addEventListener('click', async () => {
+      const val = (sel) => (root.querySelector(sel)?.value || '').trim();
       C.setCfg({
-        url: (root.querySelector('[data-cloud-url]')?.value || '').trim(),
-        token: (root.querySelector('[data-cloud-token]')?.value || '').trim(),
+        type: cloudType || C.getCfg().type || 'rest',
+        url: val('[data-cloud-url]'), token: val('[data-cloud-token]'),
+        ghRepo: val('[data-gh-repo]'), ghToken: val('[data-gh-token]'), ghPath: val('[data-gh-path]') || 'mini-phone-backup.json', ghMedia: !!root.querySelector('[data-gh-media]')?.checked,
+        davUrl: val('[data-dav-url]'), davUser: val('[data-dav-user]'), davPass: root.querySelector('[data-dav-pass]')?.value || '',
       });
       const r = await C.check();
-      toast(r?.ok ? '端点已连通，配置已保存' : '配置已保存：' + (C.getStatus().text || '待连通'));
+      toast(r?.ok && !r.why ? '已连通，配置已保存' : '配置已保存：' + (C.getStatus().text || '待连通'));
       cloudPaint();
     });
     root.querySelector('[data-cloud-backup]')?.addEventListener('click', async () => {

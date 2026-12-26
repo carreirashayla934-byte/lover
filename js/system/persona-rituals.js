@@ -2,8 +2,8 @@
 // 没配 API 就没有计划 = 什么都不做（规则：后台引擎不写占位内容）。人设改了会自动重新生成。
 // kv personaRituals: { [roleId]: { sig, at, plan, failAt } }
 // kv ritualDone:     { 'roleId:slot': 'YYYY-MM-DD' }   slot = morning | night | anni
-import * as store from '../store.js?v=20261226163749';
-import { completeChat, getConfig, chatReady } from '../api.js?v=20261226163749';
+import * as store from '../store.js?v=20261226164008';
+import { completeChat, getConfig, chatReady } from '../api.js?v=20261226164008';
 
 const PLAN_KEY = 'personaRituals';
 const DONE_KEY = 'ritualDone';
@@ -16,7 +16,7 @@ const clamp = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.
 async function personaText(persona) {
   if (!persona) return '';
   let t = '';
-  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226163749'); t = buildPersonaBlock(persona) || ''; } catch (_) {}
+  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261226164008'); t = buildPersonaBlock(persona) || ''; } catch (_) {}
   if (!t) t = [persona.description, persona.personality, persona.persona, persona.prompt, JSON.stringify(persona.fields || {})].filter(Boolean).join('\n');
   return String(t).slice(0, 3000);
 }
