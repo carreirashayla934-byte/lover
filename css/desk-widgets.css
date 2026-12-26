@@ -232,3 +232,10 @@
 .dwg-set:active{transform:scale(.92)}
 .dwg-body > *{max-width:560px;margin-left:auto;margin-right:auto}
 @media (max-height:640px){.dwg-sheet{top:3%}.dwg-grid{gap:14px 12px}}
+/* 混排：App 页里的小组件（2026-12-27） */
+.desktop__grid:not(.is-widgets) .dg-w{position:relative;min-width:0;align-self:stretch;touch-action:manipulation}
+.desktop__grid:not(.is-widgets) .dg-w>.dw-card{height:100%;aspect-ratio:auto !important;box-sizing:border-box}
+.desktop.is-editing .dg-w{animation:dw-jig .32s ease-in-out infinite alternate;touch-action:none}
+.desktop.is-editing .dg-w .dw-del{display:grid}
+.desktop.is-editing .dg-w>.dw-card{pointer-events:none}
+.dg-w.is-drag{animation:none !important;z-index:9;transition:none}

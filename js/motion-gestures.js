@@ -4,7 +4,7 @@
 // ④ 视差侧滑返回：从左边缘往右滑，当前页 1:1 跟手，底下那层以 0.3× 视差跟着走、从暗变亮；
 //    App 里有子页面（有「返回」按钮）就退回上一页，没有就回桌面
 // ② 卡片 3D 翻转在 chat.js / css 里（cc-flip-in）。只动 transform / opacity / filter，尊重「减少动态效果」。
-import { closeApp } from './router.js?v=20261227025338';
+import { closeApp } from './router.js?v=20261227030525';
 
 const phone = () => document.getElementById('phone');
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -26,7 +26,7 @@ export function depthClose() {
   if (!depthN || !document.querySelector(OPEN_SHEETS)) { depthN = 0; depth(0); }
 }
 // 弹层被直接 remove（没走 close）时也要恢复
-new MutationObserver(() => { if (depthN && !document.querySelector(OPEN_SHEETS)) { depthN = 0; depth(0); } }).observe(document.documentElement, { childList: true, subtree: true });
+new MutationObserver(() => { if (depthN && !document.querySelector(OPEN_SHEETS)) { depthN = 0; depth(0); } }).observe(document.getElementById('screen') || document.body, { childList: true });   // 只看 #screen 直接子节点，别监听整棵树（会卡）
 
 // ---------- ① 共享元素：下一次 openApp 从这个元素放大 ----------
 let origin = null;
