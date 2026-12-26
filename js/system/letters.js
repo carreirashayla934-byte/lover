@@ -3,7 +3,7 @@
 // status：me → 'transit' 在路上 / 'delivered' 已送到 TA 手里 / 'replied' TA 已回信
 //         ta → 'transit' 回信在路上 / 'arrived' 已到你的信箱
 // 规则：没配接口就不编回信，信停在「已送达」，接口好了之后下一次检查会补写。
-import * as store from '../store.js?v=20261226133000';
+import * as store from '../store.js?v=20261226135000';
 
 const KEY = 'letters';
 const CFG = 'letterPrefs';
@@ -56,18 +56,18 @@ function parse(raw) {
 }
 
 async function apiReady() {
-  try { const { chatReady, getConfig } = await import('../api.js?v=20261226133000'); return chatReady(await getConfig()); } catch (_) { return false; }
+  try { const { chatReady, getConfig } = await import('../api.js?v=20261226135000'); return chatReady(await getConfig()); } catch (_) { return false; }
 }
 
 async function timeBlockFor(roleId, name, who) {
   try {
-    const RL = await import('../apps/chat/reply-lean.js?v=20261226133000');
+    const RL = await import('../apps/chat/reply-lean.js?v=20261226135000');
     const z = await RL.personaTz(roleId);
     return RL.buildTimeBlock({ charName: name || 'TA', userName: who, charTz: z.tz, charCity: z.city }) + '\n';
   } catch (_) { return ''; }
 }
 async function writeReply(letter) {
-  const { generateForApp } = await import('./app-engine.js?v=20261226133000');
+  const { generateForApp } = await import('./app-engine.js?v=20261226135000');
   const me = store.kvGet('namecard', {}) || {};
   const who = me.name || '你';
   const thread = list().filter(x => x.roleId === letter.roleId && x.id !== letter.id).sort((a, b) => a.sentAt - b.sentAt).slice(-4)
@@ -84,7 +84,7 @@ ${thread ? '你们之前的信（节选）：\n' + thread + '\n' : ''}只输出 
 }
 
 async function writeProactive(role) {
-  const { generateForApp } = await import('./app-engine.js?v=20261226133000');
+  const { generateForApp } = await import('./app-engine.js?v=20261226135000');
   const me = store.kvGet('namecard', {}) || {};
   const who = me.name || '对方';
   const tb = await timeBlockFor(role.id, role.name, who);
@@ -130,7 +130,7 @@ export async function check() {
 }
 
 async function maybeProactive() {
-  const { listRoster } = await import('./app-engine.js?v=20261226133000');
+  const { listRoster } = await import('./app-engine.js?v=20261226135000');
   const roster = await listRoster(); if (!roster.length) return;
   const day = new Date().toLocaleDateString('sv-SE');
   const rolled = store.kvGet('letterRoll', {}) || {};

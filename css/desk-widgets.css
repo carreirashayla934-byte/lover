@@ -131,3 +131,50 @@
 .dw-cat b{font-size:14px}.dw-cat small{font-size:11px;color:#8a8a90}
 .desktop__grid.is-widgets{overflow-y:auto;overflow-x:visible;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-top:10px;margin-top:-10px}
 .desktop__grid.is-widgets::-webkit-scrollbar{display:none}
+
+/* 顶部卡片挪进小组件页 + 自定义小组件（2026-12-26） */
+.desktop__widget[hidden]{display:none!important}
+.dw-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%}
+.dw-hero small{display:block;font-size:12px;color:#8a8a90}
+.dw-hero b{display:block;font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin:2px 0}
+.dw-hero span{font-size:13px;color:#3a3a40}
+.dw-hero em{font-style:normal;font-size:12px;font-weight:600;background:#111;color:#fff;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.dw-w--wide>.dw-hero,.dw-w--wide>.dw-card.dw-hero{aspect-ratio:auto}
+.dw-card.dw-custom{padding:0;overflow:hidden;background:transparent;box-shadow:0 10px 30px rgba(20,20,30,.08);cursor:default}
+.dw-w--wide>.dw-card.dw-custom{aspect-ratio:2.1/1}
+.dw-w--big>.dw-card.dw-custom{aspect-ratio:1.05/1}
+.dw-w--small>.dw-card.dw-custom{padding:0}
+.cw-frame{display:block;width:100%;height:100%;border:0;border-radius:inherit;background:transparent}
+.dw-page.is-edit .cw-frame{pointer-events:none}
+.dw-cw-miss{margin:auto;padding:14px;font-size:12px;color:#8a8a90;text-align:center}
+.dw-cat__h{grid-column:1/-1;font-size:12px;font-weight:600;color:#8a8a90;padding:10px 2px 0}
+.dw-cat__tip{grid-column:1/-1;margin:0;font-size:12px;line-height:1.5;color:#a2a2a8;padding:0 2px}
+.dw-note{margin:0 0 6px;font-size:13px;line-height:1.5;color:#6b6b72}
+.dw-done--light{background:#f1f1f3;color:#111}
+
+/* 美化 › 自定义小组件 */
+.cw-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.cw-item{border:0;border-radius:20px;background:#fff;padding:14px;text-align:left;font:inherit;color:#111;display:flex;flex-direction:column;gap:3px;box-shadow:0 6px 18px rgba(20,20,30,.06)}
+.cw-item b{font-size:14px}.cw-item small{font-size:11.5px;color:#8a8a90}
+.cw-empty{margin:0 4px 12px;font-size:13px;line-height:1.5;color:#8a8a90}
+.cw-acts{display:flex;gap:10px}
+.cw-mask{position:absolute;inset:0;z-index:80;background:rgba(10,10,14,.32);display:flex;align-items:flex-end;justify-content:center;padding:12px;opacity:0;transition:opacity .2s}
+.cw-mask.is-in{opacity:1}
+.cw-sheet{position:relative;width:100%;max-width:440px;max-height:88%;overflow:auto;background:#fff;border-radius:30px;padding:22px 18px 18px;color:#111;transform:translateY(30px);transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.cw-mask.is-in .cw-sheet{transform:none}
+.cw-sheet h3{margin:0 0 6px;font-size:18px}
+.cw-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:0;background:#f1f1f3;color:#111;display:grid;place-items:center}
+.cw-f{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid rgba(0,0,0,.06)}
+.cw-f>span{font-size:12px;font-weight:600;color:#8a8a90}
+.cw-f small{font-size:11.5px;line-height:1.5;color:#a2a2a8}
+.cw-f input,.cw-f textarea{border:1px solid rgba(0,0,0,.1);border-radius:14px;background:#fafafa;padding:10px 12px;font:13px/1.45 ui-monospace,Menlo,monospace;color:#111;resize:vertical}
+.cw-f input{font-family:inherit;font-size:15px;height:42px}
+.cw-pills{display:flex;flex-wrap:wrap;gap:6px}
+.cw-p{border:0;border-radius:999px;background:#f1f1f3;padding:8px 12px;font:inherit;font-size:13px;color:#111}
+.cw-p.is-on{background:#111;color:#fff}
+.cw-prev{background:#f1f1f3;border-radius:26px;overflow:hidden;width:50%;aspect-ratio:1/1}
+.cw-prev--wide{width:100%;aspect-ratio:2.1/1}.cw-prev--big{width:100%;aspect-ratio:1.05/1}
+.cw-row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0}
+.cw-btn{border:0;border-radius:999px;background:#f1f1f3;padding:9px 14px;font:inherit;font-size:13px;color:#111}
+.cw-btn--del{color:#d6453d}
+.cw-save{width:100%;height:48px;border:0;border-radius:999px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:600}

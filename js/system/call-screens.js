@@ -1,6 +1,6 @@
 // 语音/视频/群通话屏（对照 voice-call-screen / video-call-screen / group-call-screen / call-vibration / call-volume-control）
 // 关键：通话屏复用同一套 stateValues + innerMonologue，挂断后落一条 [内心]。
-import { uid, now, put, all, kvGet, kvSet, cleanText, emit } from './base.js?v=20261226133000';
+import { uid, now, put, all, kvGet, kvSet, cleanText, emit } from './base.js?v=20261226135000';
 export const CALL_TYPES = ['voice','video','group'];
 export const CALL_VIBRATION_PATTERNS = { incoming:[80,60,80], connected:[30], ended:[40] };
 let _active = null;
@@ -27,7 +27,7 @@ export async function endCall({ innerMonologue='', stateText='', durationSec=0 }
     stateText: cleanText(stateText), innerMonologue: cleanText(innerMonologue) };
   await put('callSessions', rec);
   const thought = cleanText(innerMonologue).slice(0,80) || '挂断之后，房间忽然安静了。';
-  try { const bridge = await import('../app-thought-bridge.js?v=20261226133000');
+  try { const bridge = await import('../app-thought-bridge.js?v=20261226135000');
     await bridge.pbAddThought?.({ text: '[内心] ' + thought, source: 'call', roleId: c.roleId }); } catch (_) {}
   try { await put('mascotEvents', { id: uid('me'), kind:'callEnd', text: thought, createdAt: now() }); } catch (_) {}
   _active = null;

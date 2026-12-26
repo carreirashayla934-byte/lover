@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261226133000';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261226133000';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261226133000';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261226133000';
+import { toast } from '../ui.js?v=20261226135000';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261226135000';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261226135000';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261226135000';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -132,6 +132,12 @@ const TEMPLATE = `<div class="btf-page">
       <div class="sk-try" id="skTry"></div>
     </section>
 
+    <!-- 自定义小组件（2026-12-26）：自己写 HTML / CSS / JS -->
+    <section class="sec" aria-labelledby="sec-cw">
+      <div class="sec-head"><h2 id="sec-cw">自定义小组件</h2><span class="sec-tag" aria-hidden="true">WIDGET</span></div>
+      <div class="cw-box" id="cwBox"></div>
+    </section>
+
     <!-- 自定义壁纸 -->
     <section class="sec" aria-labelledby="sec-wall">
       <div class="sec-head"><h2 id="sec-wall">自定义壁纸</h2><span class="sec-tag" aria-hidden="true">CUSTOM</span></div>
@@ -215,7 +221,7 @@ async function mountSakuga(root) {
   const sk = window.pbSakuga; if (!sk) return;
   const slot = root.querySelector('#skToggle'), tryBox = root.querySelector('#skTry');
   try {
-    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261226133000').then(m => m.setSakugaOn(v)); } });
+    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261226135000').then(m => m.setSakugaOn(v)); } });
     slot.append(t);
     const b1 = await sk.sakugaButton('试一下按钮', { onClick: (b) => setTimeout(() => b.done(), 700) });
     const b2 = await sk.sakugaButton('弹窗', { variant: 'secondary', onClick: () => sk.sakugaConfirm({ title: '要和 TA 打个招呼吗？', body: '这是漫画动效弹窗的样子。', confirmText: '好', cancelText: '算了' }) });
@@ -229,6 +235,7 @@ export async function render(root, ctx) {
   root.parentElement.querySelector('.appbar__actions').innerHTML = '<span class="btf-preset">PRESET</span>';
   root.innerHTML = TEMPLATE;
   mountSakuga(root);
+  import('../system/custom-widgets.js?v=20261226135000').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
 
   const $ = s => root.querySelector(s);
   const $$ = s => [...root.querySelectorAll(s)];

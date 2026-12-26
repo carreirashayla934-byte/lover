@@ -5,11 +5,11 @@
 // 真正生效的两块：
 //   1) 生成参数（temperature / top_p / top_k / *_penalty 等）→ 合并进 API 请求；
 //   2) 核心 system prompt（微信体沉浸指令等，只含 {{char}}/{{user}} 宏）→ 拼进 system prompt。
-import { kvGet, kvSet } from './store.js?v=20261226133000';
+import { kvGet, kvSet } from './store.js?v=20261226135000';
 
 const ACTIVE_KEY = 'presetActive';   // 当前激活的预设对象（完整 JSON）
 const ON_KEY = 'presetOn';           // 是否启用预设注入，默认 true
-const BUILTIN_URL = './assets/preset-default.json?v=20261226133000';
+const BUILTIN_URL = './assets/preset-default.json?v=20261226135000';
 
 let builtinCache = null;
 
