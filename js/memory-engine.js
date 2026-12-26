@@ -1,9 +1,9 @@
 // 记忆引擎：三层记忆（短期滚动 / 中期归档 / 长期条目）+ 自动总结 + 去重 + 时间加权衰减 + 上下文注入。
 // 文本总结走 api.js 主配置（completeChat）；向量化走独立单开的 Embedding 接口（vector-api.js）。
 
-import * as store from './store.js?v=20261226162609';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261226162609';
-import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261226162609';
+import * as store from './store.js?v=20261226162908';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261226162908';
+import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261226162908';
 
 // 5 个分类（对应参考图 Tab）
 export const CATEGORIES = ['关系', '关键', '剧情', '生活', '纪念日'];
@@ -196,6 +196,39 @@ function parseJsonArray(text) {
   }
 }
 
+// ---------- 约定 / 推测 ----------
+const DAY = 86400000;
+const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 约定离今天还有几天（负数 = 过期），没日期返回 null */
+export function promiseDays(m) {
+  const due = m?.promise?.due;
+  if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return null;
+  const [y, mo, d] = due.split('-').map(Number);
+  const t = new Date(y, mo - 1, d).getTime(), now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((t - now.getTime()) / DAY);
+}
+export function promiseWhen(m) {
+  const n = promiseDays(m);
+  if (n === null) return '没定日子';
+  if (n === 0) return '就是今天';
+  if (n === 1) return '明天';
+  if (n > 1) return `还有 ${n} 天（${m.promise.due}）`;
+  return `已经过了 ${-n} 天（${m.promise.due}）`;
+}
+export function promiseShort(m) {
+  const n = promiseDays(m);
+  return n === null ? '' : n === 0 ? '今天' : n > 0 ? `${n}天后` : `过期${-n}天`;
+}
+/** 一条记忆注入时的写法：推测的标出来，免得当成定论 */
+export function memLine(m) {
+  return `- [${m.category}${m.pinned ? '·固定' : ''}] ${m.content}${m.certain === false && !m.confirmed ? '（这是推测，还没证实，别当事实说）' : ''}`;
+}
+/** 没兑现的约定，按日子排（近的在前，没日期的最后） */
+export async function openPromises(personaId) {
+  const rows = ((await store.getByIndex('memories', 'personaId', personaId)) || []).filter(m => m && !m.deleted && m.promise && !m.promise.done);
+  return rows.sort((a, b) => (promiseDays(a) ?? 9e9) - (promiseDays(b) ?? 9e9));
+}
+
 // ---------- 从聊天消息生成记忆 ----------
 /**
  * @param {Array<{role,content}>} chatMessages 聊天原文
@@ -212,9 +245,12 @@ export async function summarizeChat(chatMessages, personaId, scopes, mode = 'man
   const convo = chatMessages.slice(-60).map(m => `${m.role === 'user' ? '用户' : '角色'}：${m.content}`).join('\n');
 
   const prompt = `你是角色记忆整理助手。请从下面的聊天记录里，提取值得长期记住的信息。
-只输出一个 JSON 数组，每个元素格式：{"category":"分类","content":"记忆内容","importance":1-3}
+只输出一个 JSON 数组，每个元素格式：{"category":"分类","content":"记忆内容","importance":1-3,"certain":true,"promise":null}
 category 必须是以下之一：关系、关键、剧情、生活、纪念日。
 importance：1 普通，2 重要，3 核心。
+certain：对方亲口说的、或确实发生的 = true；只是从语气里猜的、对方没明说的 = false（例如"她好像不太喜欢香菜"）。
+promise：如果这条是两人之间的约定/承诺/计划（"下周六一起去看海""我答应戒奶茶"），写成 {"due":"YYYY-MM-DD 或空字符串","who":"用户/角色/一起"}，并把 category 设为 纪念日；不是约定就写 null。
+今天是 ${ymd()}，"明天""下周六"这类说法请换算成具体日期。
 没有值得记住的内容就输出 []。不要输出解释，只输出 JSON 数组。
 
 本次需要关注的总结范围：
@@ -247,6 +283,8 @@ ${convo}`;
       pinned: false,
       confirmed: mode === 'manual',
       importance: Math.min(3, Math.max(1, Number(row.importance) || 1)),
+      certain: row.certain !== false,
+      ...(row.promise && typeof row.promise === 'object' ? { promise: { due: /^\d{4}-\d{2}-\d{2}$/.test(String(row.promise.due || '')) ? row.promise.due : '', who: String(row.promise.who || '一起'), done: false } } : {}),
       weight: 1,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -268,7 +306,7 @@ ${convo}`;
  *  （AI 摘要 / 抽取式降级），自有 memlogs 只作投影，不再自己拼一段 AI 请求、不再两套各写一遍。 */
 async function systemDigest(personaId, kind, messages) {
   try {
-    const M = await import('./system/memory-system.js?v=20261226162609');
+    const M = await import('./system/memory-system.js?v=20261226162908');
     const rec = await M.writeDigest(personaId, kind, messages);
     return rec?.text || '';
   } catch (_) { return ''; }
@@ -323,7 +361,7 @@ export async function buildMemoryContext(personaId, userText = '') {
   const picked = scored.slice(0, 12).map(x => x.m);
   if (!picked.length) return '';
 
-  const lines = picked.map(m => `- [${m.category}${m.pinned ? '·固定' : ''}] ${m.content}`);
+  const lines = picked.map(memLine);
   // 加最近一篇每日归档作为"最近在聊"
   const recentLog = (await store.getByIndex('memlogs', 'personaId', personaId))
     .filter(l => l.type === 'day')

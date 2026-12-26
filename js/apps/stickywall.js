@@ -1,7 +1,7 @@
 // 便签墙 App —— 对方「便签墙记忆」：短句贴墙、置顶、着色。
-import { el, icon } from '../ui.js?v=20261226162609';
-import * as store from '../store.js?v=20261226162609';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261226162609';
+import { el, icon } from '../ui.js?v=20261226162908';
+import * as store from '../store.js?v=20261226162908';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261226162908';
 
 export const id = 'stickywall';
 export const name = '便签墙';

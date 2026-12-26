@@ -1,13 +1,13 @@
 // 记忆 App：完全按参考图重做。三层记忆 + 头像轮播 + 分类 + 记忆管理 / 手动总结 / 设置。
 // 每个角色（人设）拥有独立记忆；头像由用户上传，未上传显示「无」。
-import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261226162609';
-import * as store from '../store.js?v=20261226162609';
+import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261226162908';
+import * as store from '../store.js?v=20261226162908';
 import {
   CATEGORIES, CATEGORY_META, SUMMARY_SCOPES,
-  getMemConfig, buildMemoryContext, summarizeChat, archiveDay, archiveMonth,
+  getMemConfig, buildMemoryContext, promiseShort, summarizeChat, archiveDay, archiveMonth,
   cleanupSuggestions, exportMemory, importMemory, decayWeight, vectorStats,
-} from '../memory-engine.js?v=20261226162609';
-import { runSummary } from '../auto-summary.js?v=20261226162609';
+} from '../memory-engine.js?v=20261226162908';
+import { runSummary } from '../auto-summary.js?v=20261226162908';
 
 export const id = 'memory';
 export const name = '记忆';
@@ -242,6 +242,8 @@ export async function render(root, ctx) {
         <div class="mc-card__text">${escapeHtml(m.content)}</div>
         <div class="mc-card__meta">
           <span class="mc-card__src">${SRC_LABEL[m.source] || '手动'} ${fmtShort(m.createdAt)}</span>
+          ${m.promise ? `<span class="mc-tag${m.promise.done ? ' is-done' : ''}">${m.promise.done ? '约定·已兑现' : '约定' + (promiseShort(m) ? '·' + promiseShort(m) : '')}</span>` : ''}
+          ${m.certain === false && !m.confirmed ? '<span class="mc-tag is-guess">推测</span>' : ''}
           ${m.pinned ? `<span class="mc-card__pin">${icon('pin')}</span>` : ''}
         </div>
       </div>`;
@@ -264,7 +266,16 @@ export async function render(root, ctx) {
             <button data-f="pin" class="${item?.pinned?'on':''}">固定</button>
             <button data-f="confirm" class="${item?.confirmed?'on':''}">已确认</button>
             <button data-f="collect" class="${item?.source==='collect'?'on':''}">收藏瞬间</button>
-          </div></label>`;
+            <button data-f="guess" class="${item?.certain===false?'on':''}">只是推测</button>
+          </div></label>
+        <label class="field"><span class="field__label">约定</span>
+          <div class="mseg" id="e-prom">
+            <button data-p="on" class="${item?.promise?'on':''}">这是一个约定</button>
+            <button data-p="done" class="${item?.promise?.done?'on':''}">已兑现</button>
+          </div>
+          <input class="input" id="e-due" type="date" value="${escapeHtml(item?.promise?.due||'')}" style="margin-top:8px">
+        </label>`;
+      pane.querySelector('#e-prom').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.classList.toggle('on'); });
       box.append(pane);
       let cat = item?.category || '剧情';
       const flags = { pin: !!item?.pinned, confirm: !!item?.confirmed, collect: item?.source === 'collect' };
@@ -292,6 +303,9 @@ export async function render(root, ctx) {
             category: catOn?.dataset.c || '剧情', content: body,
             source: flags.collect ? 'collect' : (item?.source || 'manual'),
             pinned: flags.pin, confirmed: flags.confirm,
+            certain: !flags.guess,
+            ...(root.querySelector('#e-prom [data-p="on"]')?.classList.contains('on')
+              ? { promise: { ...(item?.promise || { who: '一起' }), due: root.querySelector('#e-due')?.value || '', done: !!root.querySelector('#e-prom [data-p="done"]')?.classList.contains('on') } } : {}),
             importance: item?.importance || 1, weight: 1,
             createdAt: item?.createdAt || Date.now(), updatedAt: Date.now(),
           };
@@ -310,8 +324,8 @@ export async function render(root, ctx) {
           }
           // 内容变更时刷新该条向量（异步，不阻塞保存）
           try {
-            const { vectorizeItems } = await import('../memory-engine.js?v=20261226162609');
-            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261226162609');
+            const { vectorizeItems } = await import('../memory-engine.js?v=20261226162908');
+            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261226162908');
             const vc = await getVecConfig();
             if (vc.vecOn && vecReady(vc)) {
               if (item && item.content !== body) await store.del('memvec', saved.id);
@@ -493,8 +507,8 @@ export async function render(root, ctx) {
       pane.querySelector('#mm-clean').addEventListener('click', () => cleanupPanel(pid));
       pane.querySelector('#mm-revec').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
-        const { rebuildVectors } = await import('../memory-engine.js?v=20261226162609');
-        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261226162609');
+        const { rebuildVectors } = await import('../memory-engine.js?v=20261226162908');
+        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261226162908');
         const vc = await getVecConfig();
         if (!vc.vecOn || !vecReady(vc)) { toast('请先在「设置 → 向量记忆接口」配置并启用'); return; }
         btn.disabled = true; btn.textContent = '重建中…';

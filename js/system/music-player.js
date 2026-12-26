@@ -1,6 +1,6 @@
 // 全局播放器状态：音乐 App 和全局悬浮小唱片共用（换页、关 App 都不断）
-import * as store from '../store.js?v=20261226162609';
-import { toast } from '../ui.js?v=20261226162609';
+import * as store from '../store.js?v=20261226162908';
+import { toast } from '../ui.js?v=20261226162908';
 
 export const P = { audio: null, now: null, room: null, queue: [], qi: -1 };
 export const FAKE_LEN = 210000; // 推荐歌没有音源：按 3:30 走
