@@ -1,4 +1,5 @@
-import { glassSvg, hasGlass } from './glass-icons.js?v=20261226140000';
+import { LINE } from './ui-icons-line.js?v=20261226141500';
+import { glassSvg, hasGlass } from './glass-icons.js?v=20261226141500';
 // 58 Icons · 反着来版：恢复被删重复项 / 删除上一版对应项。
 // .g 浅灰开放轮廓 / .k 黑色小核心 / .kf 黑实心点；颜色由 css/ui-icons-58.css 控制。
 // 由 .build/gen_icons58.py 生成，请勿手改。
@@ -120,6 +121,8 @@ const GLASS_UI = { home:'house', user:'user', users:'users', grid:'grid', unlock
   rewind:'circleArrowLeft', forward:'circleArrowRight' };
 const USE_GLASS_UI = false;
 export const icon58 = (name) => {
+  // 2026-12-26 小雪：App 内小图标换单色线条（iconsax Linear），语义名直接对应；没收录的才回退旧 58 套
+  if (LINE[name]) return LINE[name];
   const k = UI_MAP58[name] || name;
   // 2026-12-24 02:33 用户：玻璃图标放在 App 里面的 UI 上不合适 → App 内恢复 58 线稿，玻璃只留桌面图标。
   if (USE_GLASS_UI && GLASS_UI[k] && hasGlass(GLASS_UI[k])) return glassSvg(GLASS_UI[k]);
