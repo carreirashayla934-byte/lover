@@ -10,8 +10,8 @@
 //  6) dispose 释放 WebGL 与 observers；WebGL 不可用时保留 CSS fallback
 // 一句话：像潮湿空气里的玻璃，不像奶白塑料。
 
-import { $ } from './ui.js?v=20261226141500';
-import { kvGet, getMedia } from './store.js?v=20261226141500';
+import { $ } from './ui.js?v=20261226143000';
+import { kvGet, getMedia } from './store.js?v=20261226143000';
 
 // baseline preset（方案第 6 页）
 export const BASELINE = { refract: 26, tint: 0, blur: 0, edge: 25, shine: 13, wobble: 15, radius: 22 };

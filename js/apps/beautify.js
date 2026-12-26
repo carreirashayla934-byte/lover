@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261226141500';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261226141500';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261226141500';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261226141500';
+import { toast } from '../ui.js?v=20261226143000';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261226143000';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261226143000';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261226143000';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -135,7 +135,7 @@ const TEMPLATE = `<div class="btf-page">
     <!-- 桌面图标风格（2026-12-26） -->
     <section class="sec" aria-labelledby="sec-ico">
       <div class="sec-head"><h2 id="sec-ico">桌面图标</h2><span class="sec-tag" aria-hidden="true">ICONS</span></div>
-      <div class="cw-pills" id="icoStyle"><button type="button" class="cw-p" data-ico="native">原生</button><button type="button" class="cw-p" data-ico="glass">玻璃</button></div>
+      <div class="cw-pills" id="icoStyle"><button type="button" class="cw-p" data-ico="native">原生</button><button type="button" class="cw-p" data-ico="line">线条</button></div>
     </section>
 
     <!-- 自定义小组件（2026-12-26）：自己写 HTML / CSS / JS -->
@@ -227,7 +227,7 @@ async function mountSakuga(root) {
   const sk = window.pbSakuga; if (!sk) return;
   const slot = root.querySelector('#skToggle'), tryBox = root.querySelector('#skTry');
   try {
-    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261226141500').then(m => m.setSakugaOn(v)); } });
+    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261226143000').then(m => m.setSakugaOn(v)); } });
     slot.append(t);
     const b1 = await sk.sakugaButton('试一下按钮', { onClick: (b) => setTimeout(() => b.done(), 700) });
     const b2 = await sk.sakugaButton('弹窗', { variant: 'secondary', onClick: () => sk.sakugaConfirm({ title: '要和 TA 打个招呼吗？', body: '这是漫画动效弹窗的样子。', confirmText: '好', cancelText: '算了' }) });
@@ -243,11 +243,11 @@ export async function render(root, ctx) {
   mountSakuga(root);
   {
     const box = root.querySelector('#icoStyle');
-    const paintIco = () => { const v = kvGet('iconStyle', 'native') || 'native'; box.querySelectorAll('[data-ico]').forEach(b => b.classList.toggle('is-on', b.dataset.ico === v)); };
+    const paintIco = () => { const v = kvGet('iconStyle', 'native') === 'line' ? 'line' : 'native'; box.querySelectorAll('[data-ico]').forEach(b => b.classList.toggle('is-on', b.dataset.ico === v)); };
     paintIco();
     box.addEventListener('click', async (e) => { const b = e.target.closest('[data-ico]'); if (!b) return; await kvSet('iconStyle', b.dataset.ico); paintIco(); window.dispatchEvent(new CustomEvent('icon-style-changed')); });
   }
-  import('../system/custom-widgets.js?v=20261226141500').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
+  import('../system/custom-widgets.js?v=20261226143000').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
 
   const $ = s => root.querySelector(s);
   const $$ = s => [...root.querySelectorAll(s)];
