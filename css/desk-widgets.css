@@ -178,3 +178,49 @@
 .cw-btn{border:0;border-radius:999px;background:#f1f1f3;padding:9px 14px;font:inherit;font-size:13px;color:#111}
 .cw-btn--del{color:#d6453d}
 .cw-save{width:100%;height:48px;border:0;border-radius:999px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:600}
+/* ---------- 动效（2026-12-27）：新加的弹出、删除缩没 ---------- */
+.dw-w--new{animation:dw-pop .62s cubic-bezier(.2,1.5,.35,1) both}
+@keyframes dw-pop{0%{transform:scale(.55);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+.dw-w.is-gone{animation:dw-gone .23s ease-in forwards !important;pointer-events:none}
+@keyframes dw-gone{to{transform:scale(.4);opacity:0}}
+.dw-card{transition:transform .25s cubic-bezier(.2,.9,.3,1.2)}
+.dw-card:active{transform:scale(.965)}
+.dw-mask .dw-sheet{transition:transform .42s cubic-bezier(.18,1.25,.4,1),opacity .2s}
+
+/* ---------- 添加小组件：仿 iOS 小组件库 ---------- */
+.dwg-mask{position:absolute;inset:0;z-index:130;--dim:1;background:rgba(0,0,0,0);transition:background .3s}
+.dwg-mask.is-in{background:rgba(0,0,0,calc(.42 * var(--dim)))}
+.dwg-sheet{position:absolute;left:0;right:0;bottom:0;top:7%;display:flex;flex-direction:column;background:#1c1c1e;color:#fff;border-radius:34px 34px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.35);
+  transform:translateY(100%);transition:transform .5s cubic-bezier(.16,1.12,.3,1);will-change:transform}
+.dwg-mask.is-in .dwg-sheet{transform:none}
+.dwg-mask.is-out .dwg-sheet{transform:translateY(100%);transition:transform .3s cubic-bezier(.5,0,.75,0)}
+.dwg-top{flex:0 0 auto;padding:10px 18px 12px;touch-action:none}
+.dwg-grab{display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);margin:0 auto 14px}
+.dwg-search{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:21px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.55);padding:0 14px}
+.dwg-search input{flex:1;min-width:0;max-width:100%;border:0;background:none;color:#fff;font:500 16px/1 inherit;outline:none;text-align:left}
+.dwg-search input::placeholder{color:rgba(255,255,255,.5)}
+.dwg-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(30px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+.dwg-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
+.dwg-item{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:center;display:flex;flex-direction:column;align-items:stretch;gap:3px;
+  opacity:0;transform:translateY(22px) scale(.96)}
+.dwg-mask.is-in .dwg-item,.dwg-mask.is-in .dwg-chip{animation:dwg-rise .55s cubic-bezier(.2,1.1,.3,1) both;animation-delay:calc(.12s + var(--i) * 45ms)}
+@keyframes dwg-rise{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+.dwg-item--wide{grid-column:1/-1}
+.dwg-item[hidden],.dwg-chip[hidden]{display:none}
+.dwg-pv{pointer-events:none;border-radius:24px;transition:transform .28s cubic-bezier(.2,.9,.3,1.3),filter .2s}
+.dwg-pv .dw-w{width:100%}
+.dwg-item:active .dwg-pv{transform:scale(.95)}
+.dwg-item b{font-size:14px;font-weight:600;margin-top:8px}
+.dwg-item small{font-size:12px;color:rgba(255,255,255,.55);line-height:1.35}
+.dwg-item.is-picked .dwg-pv{animation:dwg-pick .3s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes dwg-pick{0%{transform:scale(.95)}100%{transform:scale(1.07);filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}}
+.dwg-h{font-size:13px;font-weight:600;color:rgba(255,255,255,.55);margin:26px 2px 10px}
+.dwg-mine{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dwg-chip{border:0;border-radius:18px;background:rgba(255,255,255,.1);color:#fff;font:inherit;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;opacity:0}
+.dwg-chip b{font-size:14px}.dwg-chip small{font-size:11px;color:rgba(255,255,255,.55)}
+.dwg-tip{grid-column:1/-1;margin:0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.45)}
+.dwg-none{text-align:center;color:rgba(255,255,255,.45);font-size:13px;margin:30px 0}
+@media (prefers-reduced-motion: reduce){
+  .dwg-sheet,.dwg-mask .dwg-item,.dwg-mask .dwg-chip,.dw-w--new,.dw-w.is-gone{animation:none !important;transition:none !important;opacity:1;transform:none}
+}
+.dwg-search input::-webkit-search-cancel-button{filter:invert(1) grayscale(1) opacity(.6)}

@@ -151,3 +151,4 @@
 .sound-row__info em{font-style:normal;color:#4a90d9}
 .sound-row__ops{display:flex;gap:8px;flex-wrap:wrap}
 .sound-upload{display:inline-flex;align-items:center;justify-content:center}
+.sound-pick{flex:1 1 100%;height:38px;padding:0 10px}

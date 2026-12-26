@@ -2,8 +2,8 @@
 // 样式参考小雪发的素材：IMG_2217（头像+Online+爱心计数）、IMG_2106（Today's Pick）、IMG_2482（白色软卡：new message /
 // miss you / endless dream 播放器 / daily reminder / notes / today 日历）、IMG_2480（My heart → Your heart 车票、NOW IS 位置卡）。
 // 黑白极简：白色大圆角卡、黑色胶囊、圆形角标；不加新颜色。数据都来自本地（人设、聊天、提醒、备忘、音乐、慢递），不调用 API。
-import * as store from './store.js?v=20261227015234';
-import { escapeHtml as esc } from './ui.js?v=20261227015234';
+import * as store from './store.js?v=20261227022723';
+import { escapeHtml as esc } from './ui.js?v=20261227022723';
 
 const KEY = 'deskWidgets';
 const DEFAULT_ITEMS = [{ id: 'w1', type: 'together' }, { id: 'w2', type: 'online' }, { id: 'w3', type: 'today' }];
@@ -29,7 +29,7 @@ const sizeOf = (t, it) => {
 };
 // 自定义小组件（美化 › 自定义小组件 里写的）
 let CW = null;
-const loadCW = async () => { if (!CW) { try { CW = await import('./system/custom-widgets.js?v=20261227015234'); } catch (_) {} } return CW; };
+const loadCW = async () => { if (!CW) { try { CW = await import('./system/custom-widgets.js?v=20261227022723'); } catch (_) {} } return CW; };
 /** 顶部卡片在不在小组件页里（在的话桌面第一页顶上那张就不显示） */
 export const heroInPage = () => widgetsOn() && getCfg().items.some(x => x.type === 'hero');
 export const heroHidden = () => getCfg().hero === 'off';
@@ -59,7 +59,7 @@ async function role(cfg) {
   if (!p) return null;
   const chats = (await store.getAll('chats').catch(() => [])) || [];
   const chat = chats.filter(c => c.personaId === p.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
-  let st = null; try { const C = await import('./character-state.js?v=20261227015234'); st = await C.getState(p.id) || (chat && await C.getState(chat.id)); } catch (_) {}
+  let st = null; try { const C = await import('./character-state.js?v=20261227022723'); st = await C.getState(p.id) || (chat && await C.getState(chat.id)); } catch (_) {}
   let thought = ''; try { const X = window.pbExtras; const t = X?.latestThought ? await X.latestThought(p.id) : null; thought = t?.text || ''; } catch (_) {}
   return { p, chat, st, thought, avatar: chat?.avatar || p.avatar || '', name: chat?.title || p.name || 'TA' };
 }
@@ -82,8 +82,8 @@ async function ctxData() {
   let msgs = [];
   if (r?.chat) { try { msgs = ((await store.getByIndex('messages', 'chatId', r.chat.id)) || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); } catch (_) {} }
   let tz = { tz: '', city: '' }, RL = null;
-  try { RL = await import('./apps/chat/reply-lean.js?v=20261227015234'); if (r?.p) tz = await RL.personaTz(r.p.id); } catch (_) {}
-  let MP = null; try { MP = await import('./system/music-player.js?v=20261227015234'); } catch (_) {}
+  try { RL = await import('./apps/chat/reply-lean.js?v=20261227022723'); if (r?.p) tz = await RL.personaTz(r.p.id); } catch (_) {}
+  let MP = null; try { MP = await import('./system/music-player.js?v=20261227022723'); } catch (_) {}
   return { cfg, r, me, msgs, tz, RL, MP };
 }
 
@@ -159,7 +159,7 @@ const W = {
       <span>${wk} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><small>${esc(tz.city || (tz.tz ? RL?.tzName?.(tz.tz) || '' : '和你同一个时间'))}${mood ? ' · ' + esc(mood) : ''}</small></div>`;
   },
   async letter({ r }) {
-    let ls = []; try { ls = (await import('./system/letters.js?v=20261227015234')).list(); } catch (_) {}
+    let ls = []; try { ls = (await import('./system/letters.js?v=20261227022723')).list(); } catch (_) {}
     const unread = ls.filter(x => x.from === 'ta' && x.status === 'arrived' && !x.read).length;
     const road = ls.filter(x => x.status === 'transit').sort((a, b) => a.deliverAt - b.deliverAt)[0];
     let line = '写一封慢一点的信';
@@ -183,7 +183,7 @@ W.hero = async () => {
   const greet = h < 6 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
   const mode = window.pbExtras?.getWidgetMode?.() || 'date';
   if (mode !== 'date' && window.pbExtras?.widgetHtml) { try { return `<div class="dw-hero">${await window.pbExtras.widgetHtml(mode)}</div>`; } catch (_) {} }
-  let ready = false; try { const A = await import('./api.js?v=20261227015234'); ready = A.chatReady(await A.getConfig()); } catch (_) {}
+  let ready = false; try { const A = await import('./api.js?v=20261227022723'); ready = A.chatReady(await A.getConfig()); } catch (_) {}
   return `<div class="dw-hero"><div><small>${now.getMonth() + 1}月${now.getDate()}日 · ${['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()]}</small>
     <b>${pad(h)}:${pad(now.getMinutes())}</b><span>${greet}</span></div><em>${ready ? '模型已就绪' : '待配置'}</em></div>`;
 };
@@ -195,6 +195,7 @@ W.custom = async (d, it) => {
 const CLS = { together: 'dw-tg', online: 'dw-on', today: 'dw-today', date: 'dw-cal' };
 const TAP = { online: 'chat', message: 'chat', bubble: 'chat', reminder: 'reminder', notes: 'notes', letter: 'letters', date: 'calendar', nowis: 'chat', ticket: 'chat', music: 'music', today: 'chat' };
 
+let justAdded = '';   // 刚加的那个：渲染时弹一下
 export async function widgetPageHtml() {
   const d = await ctxData();
   await loadCW();
@@ -203,8 +204,10 @@ export async function widgetPageHtml() {
     const fn = W[it.type]; if (!fn) continue;
     let inner = ''; try { inner = await fn(d, it); } catch (_) { inner = ''; }
     const tag = it.type === 'custom' ? 'div' : 'button';
-    parts.push(`<div class="dw-w dw-w--${sizeOf(it.type, it)}" data-wid="${esc(it.id)}"><${tag} class="dw-card ${CLS[it.type] || 'dw-' + it.type}" data-dw="${it.type}">${inner}</${tag}><span class="dw-del" data-del="${esc(it.id)}" aria-label="移除">${X}</span></div>`);
+    const fresh = it.id === justAdded ? ' dw-w--new' : '';
+    parts.push(`<div class="dw-w dw-w--${sizeOf(it.type, it)}${fresh}" data-wid="${esc(it.id)}" style="--i:${parts.length}"><${tag} class="dw-card ${CLS[it.type] || 'dw-' + it.type}" data-dw="${it.type}">${inner}</${tag}><span class="dw-del" data-del="${esc(it.id)}" aria-label="移除">${X}</span></div>`);
   }
+  if (justAdded) setTimeout(() => { justAdded = ''; }, 900);
   return `<div class="dw-page">${parts.join('') || '<div class="dw-empty">还没有小组件</div>'}
     <div class="dw-bar"><button class="dw-edit" data-a="edit">编辑</button></div>
     <div class="dw-bar dw-bar--edit"><button data-a="add">${PLUS}<span>添加</span></button><button data-a="set">设置</button><button class="dark" data-a="done">完成</button></div></div>`;
@@ -223,10 +226,15 @@ export function bindWidgetPage(grid, { openApp, rerender, host }) {
     if (a === 'add') return openAddSheet(sheetHost, () => rerender(true));
     if (a === 'set') return openWidgetSheet(sheetHost, { onDone: () => rerender(true) });
     const del = t.closest('[data-del]');
-    if (del) { const c = getCfg(); const gone = c.items.find(x => x.id === del.dataset.del); setCfg({ items: c.items.filter(x => x.id !== del.dataset.del), ...(gone?.type === 'hero' ? { hero: 'off' } : {}) }); setTimeout(() => rerender(true), 0); return; }
+    if (del) {
+      const c = getCfg(); const gone = c.items.find(x => x.id === del.dataset.del);
+      del.closest('[data-wid]')?.classList.add('is-gone'); window.fhBeep?.('widgetDel');   // 先缩没，再重排
+      setTimeout(() => { setCfg({ items: c.items.filter(x => x.id !== del.dataset.del), ...(gone?.type === 'hero' ? { hero: 'off' } : {}) }); rerender(true); }, reduced() ? 0 : 230);
+      return;
+    }
     if (page.classList.contains('is-edit') || page._dragged) { page._dragged = false; const w = t.closest('[data-wid]'); if (w && page.classList.contains('is-edit')) { const it = getCfg().items.find(x => x.id === w.dataset.wid); if (it && (it.type === 'bubble' || it.type === 'countdown')) openItemSheet(sheetHost, it, () => rerender(true)); } return; }
     const mu = t.closest('[data-mu]');
-    if (mu) { try { const P = await import('./system/music-player.js?v=20261227015234'); P?.[mu.dataset.mu === 'prev' ? 'prev' : mu.dataset.mu === 'next' ? 'next' : 'toggle']?.(); setTimeout(() => rerender(), 300); } catch (_) {} return; }
+    if (mu) { try { const P = await import('./system/music-player.js?v=20261227022723'); P?.[mu.dataset.mu === 'prev' ? 'prev' : mu.dataset.mu === 'next' ? 'next' : 'toggle']?.(); setTimeout(() => rerender(), 300); } catch (_) {} return; }
     const rem = t.closest('[data-rem]');
     if (rem) { const r = await store.get('reminders', rem.dataset.rem); if (r) { await store.put('reminders', { ...r, done: !r.done, updatedAt: Date.now() }); rerender(); } return; }
     const card = t.closest('[data-dw]'); if (!card) return;
@@ -293,21 +301,86 @@ function sheet(host, html) {
   return { mask, close };
 }
 
-/** 添加小组件：目录 */
+/** 添加小组件：仿 iOS 小组件库（2026-12-27）。深色抽屉从底部弹上来、可下拉关闭；顶上搜索；
+ *  每个小组件都是用你自己的数据实时渲染的预览，逐个浮现；点一下预览放大、抽屉收起、新组件在页面上弹出来。 */
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const SUBS = { together: '在一起第几天、下个纪念日', online: 'TA 的头像和在线状态', today: 'TA 今天的心情', message: '最新一条消息', bubble: '写一句话挂在桌面',
+  music: '正在播放，能切歌', reminder: '今天要做的事', notes: '最近的备忘', ticket: '你和 TA 两地的时间', nowis: 'TA 现在几点、在哪', letter: '慢递信件进度',
+  date: '今天几号', countdown: '离那一天还有几天', hero: '时间、问候、模型状态' };
 export async function openAddSheet(host, onDone) {
   const C = await loadCW(); const mine = C ? C.list() : [];
   const have = new Set(getCfg().items.map(x => x.type));
-  const { mask, close } = sheet(host, `<h3>添加小组件</h3><div class="dw-cat">${CATALOG.filter(([t]) => !(t === 'hero' && have.has('hero'))).map(([t, n, s]) => `<button data-t="${t}"><b>${n}</b><small>${s === 'wide' ? '整行' : '半行'}</small></button>`).join('')}
-    <div class="dw-cat__h">我的小组件</div>${mine.length ? mine.map(w => `<button data-t="custom" data-cid="${esc(w.id)}"><b>${esc(w.name || '未命名')}</b><small>自定义 · ${w.size === 'small' ? '半行' : '整行'}</small></button>`).join('') : '<p class="dw-cat__tip">在 美化 › 自定义小组件 里自己写 HTML / CSS / JS，写好会出现在这里。</p>'}</div>`);
-  mask.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+  const d = await ctxData().catch(() => null);
+  const cards = [];
+  for (const [t, n, sz] of CATALOG) {
+    if (t === 'hero' && have.has('hero')) continue;
+    const it = { id: 'pv-' + t, type: t, text: 'miss you', label: '期末考试', date: '' };
+    let inner = ''; try { inner = d ? await W[t](d, it) : ''; } catch (_) {}
+    cards.push({ t, n, sz, html: `<div class="dw-w dw-w--${sz}"><div class="dw-card ${CLS[t] || 'dw-' + t}">${inner}</div></div>` });
+  }
+  const mask = document.createElement('div'); mask.className = 'dwg-mask';
+  mask.innerHTML = `<div class="dwg-sheet" role="dialog" aria-label="添加小组件">
+    <div class="dwg-top"><i class="dwg-grab"></i><label class="dwg-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="搜索小组件" enterkeyhint="search"></label></div>
+    <div class="dwg-body">
+      <div class="dwg-grid">${cards.map((c, i) => `<button class="dwg-item dwg-item--${c.sz}" data-t="${c.t}" data-q="${esc(c.n + SUBS[c.t])}" style="--i:${i}"><div class="dwg-pv">${c.html}</div><b>${esc(c.n)}</b><small>${esc(SUBS[c.t] || '')}</small></button>`).join('')}</div>
+      <div class="dwg-h">我的小组件</div>
+      <div class="dwg-mine">${mine.length ? mine.map((w, i) => `<button class="dwg-chip" data-t="custom" data-cid="${esc(w.id)}" data-q="${esc(w.name || '')}" style="--i:${cards.length + i}"><b>${esc(w.name || '未命名')}</b><small>自定义 · ${w.size === 'small' ? '半行' : '整行'}</small></button>`).join('') : '<p class="dwg-tip">在 美化 › 自定义小组件 里自己写 HTML / CSS / JS，写好会出现在这里。</p>'}</div>
+      <p class="dwg-none" hidden>没找到</p>
+    </div></div>`;
+  host.append(mask);
+  const sheetEl = mask.querySelector('.dwg-sheet');
+  requestAnimationFrame(() => requestAnimationFrame(() => mask.classList.add('is-in')));
+  window.fhBeep?.('sheetOpen');
+  let closing = false;
+  const close = (after) => {
+    if (closing) return; closing = true;
+    if (!after) window.fhBeep?.('sheetClose');
+    sheetEl.style.transition = ''; sheetEl.style.transform = '';
+    mask.classList.remove('is-in'); mask.classList.add('is-out');
+    setTimeout(() => { mask.remove(); after?.(); }, reduced() ? 0 : 320);
+  };
+  mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+  // 搜索：按名字和说明筛
+  const q = mask.querySelector('input'), none = mask.querySelector('.dwg-none');
+  q.addEventListener('input', () => {
+    const k = q.value.trim().toLowerCase(); let n = 0;
+    mask.querySelectorAll('[data-q]').forEach(b => { const hit = !k || b.dataset.q.toLowerCase().includes(k); b.hidden = !hit; if (hit) n++; });
+    none.hidden = n > 0;
+  });
+  // 下拉关闭：按住顶部往下拖，跟手；松手超过 1/4 或甩得快就关
+  const top = mask.querySelector('.dwg-top'), body = mask.querySelector('.dwg-body');
+  let drag = null;
+  const down = (e) => { if (e.target.closest('input')) return; if (e.currentTarget === body && body.scrollTop > 0) return; drag = { y: e.clientY, t: performance.now(), dy: 0, id: e.pointerId, src: e.currentTarget }; };
+  const move = (e) => {
+    if (!drag) return; const dy = e.clientY - drag.y;
+    if (drag.src === body && dy < 4 && !drag.on) { if (dy < -4) drag = null; return; }
+    if (!drag.on) { drag.on = true; sheetEl.style.transition = 'none'; try { drag.src.setPointerCapture(drag.id); } catch (_) {} }
+    drag.dy = Math.max(0, dy); sheetEl.style.transform = `translateY(${drag.dy}px)`;
+    mask.style.setProperty('--dim', String(Math.max(0, 1 - drag.dy / sheetEl.offsetHeight)));
+  };
+  const up = () => {
+    if (!drag) return; const g = drag; drag = null; if (!g.on) return;
+    const v = g.dy / Math.max(1, performance.now() - g.t);
+    mask.style.removeProperty('--dim');
+    if (g.dy > sheetEl.offsetHeight / 4 || v > 0.9) close();
+    else { sheetEl.style.transition = ''; sheetEl.style.transform = ''; }
+  };
+  for (const el of [top, body]) { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+  // 选中：预览放大一下 → 抽屉收起 → 页面上新组件弹出
+  mask.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+    if (closing) return;
     const c = getCfg(); const it = { id: 'w' + Date.now().toString(36), type: b.dataset.t };
     if (b.dataset.cid) it.cid = b.dataset.cid;
     if (it.type === 'hero') c.hero = 'page';
     if (it.type === 'bubble') it.text = 'miss you';
     store.kvSet(KEY, { ...c, items: [...c.items, it] });
-    close();
-    if (it.type === 'bubble' || it.type === 'countdown') setTimeout(() => openItemSheet(host, it, onDone), 240); else onDone?.();
-  });
+    justAdded = it.id;
+    navigator.vibrate?.(8); window.fhBeep?.('widgetAdd');
+    b.classList.add('is-picked');
+    setTimeout(() => close(() => {
+      if (it.type === 'bubble' || it.type === 'countdown') { onDone?.(); setTimeout(() => openItemSheet(host, it, onDone), 380); } else onDone?.();
+    }), reduced() ? 0 : 260);
+  }));
 }
 /** 一句话气泡 / 倒数日的内容 */
 export function openItemSheet(host, it, onDone) {
@@ -331,7 +404,7 @@ export async function openWidgetSheet(host, { onDone } = {}) {
   const cfg = getCfg();
   const ps = (await store.getAll('personas').catch(() => [])) || [];
   const curRole = cfg.roleId || ps.find(x => x.active)?.id || ps[0]?.id || '';
-  const Xm = window.pbExtras || await import('./extras.js?v=20261227015234');
+  const Xm = window.pbExtras || await import('./extras.js?v=20261227022723');
   const mode = Xm.getWidgetMode?.() || 'date';
   const { mask, close } = sheet(host, `<h3>小组件</h3>
     <div class="dw-sec"><span>顶部卡片</span><div class="dw-pills">${[['date', '日期'], ['state', '内心状态'], ['thought', '心声']].map(([k, l]) => `<button class="dw-p${mode === k ? ' is-on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div></div>

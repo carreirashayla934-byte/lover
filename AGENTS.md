@@ -66,3 +66,5 @@
 - 首次引导：`js/system/quick-setup.js`（kv quickSetupShown）；聊天「还没配置 API」提示里也能打开。
 - 后台推送：`server/push-pages/_worker.js`（Cloudflare Pages 高级模式，KV 绑定 PUSH + 密钥 SECRET；不带内容的 VAPID 推送，SW 去 /pending 取文字）；Pages 没有 Cron，由 `server/push-cron/worker.js`（只管定时的 Worker，变量 PAGES_URL/SECRET）每 10 分钟 POST /tick，也可用外部定时服务 POST /tick?s=SECRET。客户端 `js/system/push-client.js`（kv pushCfg，只填项目名自动补 .pages.dev；SW 读 Cache Storage「pb-push-cfg」）。网页在线时不发（aliveAt）。2026-12-27 从 workers.dev 迁走：国内连不上。
 - 识图接口：`js/system/vision.js`（kv visionApis 多个按顺序试、Key 空用聊天 Key；visionDescPrompt）。发图后后台描述写进 extra.caption/captionBy，回复前 waitPending。设置在功能中心/总设置「图片识别」。
+- 小组件库：`desk-widgets.js` openAddSheet = 仿 iOS 深色抽屉（实时预览、搜索、下拉关闭、逐个浮现、选中后新组件 dw-w--new 弹出、删除 is-gone 缩没），样式 css/desk-widgets.css「dwg-」。尊重 prefers-reduced-motion。
+- 音效库：`assets/sfx/*.mp3`（Kenney CC0，许可证在同目录）；`sound.js` LIBRARY + 每种场景可选（kv fhSoundPick_<kind>），场景 send/receive/key/sheetOpen/sheetClose/widgetAdd/widgetDel，调用 window.fhBeep(kind)。
