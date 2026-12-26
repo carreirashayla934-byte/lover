@@ -13,6 +13,32 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+/* 2026-12-26 后台推送：Worker 发来不带内容的推送，这里去 Worker 取最新一条的文字再弹通知。
+   iOS 要求每次推送都必须弹一条通知，取不到文字也弹一条兜底的。 */
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let title = '小手机', body = 'TA 给你发了消息', tag = 'pb-push';
+    try {
+      const cache = await caches.open('pb-push-cfg');
+      const res = await cache.match('./__push_cfg');
+      const cfg = res ? await res.json() : null;
+      if (cfg && cfg.url) {
+        const r = await fetch(cfg.url + '/pending', { headers: { 'x-secret': cfg.secret || '' } });
+        const j = await r.json();
+        const items = (j && j.items) || [];
+        const last = items[items.length - 1];
+        if (last) {
+          title = last.name || title;
+          body = (last.segs || []).join(' ') || body;
+          tag = 'pb-push-' + (last.chatId || 'test');
+          if (items.length > 1) body = body + `（还有 ${items.length - 1} 条）`;
+        }
+      }
+    } catch (e) {}
+    await self.registration.showNotification(title, { body, tag, renotify: true, icon: './assets/icon-192.png', data: { url: './index.html' } });
+  })());
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || './index.html';

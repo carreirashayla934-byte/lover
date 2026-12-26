@@ -3,13 +3,13 @@
 // 没设就用头像虚化。你说话：麦克风识别（浏览器支持时），不支持或想打字就点「键盘」。
 // TA 说话：一轮一次 API（只要口语台词），浏览器朗读出来，字幕同步显示。挂断后在聊天里留一条通话记录。
 // 图标全部用自己的细线 SVG（用户规则：新 UI 不用用户的图标包）。
-import { el, escapeHtml, toast } from '../../ui.js?v=20261226201403';
-import * as store from '../../store.js?v=20261226201403';
-import { completeChatOnce } from '../../api.js?v=20261226201403';
-import { leanMemory, userDisplayName } from './reply-lean.js?v=20261226201403';
-import * as STT from '../../system/stt.js?v=20261226201403';
-import { applyVoice } from '../../system/persona-rituals.js?v=20261226201403';
-import * as TTS from '../../system/tts.js?v=20261226201403';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261226201729';
+import * as store from '../../store.js?v=20261226201729';
+import { completeChatOnce } from '../../api.js?v=20261226201729';
+import { leanMemory, userDisplayName } from './reply-lean.js?v=20261226201729';
+import * as STT from '../../system/stt.js?v=20261226201729';
+import { applyVoice } from '../../system/persona-rituals.js?v=20261226201729';
+import * as TTS from '../../system/tts.js?v=20261226201729';
 
 const SV = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -171,15 +171,15 @@ export async function startCall({ chat, kind = 'voice', host, msgs = [], onLogge
     const lastSaid = transcript.filter(t => t.who === 'me').slice(-1)[0]?.text || '';
     let wb = { before: '', after: '' };
     try {
-      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261226201403');
+      const { buildWorldSegments } = await import('../../worldbook-engine.js?v=20261226201729');
       wb = await buildWorldSegments({ text: lastSaid, recentTexts: [...msgs.slice(-6).map(m => String(m.content || '')), ...transcript.slice(-4).map(t => t.text)], personaId: pid }) || wb;
     } catch (_) {}
     let maskCtx = '';
-    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261226201403'); maskCtx = await buildMaskContext(pid); } catch (_) {}
+    try { const { buildMaskContext } = await import('../../mask-engine.js?v=20261226201729'); maskCtx = await buildMaskContext(pid); } catch (_) {}
     // 角色时区（2026-12-26）：时间块和单聊同一套；TA 在国外时按 TA 那边的钟点说话
     let nowLine = '';
     try {
-      const RL = await import('./reply-lean.js?v=20261226201403');
+      const RL = await import('./reply-lean.js?v=20261226201729');
       const cp = (store.kvGet('chatPrefs', {}) || {})[chat.id] || {};
       const h = RL.charDate(cp.charTz || '', Date.now()).getHours();
       nowLine = RL.buildTimeBlock({ charName: name, userName: me, charTz: cp.charTz || '', charCity: cp.charCity || '' })

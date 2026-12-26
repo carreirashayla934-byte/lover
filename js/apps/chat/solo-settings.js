@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226201403';
-import * as store from '../../store.js?v=20261226201403';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226201403';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226201403';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226201403';
-import * as proactive from '../../proactive.js?v=20261226201403';
-import * as characterState from '../../character-state.js?v=20261226201403';
-import { formatPhoneCode } from '../../phone-code.js?v=20261226201403';
-import * as chatPrefs from '../../chat-prefs.js?v=20261226201403';
-import * as anxiety from '../../anxiety.js?v=20261226201403';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226201729';
+import * as store from '../../store.js?v=20261226201729';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226201729';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226201729';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226201729';
+import * as proactive from '../../proactive.js?v=20261226201729';
+import * as characterState from '../../character-state.js?v=20261226201729';
+import { formatPhoneCode } from '../../phone-code.js?v=20261226201729';
+import * as chatPrefs from '../../chat-prefs.js?v=20261226201729';
+import * as anxiety from '../../anxiety.js?v=20261226201729';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -56,6 +56,7 @@ export function createSoloSettings(D) {
     ]},
     { title: '主动发信息', items: [
       { k: 'proactiveGlobal', label: '主动发信息总开关', type: 'sw' },
+      { k: 'bgPush', label: '后台推送', type: 'nav', desc: '关掉网页 TA 也能找你，手机弹通知；要先部署一个免费的 Cloudflare Worker' },
       { k: 'proactiveCall', label: 'TA 会主动打电话', type: 'sw', desc: '太久没回、想你了的时候打来；黏人的常打，高冷的少打' },
       { k: 'ritualCall', label: '早安 / 晚安电话', type: 'sw', desc: '打不打、几点打，由 AI 按 TA 的人设决定' },
       { k: 'anniMention', label: '纪念日 TA 会提起', type: 'sw', desc: '在一起的整百天、周年和日历里的纪念日；在不在意看人设' },
@@ -267,7 +268,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226201403');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226201729');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -407,8 +408,38 @@ export function createSoloSettings(D) {
         });
       });
     }
+    if (k === 'bgPush') {
+      const P = await import('../../system/push-client.js?v=20261226201729');
+      const c = P.getCfg();
+      let st = null; if (c.on && c.url) { try { st = await P.status(); } catch (_) {} }
+      const fmt = (t) => { if (!t) return '待定'; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      const body = `<span class="menu-desc">网页开着时 TA 照常由网页主动找你；关掉以后由你自己的 Worker 接手，到点写一条消息、手机弹通知，下次打开自动进聊天记录。
+        需要：① 按仓库里 server/push-worker/README.md 部署 Worker（免费，几分钟）② iPhone 上先把小手机「添加到主屏幕」，从桌面图标打开（iOS 16.4 以上）③ 「主动发信息总开关」开着。
+        模型接口的 Key 会同步到你自己的 Worker 里用来写消息。</span>
+        <div class="tts-fields">
+          <input class="ui-input" data-push-url placeholder="Worker 地址：https://…workers.dev" value="${escapeHtml(c.url)}" autocapitalize="off">
+          <input class="ui-input" data-push-secret type="password" placeholder="口令（Worker 里设的 SECRET）" value="${escapeHtml(c.secret)}" autocapitalize="off">
+        </div>
+        ${c.on ? `<div class="rt-card"><div class="rt-row"><span>状态</span><b>${st ? '已开启 · ' + st.subs + ' 台设备' : '已开启（连不上 Worker）'}</b></div>${(st?.roles || []).map(r => `<div class="rt-row"><span>${escapeHtml(r.name)}</span><b>下次最早 ${fmt(r.nextAt)} · 今天 ${r.dayCount || 0} 条</b></div>`).join('')}${st?.lastError ? `<div class="rt-row"><span>上次出错</span><b>${escapeHtml(st.lastError)}</b></div>` : ''}</div>` : ''}
+        <button class="ui-btn ui-btn--primary" data-push-on>${c.on ? '重新登记这台设备' : '开启后台推送'}</button>
+        ${c.on ? '<button class="ui-btn" data-push-test>发一条测试通知</button><button class="ui-btn" data-push-off>关闭</button>' : ''}`;
+      return soloSubPage(chat, title, body, (page) => {
+        page.querySelector('[data-push-on]')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          P.setCfg({ url: (page.querySelector('[data-push-url]')?.value || '').trim(), secret: (page.querySelector('[data-push-secret]')?.value || '').trim() });
+          if (!P.getCfg().url || !P.getCfg().secret) { soloToast('先填 Worker 地址和口令'); return; }
+          btn.disabled = true; btn.textContent = '开启中…';
+          try { await P.enable(); soloToast('开好了'); } catch (err) { soloToast(err?.message || String(err)); }
+          openSoloNav(chat, 'bgPush');
+        });
+        page.querySelector('[data-push-test]')?.addEventListener('click', async () => {
+          try { const r = await P.test(); soloToast(r.sent ? '已发出，几秒内会弹通知' : '没有登记的设备，点一下重新登记'); } catch (err) { soloToast(err?.message || String(err)); }
+        });
+        page.querySelector('[data-push-off]')?.addEventListener('click', async () => { await P.disable(); soloToast('已关闭'); openSoloNav(chat, 'bgPush'); });
+      });
+    }
     if (k === 'hotSource') {
-      const H = await import('../../system/hot-topics.js?v=20261226201403');
+      const H = await import('../../system/hot-topics.js?v=20261226201729');
       const c = H.cached();
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
       const body = `<span class="menu-desc">默认用开源的 60s API（vikiboss/60s）。拉不到的话，可以按它的说明部署到自己的 Cloudflare，再把地址填这里。</span>
@@ -428,7 +459,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'ttsVoice') {
-      const T = await import('../../system/tts.js?v=20261226201403');
+      const T = await import('../../system/tts.js?v=20261226201729');
       const rid = chat.personaId || '';
       const c = T.getCfg();
       const opt = (id) => `<button data-tp="${id}" class="${c.provider === id ? 'on' : ''}">${T.PROVIDERS[id].label}</button>`;
@@ -469,7 +500,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charLifeList') {
-      const L = await import('../../system/char-life.js?v=20261226201403');
+      const L = await import('../../system/char-life.js?v=20261226201729');
       const rid = chat.personaId || '';
       const evs = rid ? await L.listEvents(rid, 30) : [];
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -487,7 +518,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'rituals') {
-      const R = await import('../../system/persona-rituals.js?v=20261226201403');
+      const R = await import('../../system/persona-rituals.js?v=20261226201729');
       const rid = chat.personaId || '';
       const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
       const plan = rid ? R.cachedPlan(rid) : null;
@@ -506,12 +537,12 @@ export function createSoloSettings(D) {
           openSoloNav(chat, 'rituals');
         });
         page.querySelector('[data-rt-try]')?.addEventListener('click', () => {
-          import('../../system/tts.js?v=20261226201403').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
+          import('../../system/tts.js?v=20261226201729').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
         });
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226201403');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226201729');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;

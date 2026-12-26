@@ -1,8 +1,8 @@
 // 小剧场（2026-12-24，用户发的小红书视频「和予珀宁演剧场剧」为参考，替换原黑市剧场）
 // 剧本库 → 剧本详情（选角色 / 场景 / 氛围甜↔虐 / 篇幅）→ 拉幕 → 夜色舞台（飘雪、打字机、分支选择）→ 结局卷轴。
 // 多 AI：主角从 Chats 里的角色挑，生成带这个角色的人设和记忆（generateForApp roleId）。没配接口不编内容。
-import { escapeHtml as esc, toast } from '../ui.js?v=20261226201403';
-import { uid, now, put, all } from '../system/base.js?v=20261226201403';
+import { escapeHtml as esc, toast } from '../ui.js?v=20261226201729';
+import { uid, now, put, all } from '../system/base.js?v=20261226201729';
 
 export const id = 'blackmarket';
 export const name = '小剧场';

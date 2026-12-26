@@ -1,0 +1,12 @@
+name = "mini-phone-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "PUSH"
+id = "填你建的 KV 命名空间 ID"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+# SECRET 用 `npx wrangler secret put SECRET` 设置，别写在这里

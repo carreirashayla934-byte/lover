@@ -63,3 +63,5 @@
 - 人设码：`js/system/persona-share.js`（deflate-raw + base64url，前缀「小手机人设码:」，sid 用来识别同一角色）。
 - 云端备份：cloud-backup.js `type` = rest / github / webdav；备份前删掉 kv cloudBackupCfg。
 - 音色：`js/system/tts.js`（system / minimax / openai 兼容），语音消息和通话都走 `TTS.speak`；iOS 要在点击里先 `TTS.unlock()`。
+- 首次引导：`js/system/quick-setup.js`（kv quickSetupShown）；聊天「还没配置 API」提示里也能打开。
+- 后台推送：`server/push-worker/`（Cloudflare Worker + KV + Cron，不带内容的 VAPID 推送，SW 去 /pending 取文字）；客户端 `js/system/push-client.js`（kv pushCfg，SW 读 Cache Storage「pb-push-cfg」）。网页在线时 Worker 不发（aliveAt）。

@@ -1,9 +1,9 @@
 // 首次引导：三步把聊天接口配好（2026-12-26）。
 // ① 选服务商（只预填地址，模型从接口的 /models 实时拉，不写死）② 填 Key、选模型、发一句「你好」测通 ③ 去建第一个角色。
 // 第一次解锁、接口还没配好时自动弹一次（kv quickSetupShown）；聊天页「还没配置 API」提示里也能打开。
-import * as store from '../store.js?v=20261226201403';
-import { getConfig, chatReady } from '../api.js?v=20261226201403';
-import { el, escapeHtml, toast } from '../ui.js?v=20261226201403';
+import * as store from '../store.js?v=20261226201729';
+import { getConfig, chatReady } from '../api.js?v=20261226201729';
+import { el, escapeHtml, toast } from '../ui.js?v=20261226201729';
 
 const VENDORS = [
   { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1', tip: '国内直连，便宜，中文好' },

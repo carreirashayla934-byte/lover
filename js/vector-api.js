@@ -2,7 +2,7 @@
 // 配置存 kv，键名用 vec* 前缀，和主模型 apiKey/baseUrl/model 完全隔离。
 // 走 OpenAI 兼容 /v1/embeddings；只在接口真实返回 usage 时计入 token 统计。
 
-import { kvGet, kvSet, kvAll } from './store.js?v=20261226201403';
+import { kvGet, kvSet, kvAll } from './store.js?v=20261226201729';
 
 export const VEC_DEFAULTS = {
   vecBaseUrl: 'https://api.openai.com/v1',
@@ -75,7 +75,7 @@ export async function embedTexts(texts, signal) {
   const u = data?.usage;
   if (u && u.prompt_tokens) {
     try {
-      const { recordUsage } = await import('./api.js?v=20261226201403');
+      const { recordUsage } = await import('./api.js?v=20261226201729');
       await recordUsage(`embed:${cfg.vecModel}`, u.prompt_tokens || 0, 0);
     } catch (_) {}
   }

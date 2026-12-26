@@ -1,10 +1,10 @@
 // 聊天：AI 分段气泡播放、翻译条、会话排序（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226201403';
-import * as store from '../../store.js?v=20261226201403';
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261226201403';
-import { ensurePhoneCodes } from '../../phone-code.js?v=20261226201403';
-import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261226201403';
-import { getChatPrefs } from '../../chat-prefs.js?v=20261226201403';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226201729';
+import * as store from '../../store.js?v=20261226201729';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261226201729';
+import { ensurePhoneCodes } from '../../phone-code.js?v=20261226201729';
+import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261226201729';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261226201729';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 // ===== AI 气泡回复（按 Mio 逻辑）=====
 // 全程只有一个「···」打字气泡（请求期间）；拿到全文后 AI 决定分几条，

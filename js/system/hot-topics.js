@@ -1,7 +1,7 @@
 // 刷到真实热搜（2026-12-26）：TA 也会"刷手机"。从 60s API（开源 vikiboss/60s，允许跨域）拉微博 / B 站 / 知乎热榜，
 // 两小时更新一次，存 kv 缓存；注入回复当背景，TA 按人设决定提不提。
 // 每段对话可在聊天设置里关（soloSet:<chatId>:hotTopics，默认开）；接口地址可在 kv hotBase 改成自己部署的实例。
-import * as store from '../store.js?v=20261226201403';
+import * as store from '../store.js?v=20261226201729';
 
 const TTL = 2 * 3600e3;
 const SOURCES = [['weibo', '微博', 6], ['bili', 'B站', 3], ['zhihu', '知乎', 3]];

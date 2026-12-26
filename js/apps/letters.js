@@ -1,8 +1,8 @@
 // 慢递（2026-12-26）：写给 TA 的信隔一段时间才送到，TA 读完回信，回信也在路上走一阵。
 // 引擎在 system/letters.js；多 AI：收件人从 Chats 里的角色挑，每封信只属于一个角色。
-import { escapeHtml as esc, toast, confirmDialog } from '../ui.js?v=20261226201403';
-import * as store from '../store.js?v=20261226201403';
-import * as L from '../system/letters.js?v=20261226201403';
+import { escapeHtml as esc, toast, confirmDialog } from '../ui.js?v=20261226201729';
+import * as store from '../store.js?v=20261226201729';
+import * as L from '../system/letters.js?v=20261226201729';
 
 export const id = 'letters';
 export const name = '慢递';
