@@ -215,3 +215,11 @@ html.is-browser-frame .win-msg .page-more .solo-yyk{padding-top:0}
 .win-msg .page-more .solo-yyk .chat-settings-avatar.has-img{background-color:#eee!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
 .win-msg .page-more .solo-yyk .chat-settings-avatar.is-letter{font-size:30px;font-weight:600;color:#55565c}
 .theme-dark .win-msg .page-more .solo-yyk .chat-settings-avatar.is-letter{color:#d0d2d8}
+
+/* TA 的习惯（persona-rituals，2026-12-26） */
+.rt-card{background:#fff;border-radius:22px;padding:6px 16px;margin:10px 0 14px;border:1px solid rgba(0,0,0,.06)}
+.rt-row{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid rgba(0,0,0,.06);font-size:13px}
+.rt-row:last-child{border-bottom:0}
+.rt-row span{color:#8a8a90;flex:none}
+.rt-row b{font-weight:600;color:#111;text-align:right;line-height:1.45}
+[data-rt-gen],[data-rt-try]{width:100%;margin-top:8px}

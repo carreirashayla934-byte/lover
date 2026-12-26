@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226093500';
-import * as store from '../../store.js?v=20261226093500';
-import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226093500';
-import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226093500';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226093500';
-import * as proactive from '../../proactive.js?v=20261226093500';
-import * as characterState from '../../character-state.js?v=20261226093500';
-import { formatPhoneCode } from '../../phone-code.js?v=20261226093500';
-import * as chatPrefs from '../../chat-prefs.js?v=20261226093500';
-import * as anxiety from '../../anxiety.js?v=20261226093500';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261226124500';
+import * as store from '../../store.js?v=20261226124500';
+import { completeChatOnce, getConfig, chatReady } from '../../api.js?v=20261226124500';
+import { parseAIReply, splitBubbleLines } from '../../bubble-reply.js?v=20261226124500';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261226124500';
+import * as proactive from '../../proactive.js?v=20261226124500';
+import * as characterState from '../../character-state.js?v=20261226124500';
+import { formatPhoneCode } from '../../phone-code.js?v=20261226124500';
+import * as chatPrefs from '../../chat-prefs.js?v=20261226124500';
+import * as anxiety from '../../anxiety.js?v=20261226124500';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -56,7 +56,10 @@ export function createSoloSettings(D) {
     ]},
     { title: '主动发信息', items: [
       { k: 'proactiveGlobal', label: '主动发信息总开关', type: 'sw' },
-      { k: 'proactiveCall', label: 'TA 会主动打电话', type: 'sw', desc: '按 TA 的性格决定什么时候打来：黏人的常打，高冷的少打；早上叫醒、睡前晚安、太久没回会打' },
+      { k: 'proactiveCall', label: 'TA 会主动打电话', type: 'sw', desc: '太久没回、想你了的时候打来；黏人的常打，高冷的少打' },
+      { k: 'ritualCall', label: '早安 / 晚安电话', type: 'sw', desc: '打不打、几点打，由 AI 按 TA 的人设决定' },
+      { k: 'anniMention', label: '纪念日 TA 会提起', type: 'sw', desc: '在一起的整百天、周年和日历里的纪念日；在不在意看人设' },
+      { k: 'rituals', label: 'TA 的习惯', type: 'nav', desc: '看 AI 按人设定下的早晚电话、纪念日态度和说话声音' },
       { k: 'anxietyFollow', label: '焦虑连发', type: 'sw', desc: '刚回复完没回，就追问 2-3 条', on: 1 },
       { k: 'proactiveFreq', label: '触发频率与睡眠时段', type: 'nav' },
       { k: 'dailyCap', label: '每日上限', type: 'quick' },
@@ -159,7 +162,7 @@ export function createSoloSettings(D) {
   function soloSwState(chat, k) {
     const cid = chat.id, p = chatPrefs.getChatPrefs(cid), t = getTransConfig(), s = characterState.getSettings();
     switch (k) {
-      case 'proactiveCall': return store.kvGet(soloKey(cid, k), 1) ? true : false;
+      case 'proactiveCall': case 'ritualCall': case 'anniMention': return store.kvGet(soloKey(cid, k), 1) ? true : false;
       case 'pin': { const v = store.kvGet(soloKey(cid, k), null); return v === null ? !!chat.pinned : v === 1; }
       case 'nativeStatus': return (window.__pbInner?.getRegionConfig?.(cid)?.mode || 'native') === 'native';
       case 'bilingual': return !!t.transModeB;
@@ -259,7 +262,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226093500');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261226124500');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -399,8 +402,32 @@ export function createSoloSettings(D) {
         });
       });
     }
+    if (k === 'rituals') {
+      const R = await import('../../system/persona-rituals.js?v=20261226124500');
+      const rid = chat.personaId || '';
+      const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
+      const plan = rid ? R.cachedPlan(rid) : null;
+      const row = (a, b) => `<div class="rt-row"><span>${a}</span><b>${escapeHtml(b)}</b></div>`;
+      const slot = (s, w) => s?.call ? `${s.time}${s.weekdayOnly ? '（工作日）' : ''}${s.why ? ' · ' + s.why : ''}` : `不会${w}`;
+      const careTxt = { high: '很在意', mid: '记得', low: '不太主动提' };
+      const body = !persona ? '<span class="menu-desc">这段对话没绑角色人设，先在角色里绑定。</span>'
+        : plan ? `<div class="rt-card">${row('早安电话', slot(plan.morning, '打来叫你起床'))}${row('晚安电话', slot(plan.night, '睡前打来'))}${row('纪念日', careTxt[plan.anniversary.care] + (plan.anniversary.monthly ? '，每月那天也会提' : '') + (plan.anniversary.style ? ' · ' + plan.anniversary.style : ''))}${row('声音', ({ male: '男声', female: '女声', neutral: '中性' })[plan.voice.gender] + (plan.voice.tone ? ' · ' + plan.voice.tone : ''))}</div>`
+        : '<span class="menu-desc">还没生成。需要先在设置里填好模型接口。</span>';
+      return soloSubPage(chat, title, `<span class="menu-desc">AI 读 ${escapeHtml(persona?.name || 'TA')} 的人设定下的；改了人设会自动重来</span>${body}
+        ${persona ? `<button class="ui-btn ui-btn--primary" data-rt-gen>${plan ? '按人设重新生成' : '按人设生成'}</button>${plan ? '<button class="ui-btn" data-rt-try>试听 TA 的声音</button>' : ''}` : ''}`, (page) => {
+        page.querySelector('[data-rt-gen]')?.addEventListener('click', async (e) => {
+          e.currentTarget.disabled = true; e.currentTarget.textContent = '生成中…';
+          const p2 = await R.ritualPlan(rid, persona, { force: true });
+          if (!p2) { soloToast('生成失败，检查一下模型接口'); }
+          openSoloNav(chat, 'rituals');
+        });
+        page.querySelector('[data-rt-try]')?.addEventListener('click', () => {
+          try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('在干嘛呢，想你了。'); u.lang = 'zh-CN'; R.applyVoice(u, rid); speechSynthesis.speak(u); } catch (_) {}
+        });
+      });
+    }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226093500');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261226124500');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;

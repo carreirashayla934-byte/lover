@@ -3,11 +3,12 @@
 // 配置存 IndexedDB（store.kv 的 proactiveConfigs 表，每个角色独立一份）。
 // 与「焦虑连发」互斥：触发前与播放前都检查焦虑连发是否正在运行（本工程暂无该模块，
 // 预留 anxiety-state 事件 / kv.anxietyRunningUntil 接口，不实现焦虑连发本身）。
-import * as store from './store.js?v=20261226093500';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261226093500';
-import { CARD_RULE, extractCardTags, cardLine, resolveLatest } from './apps/chat/cards.js?v=20261226093500';
-import { anxietyBoost } from './character-state.js?v=20261226093500';
-import { splitBubbleLines } from './bubble-reply.js?v=20261226093500';
+import * as store from './store.js?v=20261226124500';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261226124500';
+import { CARD_RULE, extractCardTags, cardLine, resolveLatest } from './apps/chat/cards.js?v=20261226124500';
+import { anxietyBoost } from './character-state.js?v=20261226124500';
+import { splitBubbleLines } from './bubble-reply.js?v=20261226124500';
+import * as Rituals from './system/persona-rituals.js?v=20261226124500';
 
 const CHECK_MS = 60 * 1000;          // 每分钟检查一次
 const CFG_KEY = 'proactiveConfigs';  // { [roleId]: config }
@@ -156,8 +157,8 @@ export function callChance(persona, roleId, now = new Date(), charHour = null) {
   const anx = anxietyBoost(roleId)?.level ?? 0;
   const h = now.getHours();
   let reason = '想听听你的声音';
-  if (h >= 7 && h < 9) { p += 0.15; reason = '早上叫你起床，顺便说早安'; }
-  else if (h >= 22) { p += 0.15; reason = '睡前想跟你说晚安'; }
+  // 早安/晚安电话改由人设习惯（checkRitualsNow）按 AI 定的时间打，这里不再按时段加概率
+  void h;
   // TA 在别的时区、那边是后半夜：一般不打（除非很焦虑）
   if (charHour != null && charHour >= 1 && charHour < 6) { p *= 0.3; reason = 'TA 那边已经是后半夜了，睡不着，想听你的声音'; }
   if (anx >= 60) { p += 0.2; reason = '你好久没回消息，有点慌，想确认你没事'; }
@@ -166,7 +167,7 @@ export function callChance(persona, roleId, now = new Date(), charHour = null) {
 }
 async function charHourOf(chatId, now) {
   const tz = chatPrefsOf(chatId).charTz; if (!tz) return null;
-  try { const RL = await import('./apps/chat/reply-lean.js?v=20261226093500'); return RL.charDate(tz, now.getTime()).getHours(); } catch (_) { return null; }
+  try { const RL = await import('./apps/chat/reply-lean.js?v=20261226124500'); return RL.charDate(tz, now.getTime()).getHours(); } catch (_) { return null; }
 }
 function chatPrefsOf(chatId) { try { return (store.kvGet('chatPrefs', {}) || {})[chatId] || {}; } catch (_) { return {}; } }
 async function personaFor(roleId) {
@@ -197,13 +198,13 @@ async function generate(chat, persona, minutes, cfg) {
   const history = all.slice(-30).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '') }));
   const name = persona?.name || chat.title || '对方';
   let desc = '';
-  try { const { buildPersonaBlock } = await import('./apps/persona.js?v=20261226093500'); desc = buildPersonaBlock(persona).slice(0, 3000); } catch (_) {}
+  try { const { buildPersonaBlock } = await import('./apps/persona.js?v=20261226124500'); desc = buildPersonaBlock(persona).slice(0, 3000); } catch (_) {}
   if (!desc) desc = [persona?.description, persona?.persona, persona?.prompt, persona?.bg].filter(Boolean).join('\n').slice(0, 1200);
   const system = `你是「${name}」，正在一部小手机里和用户私聊。${desc ? '\n角色人设：\n' + desc : ''}\n只输出会发出的消息本身，不要解释、不要引号、不要前缀。可以用 /// 分隔 2-3 条连续短消息。\n\n${CARD_RULE}`;
   // 角色时区（2026-12-26）：主动消息也知道两边各自几点，TA 在国外不会大白天说晚安
   let timeBlock = '';
   try {
-    const RL = await import('./apps/chat/reply-lean.js?v=20261226093500');
+    const RL = await import('./apps/chat/reply-lean.js?v=20261226124500');
     const p = chatPrefsOf(chat.id);
     timeBlock = RL.buildTimeBlock({ charName: name, userName: await RL.userDisplayName(), charTz: p.charTz || '', charCity: p.charCity || '' });
   } catch (_) {}
@@ -311,7 +312,7 @@ export async function checkProactiveNow({ now = new Date(), force = false } = {}
     const callPlan = store.kvGet('soloSet:' + chat.id + ':proactiveCall', 1) ? callChance(await personaFor(roleId), roleId, now, await charHourOf(chat.id, now)) : null;
     if (callPlan && Math.random() < callPlan.p && !document.querySelector('.ios-call, .ic-in')) {
       try {
-        const { ringIncoming } = await import('./apps/chat/call-incoming.js?v=20261226093500');
+        const { ringIncoming } = await import('./apps/chat/call-incoming.js?v=20261226124500');
         if (await ringIncoming(chat, { reason: callPlan.reason })) {
           await setConfigFor(roleId, { todayCount: cfg.todayCount + 1, todayDate: todayStr(now), lastProactiveTime: Date.now(),
             lastUserMessageTime: lastUser, checkCount: 0, consecutiveUnanswered: (cfg.consecutiveUnanswered || 0) + 1 });
@@ -338,15 +339,82 @@ export async function checkProactiveNow({ now = new Date(), force = false } = {}
   return { results };
 }
 
+// ---------- 人设习惯：早安/晚安电话、纪念日（2026-12-26） ----------
+// 打不打、几点打、纪念日在不在意，全由 AI 读人设定（persona-rituals.js）；没 API 就没计划 = 不触发。
+// 跟「主动发信息总开关」走；每段对话可在聊天设置里单独关（soloSet ritualCall / anniMention，默认开）。
+async function annivMessage(chat, persona, events, plan) {
+  const cfgApi = await getConfig();
+  if (!chatReady(cfgApi)) return [];
+  const all = ((await store.getByIndex('messages', 'chatId', chat.id)) || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const history = all.slice(-20).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '') }));
+  const name = persona?.name || chat.title || '对方';
+  let desc = '';
+  try { const { buildPersonaBlock } = await import('./apps/persona.js?v=20261226124500'); desc = buildPersonaBlock(persona).slice(0, 3000); } catch (_) {}
+  const care = { high: '很在意，记得清清楚楚', mid: '记得，会自然提起', low: '不太会主动提，可能装作不在意或者别扭地提一句' }[plan?.anniversary?.care || 'mid'];
+  const system = `你是「${name}」，正在一部小手机里和用户私聊。${desc ? '\n角色人设：\n' + desc : ''}\n只输出会发出的消息本身，不要解释、不要引号、不要前缀。可以用 /// 分隔 2-3 条连续短消息。\n\n${CARD_RULE}`;
+  const prompt = `今天是：${events.join('、')}。你对纪念日的态度：${care}${plan?.anniversary?.style ? '；你的方式：' + plan.anniversary.style : ''}。
+按你的性格主动发消息提起今天（或者别扭地绕着提）。每句 5-30 字，最多 3 句。可以带礼物、红包或转账卡片，但要符合你的性格，不要每次都送。`;
+  let raw = '';
+  try { raw = await completeChat([...history, { role: 'user', content: prompt }], { system, temperature: 0.9, maxTokens: 220 }); } catch (_) { return []; }
+  const clean = String(raw || '').trim().replace(/^["'「]|["'」]$/g, '').trim();
+  return splitBubbleLines(clean).slice(0, 4);
+}
+
+let ritualBusy = false;
+export async function checkRitualsNow({ now = new Date(), force = false } = {}) {
+  if (ritualBusy) return { skipped: 'busy' };
+  if (!getGlobalEnabled() && !force) return { skipped: 'global-off' };
+  ritualBusy = true;
+  const results = [];
+  try {
+    await ensureConfigs();
+    const ids = Object.keys(allConfigs()).filter(id => getConfigFor(id).enabled);
+    for (const roleId of ids) {
+      const chat = await chatForRole(roleId);
+      if (!chat) continue;
+      const persona = await personaFor(roleId);
+      const plan = await Rituals.ritualPlan(roleId, persona);
+      if (!plan) { results.push({ roleId, skip: 'no-plan' }); continue; }
+      // 早安 / 晚安电话
+      if (store.kvGet('soloSet:' + chat.id + ':ritualCall', 1)) {
+        const due = Rituals.dueCall(plan, now, await lastUserTime(chat.id, 0));
+        if (due && !Rituals.isDone(roleId, due.slot, due.day) && !document.querySelector('.ios-call, .ic-in')) {
+          await Rituals.markDone(roleId, due.slot, due.day);
+          try {
+            const { ringIncoming } = await import('./apps/chat/call-incoming.js?v=20261226124500');
+            const ok = await ringIncoming(chat, { reason: due.reason });
+            results.push({ roleId, call: due.slot, ok });
+            if (ok) continue;
+          } catch (_) {}
+        }
+      }
+      // 纪念日：一天一次，用户 8 点后、不在睡眠时段
+      const day = todayStr(now);
+      if (store.kvGet('soloSet:' + chat.id + ':anniMention', 1) && now.getHours() >= 8 && !isSleepTime(getConfigFor(roleId), now) && !Rituals.isDone(roleId, 'anni', day)) {
+        const events = await Rituals.anniversaryToday(roleId, plan, now);
+        if (events.length && !isAnxietyRunning()) {
+          await Rituals.markDone(roleId, 'anni', day);
+          store.kvSet('proactiveBusyUntil', Date.now() + 60000);
+          const segs = await annivMessage(chat, persona, events, plan);
+          if (segs.length) await play(chat.id, segs); else await Rituals.markDone(roleId, 'anni', '');
+          store.kvSet('proactiveBusyUntil', 0);
+          results.push({ roleId, anni: events, segs });
+        }
+      }
+    }
+  } finally { ritualBusy = false; }
+  return { results };
+}
+
 // ---------- 启动 ----------
 let timer = 0;
 export function startProactive() {
   if (timer) return;
   ensureConfigs().catch(() => {});
-  timer = setInterval(() => { checkProactiveNow().catch(() => {}); }, CHECK_MS);
+  timer = setInterval(() => { checkProactiveNow().catch(() => {}); checkRitualsNow().catch(() => {}); }, CHECK_MS);
   // 页面回到前台时补一次检查（不额外高频轮询）
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) checkProactiveNow().catch(() => {});
+    if (!document.hidden) { checkProactiveNow().catch(() => {}); checkRitualsNow().catch(() => {}); }
   });
 }
 export function stopProactive() { clearInterval(timer); timer = 0; }
