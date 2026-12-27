@@ -5,7 +5,7 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261227224656';
+import { kvGet } from '../store.js?v=20261227225414';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
@@ -23,7 +23,7 @@ export async function mount() {
   const url = wpUrl();
   if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227224656');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227225414');
     if (my !== seq || !LiquidGlass.isSupported()) return;
     img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
@@ -74,7 +74,7 @@ export async function mountChat(wrap) {
   const m = (wrap.style.backgroundImage || '').match(/url\("?(.*?)"?\)/);
   if (kvGet('chatGlass', true) === false || !m) return;   // 聊天设置 › 玻璃气泡
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227224656');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227225414');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = m[1]; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
@@ -101,32 +101,48 @@ export async function mountChat(wrap) {
 // 其它档位（雾面/清透/自适应）照旧走 CSS。
 const isDeep = () => document.getElementById('phone')?.dataset.glassTex === 'deep';
 const winLg = new Map();
+// 2026-12-27 v3：不抖 + 全部卡片都有折射。
+// 玻璃画布放进滚动内容里（.gg-layer，绝对定位、高度=整页），跟着内容原生滚动 → 形状永远贴着卡片，不再慢一帧。
+// 只取最外层卡片当目标（内层行/按钮不算），每 16 张一组由库自动分组。
+const TOP_SEL = '.g-surf:not(.g-surf .g-surf), .iset-idcard';
 async function mountWin(win) {
-  try { winLg.get(win)?.destroy(); } catch (_) {} winLg.delete(win); win.classList.remove('gg-win');
-  const url = wpUrl(); if (!isDeep() || !url || !document.body.contains(win)) return;
+  const old = winLg.get(win); if (old) { try { old.g?.destroy(); } catch (_) {} old.layer?.remove(); old.ro?.disconnect(); old.mo?.disconnect(); }
+  winLg.delete(win); win.classList.remove('gg-win');
+  const url = wpUrl(); const body = win.querySelector('.app-body');
+  if (!isDeep() || !url || !body || !document.body.contains(win)) return;
+  const mine = {}; winLg.set(win, mine);   // 占位，防止异步期间重复挂
+  const bail = () => { if (winLg.get(win) === mine) winLg.delete(win); };
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227224656');
-    if (!LiquidGlass.isSupported()) return;
-    const im = new Image(); im.src = url; await im.decode().catch(() => {}); if (!im.naturalWidth) return;
-    const g = new LiquidGlass(win, { targets: '.g-surf', backdrop: { source: im, fit: 'cover', anchor: document.getElementById('wallpaper') || win },
-      material: { ...MATERIAL, tint: 0, body: 0.15, absorption: 0, frost: 0, backdropBlur: 0 }, tint: 0, tintTone: (document.getElementById('phone')?.classList.contains('theme-dark') || document.getElementById('phone')?.dataset.wpTone === 'dark') ? 'dark' : 'light', fallback: 'none', maxDpr: 2 });
-    winLg.set(win, g); await g.ready;
-    if (win.getAttribute('data-liquid-glass') === 'webgl') win.classList.add('gg-win');
-    let raf = 0; win.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; g.refresh(); }); }, { passive: true, capture: true });
-  } catch (e) { console.warn('[glass] win off', e); }
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227225414');
+    if (!LiquidGlass.isSupported()) return bail();
+    const im = new Image(); im.src = url; await im.decode().catch(() => {}); if (!im.naturalWidth || winLg.get(win) !== mine) return bail();
+    const layer = document.createElement('div'); layer.className = 'gg-layer';
+    body.prepend(layer);
+    const size = () => { layer.style.height = body.scrollHeight + 'px'; };
+    size();
+    const tone = (document.getElementById('phone')?.classList.contains('theme-dark') || document.getElementById('phone')?.dataset.wpTone === 'dark') ? 'dark' : 'light';
+    const g = new LiquidGlass(layer, { targets: [...body.querySelectorAll(TOP_SEL)], zIndex: 0,
+      backdrop: { source: im, fit: 'cover', anchor: document.getElementById('wallpaper') || win },
+      material: { ...MATERIAL, tint: 0, body: 0.15, absorption: 0, frost: 0, backdropBlur: 0 }, tint: 0, tintTone: tone, fallback: 'none', maxDpr: 1.5 });
+    const rec = Object.assign(mine, { g, layer }); await g.ready;
+    if (layer.getAttribute('data-liquid-glass') === 'webgl') win.classList.add('gg-win');
+    let t = 0; const re = () => { clearTimeout(t); t = setTimeout(() => { if (!layer.isConnected) body.prepend(layer); size(); g.update({ targets: [...body.querySelectorAll(TOP_SEL)] }); g.refresh(); }, 200); };
+    rec.mo = new MutationObserver(re); rec.mo.observe(body, { childList: true, subtree: true });
+    rec.ro = new ResizeObserver(re); rec.ro.observe(body);
+    // 滚动只更新折射里的壁纸位置（形状本身跟着内容走，不抖）
+    let raf = 0; body.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; g.refresh({ backdrop: false }); }); }, { passive: true });
+  } catch (e) { console.warn('[glass] win off', e); bail(); }
 }
 function syncDeep() {
   // 2026-12-27 用户：设置页滑动时玻璃抖、卡。卡片已经全透，WebGL 只多了边缘折射，滚动时总慢一帧 → 设置页不再挂 WebGL，纯 CSS 透明卡+细边，原生滚动。
-  for (const [w, g] of winLg) { try { g.destroy(); } catch (_) {} w.classList.remove('gg-win'); } winLg.clear();
-  return;
   document.querySelectorAll('.window[data-app="settings"]').forEach(w => { if (!winLg.has(w) || !isDeep()) mountWin(w); });
-  for (const [w, g] of winLg) if (!document.body.contains(w) || !isDeep()) { try { g.destroy(); } catch (_) {} winLg.delete(w); w.classList.remove('gg-win'); }
+  for (const [w, r] of winLg) if (!document.body.contains(w) || !isDeep()) { try { r.g.destroy(); } catch (_) {} r.layer?.remove(); r.ro?.disconnect(); r.mo?.disconnect(); winLg.delete(w); w.classList.remove('gg-win'); }
 }
 export function initDeep() {
   const phone = document.getElementById('phone'); if (!phone) return;
   let last = phone.dataset.glassTex;
   new MutationObserver(() => { if (phone.dataset.glassTex !== last) { last = phone.dataset.glassTex; mount(); syncDeep(); } }).observe(phone, { attributes: true, attributeFilter: ['data-glass-tex'] });
   const wins = document.getElementById('windows') || phone;
-  let t2 = 0; new MutationObserver(() => { clearTimeout(t2); t2 = setTimeout(() => { syncDeep(); for (const g of winLg.values()) g.refresh(); }, 250); }).observe(wins, { childList: true, subtree: true });
+  let t2 = 0; new MutationObserver(() => { clearTimeout(t2); t2 = setTimeout(() => { syncDeep();  }, 250); }).observe(wins, { childList: true, subtree: true });
   syncDeep();
 }

@@ -1,13 +1,13 @@
 // 聊天右上角「···」聊天设置：DOM 结构 + 各项接线（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261227224656';
-import * as store from '../../store.js?v=20261227224656';
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize } from '../../translation.js?v=20261227224656';
-import * as proactive from '../../proactive.js?v=20261227224656';
-import * as characterState from '../../character-state.js?v=20261227224656';
-import { glyphForIcon } from '../../app-icons.js?v=20261227224656';
-import * as chatPrefs from '../../chat-prefs.js?v=20261227224656';
-import * as anxiety from '../../anxiety.js?v=20261227224656';
-import { fmtTime } from './view-base.js?v=20261227224656';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261227225414';
+import * as store from '../../store.js?v=20261227225414';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize } from '../../translation.js?v=20261227225414';
+import * as proactive from '../../proactive.js?v=20261227225414';
+import * as characterState from '../../character-state.js?v=20261227225414';
+import { glyphForIcon } from '../../app-icons.js?v=20261227225414';
+import * as chatPrefs from '../../chat-prefs.js?v=20261227225414';
+import * as anxiety from '../../anxiety.js?v=20261227225414';
+import { fmtTime } from './view-base.js?v=20261227225414';
 const emitMsgChange = (chatId) => window.dispatchEvent(new CustomEvent('chat-message-changed', { detail: { chatId } }));
 const emitFavChanged = () => window.dispatchEvent(new CustomEvent('favorite-changed'));
 // ===== 聊天右上角「···」里的聊天设置：完整 DOM 结构 =====
@@ -605,7 +605,7 @@ export async function wireChatDesignSettings(body, chat, ctx, page, currentChatI
     ggSw.addEventListener('change', async () => {
       await store.kvSet('chatGlass', ggSw.checked);
       const wrap = document.getElementById('chatWrap');
-      import('../../system/global-glass.js?v=20261227224656').then(G => ggSw.checked ? G.mountChat(wrap) : G.unmountChat(wrap)).catch(() => {});
+      import('../../system/global-glass.js?v=20261227225414').then(G => ggSw.checked ? G.mountChat(wrap) : G.unmountChat(wrap)).catch(() => {});
       toast(ggSw.checked ? '玻璃气泡已开启' : '玻璃气泡已关闭');
     });
   }
