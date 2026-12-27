@@ -83,3 +83,4 @@
 - 2026-12-27 后台保活 js/system/keepalive.js（kv keepAlive/keepAwake）：循环无声音频 + mediaSession 让浏览器后台不冻结，可选屏幕常亮；开关在 设置 › 通知。
 - 2026-12-27 锁屏照用户截图重做（css/lock-ios.css + lockscreen.js）：白色大时间、日期+kv lockCaption、两格组件（未读/提醒）、深色通知卡、上滑出输入密码（kv lockPasscode，空=任意6位）。美化页可设。
 - 2026-12-27 全局液态玻璃 js/system/global-glass.js：按用户发的 liquid-glass-note 指南思路，用 vendor/liquid-glass V2 材质给 Dock + .dw-card 做壁纸折射（共用壁纸坐标），kv optics 开关（美化）。指南仓库无授权，未抄代码。
+- 2026-12-27 玻璃质感「深玻璃」= WebGL 液态玻璃（global-glass.js initDeep）：桌面强制开，设置页 .g-surf 按桌面壁纸折射；其它档位仍 CSS。

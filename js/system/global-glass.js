@@ -5,7 +5,7 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261227170412';
+import { kvGet } from '../store.js?v=20261227170551';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
@@ -21,9 +21,9 @@ export async function mount() {
   const desk = document.getElementById('desktop'); if (!desk) return;
   try { lg?.destroy(); } catch (_) {} lg = null; desk.classList.remove('gg-on');
   const url = wpUrl();
-  if (kvGet('optics', true) === false || !url) return;
+  if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170412');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170551');
     if (my !== seq || !LiquidGlass.isSupported()) return;
     img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
@@ -42,7 +42,7 @@ let t = 0;
 export function refresh() { clearTimeout(t); t = setTimeout(() => { try { lg ? lg.refresh() : mount(); } catch (_) {} }, 60); }
 
 export function init() {
-  mount();
+  mount(); setTimeout(initDeep, 300);
   window.pbGlass = { mount, refresh };
   window.addEventListener('desk-widgets-changed', () => setTimeout(mount, 120));
   window.addEventListener('resize', refresh);
@@ -71,7 +71,7 @@ export async function mountChat(wrap) {
   const m = (wrap.style.backgroundImage || '').match(/url\("?(.*?)"?\)/);
   if (kvGet('optics', true) === false || !m) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170412');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170551');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = m[1]; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
@@ -91,4 +91,36 @@ export async function mountChat(wrap) {
     if (wrap.getAttribute('data-liquid-glass') === 'webgl') wrap.classList.add('gg-chat');
     let raf = 0; wrap.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; chatLg?.refresh({ backdrop: false }); }); }, { passive: true });
   } catch (e) { console.warn('[glass] chat off', e); unmountChat(); }
+}
+
+// ---- 「深玻璃」换成这套液态玻璃（2026-12-27 用户：全局中的深玻璃就换这个）----
+// 美化 › 玻璃质感 选「深玻璃」时：桌面强制开 WebGL 玻璃；设置页里那些玻璃卡（.g-surf）也按桌面壁纸折射，滚动跟随。
+// 其它档位（雾面/清透/自适应）照旧走 CSS。
+const isDeep = () => document.getElementById('phone')?.dataset.glassTex === 'deep';
+const winLg = new Map();
+async function mountWin(win) {
+  try { winLg.get(win)?.destroy(); } catch (_) {} winLg.delete(win); win.classList.remove('gg-win');
+  const url = wpUrl(); if (!isDeep() || !url || !document.body.contains(win)) return;
+  try {
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170551');
+    if (!LiquidGlass.isSupported()) return;
+    const im = new Image(); im.src = url; await im.decode().catch(() => {}); if (!im.naturalWidth) return;
+    const g = new LiquidGlass(win, { targets: '.g-surf', backdrop: { source: im, fit: 'cover', anchor: document.getElementById('wallpaper') || win },
+      material: { ...MATERIAL, tint: 0.5, body: 0.85 }, tint: 0.4, tintTone: document.getElementById('phone')?.classList.contains('theme-dark') ? 'dark' : 'light', fallback: 'none', maxDpr: 2 });
+    winLg.set(win, g); await g.ready;
+    if (win.getAttribute('data-liquid-glass') === 'webgl') win.classList.add('gg-win');
+    let raf = 0; win.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; g.refresh(); }); }, { passive: true, capture: true });
+  } catch (e) { console.warn('[glass] win off', e); }
+}
+function syncDeep() {
+  document.querySelectorAll('.window[data-app="settings"]').forEach(w => { if (!winLg.has(w) || !isDeep()) mountWin(w); });
+  for (const [w, g] of winLg) if (!document.body.contains(w) || !isDeep()) { try { g.destroy(); } catch (_) {} winLg.delete(w); w.classList.remove('gg-win'); }
+}
+export function initDeep() {
+  const phone = document.getElementById('phone'); if (!phone) return;
+  let last = phone.dataset.glassTex;
+  new MutationObserver(() => { if (phone.dataset.glassTex !== last) { last = phone.dataset.glassTex; mount(); syncDeep(); } }).observe(phone, { attributes: true, attributeFilter: ['data-glass-tex'] });
+  const wins = document.getElementById('windows') || phone;
+  let t2 = 0; new MutationObserver(() => { clearTimeout(t2); t2 = setTimeout(() => { syncDeep(); for (const g of winLg.values()) g.refresh(); }, 250); }).observe(wins, { childList: true, subtree: true });
+  syncDeep();
 }
