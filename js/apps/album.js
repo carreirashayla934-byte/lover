@@ -1,6 +1,6 @@
 // 相册：展示已存媒体图片，可上传，可删除。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261227225414';
-import * as store from '../store.js?v=20261227225414';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261227225816';
+import * as store from '../store.js?v=20261227225816';
 
 export const id = 'album';
 export const name = '相册';
