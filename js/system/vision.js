@@ -2,9 +2,9 @@
 // 这样聊天模型不管能不能看图都知道图里是什么，几十轮以后也还记得。
 // 可以填多个接口，按顺序试，前一个失败自动换下一个；Key 留空就用聊天的 Key（DeepSeek 用同一个 Key 时很方便）。
 // kv visionApis: [{ id, name, baseUrl, apiKey, model, on }]；kv visionDescPrompt：描述用的提示词；总开关沿用 fhVision。
-import * as store from '../store.js?v=20261227040519';
-import { getConfig } from '../api.js?v=20261227040519';
-import { el, escapeHtml, toast } from '../ui.js?v=20261227040519';
+import * as store from '../store.js?v=20261227144344';
+import { getConfig } from '../api.js?v=20261227144344';
+import { el, escapeHtml, toast } from '../ui.js?v=20261227144344';
 
 export const PRESETS = [
   { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-flash', tip: 'deepseek-flash 能看图；Key 留空用聊天的' },

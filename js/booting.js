@@ -1,6 +1,7 @@
 // 开机动画：月相混排组件（SVG 莫比乌斯月相 + canvas 星尘 + 三张黑白图渐显）。
 // 从用户提供的「月相混排小组件.docx」移植，资源已本地化；每次打开播放，点击进入。
 /* ===== 开机动画 ===== */
+const MOON_IMG = './assets/moon/moon-real.webp?v=1';
 export function initBooting(container, onEnter) {
   // 结构已静态写在 index.html 里：HTML 解析完即显示，不等待 JS 模块链与数据层初始化。
 
@@ -217,44 +218,24 @@ export function initBooting(container, onEnter) {
       }
 
       const dStr = buildPhasePath(radius, phaseVal, waxingDir);
-      const lit = document.createElementNS(svgNS, 'path');
-      lit.setAttribute('class', 'Qixian-moon-lit');
-      lit.setAttribute('d', dStr);
-      revealGroup.appendChild(lit);
-
-      if (phaseVal > 0.36) {
-        const clipId = 'Qixian-mclip-' + idx + '-' + Math.floor(Math.random() * 10000);
-        const clip = document.createElementNS(svgNS, 'clipPath');
-        clip.setAttribute('id', clipId);
-        const clipPathNode = document.createElementNS(svgNS, 'path');
-        clipPathNode.setAttribute('d', dStr);
-        clip.appendChild(clipPathNode);
-        root.querySelector('defs').appendChild(clip);
-
-        const craterGroup = document.createElementNS(svgNS, 'g');
-        craterGroup.setAttribute('clip-path', 'url(#' + clipId + ')');
-
-        const craters = [
-          { cx: -radius * 0.24, cy: -radius * 0.18, r: radius * 0.26 },
-          { cx: radius * 0.18, cy: -radius * 0.32, r: radius * 0.19 },
-          { cx: radius * 0.12, cy: radius * 0.24, r: radius * 0.22 },
-          { cx: -radius * 0.32, cy: radius * 0.28, r: radius * 0.14 }
-        ];
-        craters.forEach(function(c) {
-          const cEl = document.createElementNS(svgNS, 'circle');
-          cEl.setAttribute('class', 'Qixian-moon-crater');
-          cEl.setAttribute('cx', c.cx.toFixed(2));
-          cEl.setAttribute('cy', c.cy.toFixed(2));
-          cEl.setAttribute('r', c.r.toFixed(2));
-          craterGroup.appendChild(cEl);
-        });
-        revealGroup.appendChild(craterGroup);
-      }
-
-      const rim = document.createElementNS(svgNS, 'path');
-      rim.setAttribute('class', 'Qixian-moon-rim');
-      rim.setAttribute('d', dStr);
-      revealGroup.appendChild(rim);
+      // 真月亮：NASA SVS 月面照片（公有领域）按月相路径裁切，替代手绘的亮面+陨石坑
+      const clipId = 'Qixian-mclip-' + idx + '-' + Math.floor(Math.random() * 10000);
+      const clip = document.createElementNS(svgNS, 'clipPath');
+      clip.setAttribute('id', clipId);
+      const clipPathNode = document.createElementNS(svgNS, 'path');
+      clipPathNode.setAttribute('d', dStr);
+      clip.appendChild(clipPathNode);
+      root.querySelector('defs').appendChild(clip);
+      const photo = document.createElementNS(svgNS, 'image');
+      photo.setAttribute('class', 'Qixian-moon-photo');
+      photo.setAttribute('href', MOON_IMG);
+      photo.setAttribute('x', (-radius).toFixed(2));
+      photo.setAttribute('y', (-radius).toFixed(2));
+      photo.setAttribute('width', (radius * 2).toFixed(2));
+      photo.setAttribute('height', (radius * 2).toFixed(2));
+      photo.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+      photo.setAttribute('clip-path', 'url(#' + clipId + ')');
+      revealGroup.appendChild(photo);
 
       posGroup.appendChild(revealGroup);
 

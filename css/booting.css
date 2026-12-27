@@ -325,3 +325,11 @@
 .booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-lit { fill: rgba(70,70,74,.78) !important; }
 .booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-earthshine { stroke: rgba(70,70,74,.25) !important; }
 .booting[data-boot="white"] .Qixian-lmg-widget.Qixian-is-visible .Qixian-moon-reveal.is-out { opacity: .85 !important; }
+/* 真月亮照片：黑色版直接用；白色版框外的灰色颗粒月亮把照片压成浅灰 */
+.Qixian-moon-photo { filter: brightness(1.08) contrast(1.05); }
+.booting[data-boot="white"] .Qixian-moon-reveal.is-out .Qixian-moon-photo { filter: grayscale(1) brightness(.62) contrast(1.15); opacity: .82; }
+/* 开屏所有文字用宋体：iOS 没自带宋体，用子集化的思源宋体 */
+@font-face { font-family: "BootSong"; src: url("../assets/fonts/boot-song.woff2?v=1") format("woff2"); font-weight: 300 700; font-display: swap; }
+.booting, .booting .Qixian-lmg-label, .booting .Qixian-lmg-caption, .booting__quote, .booting__enter {
+  font-family: "BootSong", "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif !important;
+}

@@ -5,8 +5,8 @@
 //         网页切到后台时再发一次并标记"不在线"，Worker 才开始接手
 // - 取回：打开 / 回到小手机时，把 Worker 写好的消息放进聊天记录（和主动消息一样有未读）
 // 配置 kv pushCfg {url, secret, on}；SW 从 Cache Storage「pb-push-cfg」读地址和口令去取通知文字。
-import * as store from '../store.js?v=20261227040519';
-import { getConfig, chatReady } from '../api.js?v=20261227040519';
+import * as store from '../store.js?v=20261227144344';
+import { getConfig, chatReady } from '../api.js?v=20261227144344';
 
 const KEY = 'pushCfg';
 export const getCfg = () => ({ url: '', secret: '', on: false, ...(store.kvGet(KEY, {}) || {}) });
@@ -52,7 +52,7 @@ export const test = () => call('/test', {});
 export const status = () => call('/status');
 
 async function snapshot(alive) {
-  const P = await import('../proactive.js?v=20261227040519');
+  const P = await import('../proactive.js?v=20261227144344');
   const api = await getConfig();
   const roles = [];
   if (P.getGlobalEnabled() && chatReady(api)) {
@@ -65,7 +65,7 @@ async function snapshot(alive) {
       if (!chat) continue;
       const persona = await store.get('personas', roleId).catch(() => null);
       let system = '';
-      try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261227040519'); system = '角色人设：\n' + buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
+      try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261227144344'); system = '角色人设：\n' + buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
       try { const mem = await window.pbSystem?.memory?.formatInjection?.(roleId, '', { maxChars: 900 }); if (mem) system += '\n\n' + mem; } catch (_) {}
       const ms = ((await store.getByIndex('messages', 'chatId', chat.id)) || []).filter(m => m.role === 'user' || m.role === 'assistant').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       const lastUser = [...ms].reverse().find(m => m.role === 'user');

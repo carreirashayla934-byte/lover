@@ -74,3 +74,4 @@
 ## 2026-12-27 开屏
 - 开屏两种：白色（默认，照用户参考图：纸白细点 + 黑色星空画框 + 灰色颗粒月亮 + 墨框铺开动画）/ 黑色（原星空壁纸 + 照片）。kv `bootStyle`（'white'|'black'），美化 › 开屏动画切换。
 - 风格必须首帧前定：index.html 里 #booting 开头的内联脚本只读 localStorage `mp:bootStyle` 写到 `data-boot`（store.js 还没加载，这是唯一例外，写入仍走 kvSet）。白色样式全在 css/booting.css 末尾 `.booting[data-boot="white"]`，额外层在 booting.js 的 paintWhiteExtras。
+- 2026-12-27 开屏月亮改用 NASA SVS 真实月面照片（assets/moon/moon-real.webp，公有领域）按月相裁切；开屏文字统一宋体（assets/fonts/boot-song.woff2，思源宋体子集，OFL）
