@@ -1,9 +1,10 @@
 // 钱包 App（2026-12-23，用户：AI 发的红包/亲情卡要有地方落）
 // 零钱（充值 / 提现）· TA 送我的亲属卡（本月额度，可以用来付一笔）· 我送出的亲属卡 · 银行卡 · 账单
 // 数据都在 system/wallet.js：聊天里收红包、收转账、收亲属卡、发红包、转账都走这里。
-import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261227155646';
-import * as store from '../store.js?v=20261227155646';
-import * as W from '../system/wallet.js?v=20261227155646';
+import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261227160139';
+import * as store from '../store.js?v=20261227160139';
+import { glassSvg } from '../glass-icons.js?v=20261227160139';
+import * as W from '../system/wallet.js?v=20261227160139';
 let lastBal = null, lastNode = null, lastAt = 0; // 余额变化时数字逐位弹入（transitions.dev number pop-in），跨重绘保留
 
 export const id = 'wallet';
@@ -53,7 +54,7 @@ export async function render(root) {
     const txOf = (d) => d.kind === 'cash' ? txs.filter(t => !t.cardId) : (d.ref ? txs.filter(t => t.cardId === d.ref.id) : []);
     const open = deck.find(d => d.id === openId);
     const cardHtml = (d) => `<div class="wv-card wv-${d.kind}" data-id="${d.id}" style="--g:linear-gradient(150deg,${d.grad})">
-        <div class="wv-ctop"><div><b>${escapeHtml(d.title)}</b><small>${escapeHtml(d.sub || '')}</small></div>${d.av ? `<i class="wv-av">${d.av}</i>` : '<i class="wv-chip"></i>'}</div>
+        <div class="wv-ctop"><div><b>${escapeHtml(d.title)}</b><small>${escapeHtml(d.sub || '')}</small></div>${d.av ? `<i class="wv-av">${d.av}</i>` : `<i class="wv-gi">${glassSvg(d.kind === 'cash' ? 'coin' : 'creditcards')}</i>`}</div>
         <div class="wv-big">${d.big}</div>
         <div class="wv-meta">${escapeHtml(d.meta || '')}</div>
         ${d.pct != null ? `<div class="wv-bar"><s style="width:${d.pct}%"></s></div>` : ''}
@@ -71,7 +72,7 @@ export async function render(root) {
             : open.kind === 'card' ? `<button data-a="cardmore">${PLUS}<span>管理这张卡</span></button>` : ''}</div>
           <div class="wv-lh"><b>${open.kind === 'sent' ? '说明' : '收支明细'}</b><small>${open.kind === 'sent' ? '' : list.length + ' 笔'}</small></div>
           <div class="wv-list">${open.kind === 'sent' ? '<div class="wv-empty">这是你在聊天里送出去的亲属卡，对方怎么花由 TA 那边决定。</div>'
-            : list.length ? list.map(t => `<div class="wv-tx"><i class="wv-txi ${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? DOWN : UP}</i>
+            : list.length ? list.map(t => `<div class="wv-tx"><i class="wv-txi">${glassSvg(t.amount > 0 ? 'coin' : t.category === '亲属卡' || t.cardId ? 'creditcards' : 'bill')}</i>
               <div class="wv-txm"><b>${escapeHtml(t.title || '')}</b><small>${fmtT(t.createdAt)}${t.detail ? ' · ' + escapeHtml(t.detail) : ''}</small></div>
               <span class="${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? '+' : '−'}${Y(Math.abs(t.amount))}</span></div>`).join('')
             : '<div class="wv-empty">还没有记录。聊天里收发转账、红包、亲属卡消费都会记在这里。</div>'}</div>
