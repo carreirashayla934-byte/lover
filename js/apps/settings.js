@@ -4,7 +4,7 @@ import { el, iconDuo as icon, toast, escapeHtml } from '../ui.js?v=2026122715381
 import * as store from '../store.js?v=20261227153815';
 import { kvGet, kvSet } from '../store.js?v=20261227153815';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261227153815';
+import { API_DEFAULTS, getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261227153815';
 import { render as renderDataManage } from './datamanage.js?v=20261227153815';
 import { render as renderRegex } from './regex.js?v=20261227153815';
 import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261227153815';
@@ -569,7 +569,7 @@ export async function render(root, ctx) {
           <div class="aif-param"><div class="aif-ph"><span>TEMPERATURE 温度</span><b id="vTemp">${Number(cfg.temperature ?? 0.7).toFixed(2)}</b></div><input type="range" min="0" max="1.5" step="0.05" value="${cfg.temperature ?? 0.7}" data-p="temperature"></div>
           <div class="aif-param"><div class="aif-ph"><span>TOP P</span><b id="vTopP">${cfg.top_p != null && cfg.top_p !== '' ? Number(cfg.top_p).toFixed(2) : '默认'}</b></div><input type="range" min="0" max="1" step="0.05" value="${cfg.top_p ?? 1}" data-p="top_p"></div>
           <div class="aif-param"><div class="aif-ph"><span>MAX TOKENS 最长输出</span><b id="vMax">${cfg.openai_max_tokens || '默认'}</b></div><input type="range" min="256" max="4096" step="64" value="${cfg.openai_max_tokens || 1200}" data-p="openai_max_tokens"></div>
-          <div class="aif-param"><div class="aif-ph"><span>SYSTEM 系统提示词</span></div><textarea class="aif-ta" data-p="systemPrompt" placeholder="设定助手的人设">${escapeHtml(cfg.systemPrompt || '')}</textarea></div>
+          <div class="aif-param"><div class="aif-ph"><span>SYSTEM 基础指令</span><button class="aif-reset" data-a="sysreset">恢复默认</button></div><textarea class="aif-ta" data-p="systemPrompt" placeholder="所有角色共用的说话要求">${escapeHtml(kvGet('systemPrompt', '') || API_DEFAULTS.systemPrompt)}</textarea><div class="aif-note">只写所有角色共用的说话要求。每个角色的人设、预设、世界书、记忆会在聊天时按角色自动接在后面，不用放这里。</div></div>
         </div>
         <div class="aif-sec"><h2>Usage</h2><span>用量</span></div>`;
       wrap.append(tkCard);
@@ -604,7 +604,8 @@ export async function render(root, ctx) {
         r.addEventListener('change', async () => { const v = Number(r.value); await setConfig({ [r.dataset.p]: v }); cfg[r.dataset.p] = v; toast('已保存'); });
       });
       const ta = wrap.querySelector('textarea[data-p]');
-      ta?.addEventListener('change', async () => { await setConfig({ systemPrompt: ta.value.trim() }); cfg.systemPrompt = ta.value.trim(); toast('系统提示词已保存'); });
+      ta?.addEventListener('change', async () => { await setConfig({ systemPrompt: ta.value.trim() }); toast('基础指令已保存'); });
+      wrap.querySelector('[data-a="sysreset"]')?.addEventListener('click', async () => { await setConfig({ systemPrompt: API_DEFAULTS.systemPrompt }); ta.value = API_DEFAULTS.systemPrompt; toast('已恢复默认'); });
     }
     // 新建 / 编辑接口（底部弹层）
     function openSheet(cur) {

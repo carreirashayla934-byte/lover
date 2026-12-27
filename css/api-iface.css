@@ -73,3 +73,5 @@
 .aif-sbtns{display:flex;gap:8px;margin-top:14px}
 .aif-sbtn{flex:1;height:42px;border-radius:13px;border:0;font-size:12px;font-weight:750}
 .aif-sbtn.cancel{background:#f4f4f1;color:#77766f;border:1px solid #ebebe8}.aif-sbtn.ok{background:#1b1b19;color:#fff}.aif-sbtn.del{background:#fff;color:#c0392b;border:1px solid #f0d6d2;flex:.7}
+.aif-reset{border:0;background:var(--ai-soft);color:var(--ai-sub);border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700}
+.aif-note{margin-top:6px;font-size:10.5px;line-height:1.5;color:var(--ai-mute)}
