@@ -1,6 +1,6 @@
 // 聊天插件 App —— 对方 chat-plugin-runtime / manager 口径：安装、免刷新启停、设置、变量、错误日志、开发文档。
-import { el, icon } from '../ui.js?v=20261227154334';
-import { V, fmt, esc, actions, addBtn, sec, line, chip, toast, SYS } from './sys-common.js?v=20261227154334';
+import { el, icon } from '../ui.js?v=20261227155248';
+import { V, fmt, esc, actions, addBtn, sec, line, chip, toast, SYS } from './sys-common.js?v=20261227155248';
 
 export const id = 'plugins';
 export const name = '插件';

@@ -78,3 +78,4 @@
 - 2026-12-27 液态玻璃动效 js/liquid-glass.js + css/liquid-glass.css：04 玻璃开关（全局 switch 类）、01 分段/导航栏拖动镜片、02 聊天 + 菜单改 iOS 信息式玻璃列表（自绘彩色圆图标，window.lgPlusMenu）。美化开关 kv lgMotion。
 - 2026-12-27 桌面改固定格子（kv deskSlots {appId:{p,r,c}}），不自动排序；行数按屏幕高度自适应（DW.setRows）；拖到空格放下、落到图标上互换、拖出左右边缘去相邻页。角标按图标深浅自适应（event-bridge toneDot）。线条图标跟随全局玻璃。
 - 2026-12-27 设置›模型接口 改成 Interface Card（用户给的 UI）+ 用量合页：多接口 kv apiIfaces/apiIfaceActive（选中写回主配置 baseUrl/apiKey/model），握手=真实测延迟，调用/tokens=真实 usage 按模型，参数 temperature/top_p/openai_max_tokens/systemPrompt，下方 Usage 用原 tk3 卡。样式 css/api-iface.css。
+- 2026-12-27 钱包 App 改 iOS Wallet 深色叠卡（css/wallet-v.css）：零钱/亲属卡/送出的亲属卡/银行卡一张张叠，点开单卡、下滑或点底部那摞收回，下方按卡筛收支明细；数据仍走 system/wallet.js。

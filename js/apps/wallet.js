@@ -1,9 +1,9 @@
 // 钱包 App（2026-12-23，用户：AI 发的红包/亲情卡要有地方落）
 // 零钱（充值 / 提现）· TA 送我的亲属卡（本月额度，可以用来付一笔）· 我送出的亲属卡 · 银行卡 · 账单
 // 数据都在 system/wallet.js：聊天里收红包、收转账、收亲属卡、发红包、转账都走这里。
-import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261227154334';
-import * as store from '../store.js?v=20261227154334';
-import * as W from '../system/wallet.js?v=20261227154334';
+import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261227155248';
+import * as store from '../store.js?v=20261227155248';
+import * as W from '../system/wallet.js?v=20261227155248';
 let lastBal = null, lastNode = null, lastAt = 0; // 余额变化时数字逐位弹入（transitions.dev number pop-in），跨重绘保留
 
 export const id = 'wallet';
@@ -21,7 +21,7 @@ const av = (src, nm) => src ? `<img src="${escapeHtml(src)}" alt="">` : `<span>$
 export async function render(root) {
   root.classList.add('app-wallet');
   const bar = root.parentElement?.querySelector('.appbar');
-  if (bar) { bar.querySelector('.appbar__title').textContent = '钱包'; bar.querySelector('.appbar__actions').innerHTML = ''; }
+  if (bar) { bar.querySelector('.appbar__title').textContent = '钱包'; bar.querySelector('.appbar__actions').innerHTML = `<button class="wv-add" data-a="card" aria-label="添加银行卡">${PLUS}</button>`; }
 
   async function sentCards() {
     try {
@@ -32,58 +32,84 @@ export async function render(root) {
     } catch (_) { return []; }
   }
 
+  // ===== iOS Wallet 式卡片叠放（2026-12-27）：零钱卡 · TA 送的亲属卡 · 我送出的亲属卡 · 银行卡 =====
+  // 叠着只露每张卡顶上一截；点一张 → 它升到顶、其余收到底部成一摞，下面出这张卡的余额和明细；下滑卡片 / 点卡 / 点底部那摞收回。
+  let openId = null;
+  const SND = (k) => { try { window.fhBeep?.(k); } catch (_) {} };
+  const GRAD = ['#2a2a2e,#0e0e10', '#3b2f5c,#151022', '#18324a,#0a1520', '#4a2a2a,#1a0d0d', '#23402f,#0b1710', '#4a3f22,#1a150a'];
   async function paint() {
     const s = W.loadWalletState();
     const fam = W.listFamilyCards();
     const sent = await sentCards();
-    const txs = (await W.listTransactions()).slice(0, 40);
+    const txs = await W.listTransactions();
     const cards = s.cards || [];
+    const deck = [
+      { id: 'cash', kind: 'cash', title: '零钱', sub: 'POCKET CASH', big: Y(s.balance), meta: `总资产 ${Y(W.getWalletTotalBalance(s))}`, grad: '#1c1c1e,#000' },
+      ...fam.map((c, i) => ({ id: 'fam:' + c.id, kind: 'fam', ref: c, title: `${c.fromName} 的亲属卡`, sub: 'FAMILY CARD', big: Y(Math.max(0, c.limit - c.used)), meta: `本月已用 ${Y(c.used)} / 额度 ${Y(c.limit)}`, pct: c.limit ? Math.min(100, c.used / c.limit * 100) : 0, av: av(c.avatar, c.fromName), grad: GRAD[(i + 1) % GRAD.length] })),
+      ...sent.map(({ m, chat }, i) => ({ id: 'sent:' + m.id, kind: 'sent', title: `给 ${chat.title || 'TA'} 的亲属卡`, sub: 'SHARED BY ME', big: Y(m.extra?.limit), meta: m.extra?.status === 'joined' ? '对方已收下 · 每月额度' : '等待对方接收', av: av(chat.avatar, chat.title), grad: GRAD[(i + 3) % GRAD.length] })),
+      ...cards.map((c, i) => ({ id: 'card:' + c.id, kind: 'card', ref: c, title: c.title, sub: c.bankLabel, big: Y(c.balance), meta: c.maskedNumber + (c.id === s.defaultCardId ? ' · 默认' : ''), grad: GRAD[(i + 2) % GRAD.length] })),
+    ];
+    if (openId && !deck.some(d => d.id === openId)) openId = null;
+    const txOf = (d) => d.kind === 'cash' ? txs.filter(t => !t.cardId) : (d.ref ? txs.filter(t => t.cardId === d.ref.id) : []);
+    const open = deck.find(d => d.id === openId);
+    const cardHtml = (d) => `<div class="wv-card wv-${d.kind}" data-id="${d.id}" style="--g:linear-gradient(150deg,${d.grad})">
+        <div class="wv-ctop"><div><b>${escapeHtml(d.title)}</b><small>${escapeHtml(d.sub || '')}</small></div>${d.av ? `<i class="wv-av">${d.av}</i>` : '<i class="wv-chip"></i>'}</div>
+        <div class="wv-big">${d.big}</div>
+        <div class="wv-meta">${escapeHtml(d.meta || '')}</div>
+        ${d.pct != null ? `<div class="wv-bar"><s style="width:${d.pct}%"></s></div>` : ''}
+        <span class="wv-shine"></span></div>`;
+    const list = open ? txOf(open).slice(0, 60) : [];
     root.innerHTML = `
-      <section class="wl-hero">
-        <div class="wl-hero__k">零钱</div>
-        <div class="wl-hero__v">${Y(s.balance)}</div>
-        <div class="wl-hero__s">总资产 ${Y(W.getWalletTotalBalance(s))}${fam.length ? ` · 亲属卡本月可用 ${Y(fam.reduce((t, c) => t + Math.max(0, c.limit - c.used), 0))}` : ''}</div>
-        <div class="wl-hero__btns"><button class="wl-hb" data-a="in">${DOWN}<span>充值</span></button><button class="wl-hb" data-a="out">${UP}<span>提现</span></button></div>
-      </section>
+      <div class="wv ${open ? 'is-open' : ''}">
+        <div class="wv-deck" style="--n:${deck.length}">${deck.map((d, i) => {
+          const isOpen = d.id === openId; const after = open && !isOpen; const k = after ? deck.filter(x => x.id !== openId).indexOf(d) : i;
+          return `<div class="wv-slot ${isOpen ? 'on' : ''} ${after ? 'down' : ''}" style="--i:${i};--k:${k}">${cardHtml(d)}</div>`;
+        }).join('')}</div>
+        ${open ? `<div class="wv-detail">
+          <div class="wv-acts">${open.kind === 'cash' ? `<button data-a="in">${DOWN}<span>充值</span></button><button data-a="out">${UP}<span>提现</span></button>`
+            : open.kind === 'fam' ? `<button data-a="fampay">${UP}<span>用它付一笔</span></button><button data-a="famdel">${X}<span>解除</span></button>`
+            : open.kind === 'card' ? `<button data-a="cardmore">${PLUS}<span>管理这张卡</span></button>` : ''}</div>
+          <div class="wv-lh"><b>${open.kind === 'sent' ? '说明' : '收支明细'}</b><small>${open.kind === 'sent' ? '' : list.length + ' 笔'}</small></div>
+          <div class="wv-list">${open.kind === 'sent' ? '<div class="wv-empty">这是你在聊天里送出去的亲属卡，对方怎么花由 TA 那边决定。</div>'
+            : list.length ? list.map(t => `<div class="wv-tx"><i class="wv-txi ${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? DOWN : UP}</i>
+              <div class="wv-txm"><b>${escapeHtml(t.title || '')}</b><small>${fmtT(t.createdAt)}${t.detail ? ' · ' + escapeHtml(t.detail) : ''}</small></div>
+              <span class="${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? '+' : '−'}${Y(Math.abs(t.amount))}</span></div>`).join('')
+            : '<div class="wv-empty">还没有记录。聊天里收发转账、红包、亲属卡消费都会记在这里。</div>'}</div>
+        </div>` : `<div class="wv-hint">轻点一张卡查看明细</div>`}
+      </div>`;
 
-      <div class="wl-h"><b>亲属卡</b><small>TA 送你的，每月额度自动重置</small></div>
-      ${fam.length ? fam.map(c => {
-        const left = Math.max(0, c.limit - c.used), pct = c.limit ? Math.min(100, c.used / c.limit * 100) : 0;
-        return `<button class="wl-fam" data-fam="${c.id}"><i class="wl-av">${av(c.avatar, c.fromName)}</i>
-          <div class="wl-fam__m"><b>${escapeHtml(c.fromName)} 的亲属卡</b><span>每月 ${Y(c.limit)} · 本月剩 ${Y(left)}</span><em><s style="width:${pct}%"></s></em></div></button>`;
-      }).join('') : '<div class="wl-empty">还没有。聊天里 TA 送你亲属卡、你点「收下」后会出现在这里。</div>'}
-
-      ${sent.length ? `<div class="wl-h"><b>我送出的亲属卡</b></div>
-        ${sent.map(({ m, chat }) => `<div class="wl-fam is-sent"><i class="wl-av">${av(chat.avatar, chat.title)}</i>
-          <div class="wl-fam__m"><b>给 ${escapeHtml(chat.title || 'TA')}</b><span>每月 ${Y(m.extra?.limit)} · ${m.extra?.status === 'joined' ? '对方已收下' : '等待对方接收'}</span></div></div>`).join('')}` : ''}
-
-      <div class="wl-h"><b>银行卡</b><button class="wl-add" data-a="card">${PLUS}<span>添加</span></button></div>
-      ${cards.length ? `<div class="wl-cards">${cards.map(c => `<div class="wl-card${c.id === s.defaultCardId ? ' is-def' : ''}" data-card="${c.id}">
-          <div class="wl-card__t"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(c.bankLabel)}</small></div>
-          <div class="wl-card__n">${escapeHtml(c.maskedNumber)}</div>
-          <div class="wl-card__f"><span>${Y(c.balance)}</span>${c.id === s.defaultCardId ? '<em>默认</em>' : ''}</div></div>`).join('')}</div>` : '<div class="wl-empty">提现会转到默认银行卡。</div>'}
-
-      <div class="wl-h"><b>账单</b></div>
-      <div class="wl-bill">${txs.length ? txs.map(t => `<div class="wl-tx"><div><b>${escapeHtml(t.title || '')}</b><small>${fmtT(t.createdAt)}${t.detail ? ' · ' + escapeHtml(t.detail) : ''}</small></div>
-          <span class="${t.amount > 0 ? 'is-in' : ''}">${t.amount > 0 ? '+' : '−'}${Y(Math.abs(t.amount))}</span></div>`).join('') : '<div class="wl-empty">还没有账单。</div>'}</div>`;
-
-    { const bv = root.querySelector('.wl-hero__v'), cur = Y(s.balance);
-      if (bv && lastBal !== null && lastBal !== cur) { bv.dataset.digits = lastBal; popDigits(bv, cur); lastNode = bv; lastAt = Date.now(); }
-      else if (bv && lastNode && lastBal === cur && Date.now() - lastAt < 900) bv.replaceWith(lastNode); // 紧接着又重绘一次：沿用正在跳的那个节点
+    { const bv = root.querySelector('.wv-cash .wv-big'), cur = Y(s.balance);
+      if (bv && lastBal !== null && lastBal !== cur) { bv.dataset.digits = lastBal; popDigits(bv, cur); }
       lastBal = cur; }
-    root.querySelector('[data-a="in"]').onclick = () => form('充值', [['amt', '金额（¥）', '100', 'num']], async (v) => {
+
+    const toggle = (id) => { openId = openId === id ? null : id; SND(openId ? 'sheetOpen' : 'sheetClose'); paint(); };
+    root.querySelectorAll('.wv-slot').forEach(sl => {
+      const card = sl.querySelector('.wv-card'); const id = card.dataset.id;
+      let y0 = null, dy = 0;
+      sl.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; });
+      sl.addEventListener('pointermove', (e) => { if (y0 == null || !sl.classList.contains('on')) return; dy = Math.max(0, e.clientY - y0); if (dy > 4) { card.style.transition = 'none'; card.style.transform = `translateY(${dy * 0.6}px)`; } });
+      const up = () => {
+        if (y0 == null) return; const moved = dy; y0 = null; card.style.transition = ''; card.style.transform = '';
+        if (sl.classList.contains('on') && moved > 60) { openId = null; SND('sheetClose'); paint(); return; }   // 下滑收回
+        if (moved < 6) toggle(sl.classList.contains('down') ? openId : id);                                // 点底部那摞也是收回
+      };
+      sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', () => { y0 = null; card.style.transform = ''; });
+    });
+    const on = (a, f) => { const b = root.querySelector(`[data-a="${a}"]`) || (a === 'card' && root.parentElement?.querySelector('.appbar [data-a="card"]')); if (b) b.onclick = f; };
+    on('in', () => form('充值', [['amt', '金额（¥）', '100', 'num']], async (v) => {
       const n = Number(v.amt); if (!(n > 0)) return '写一下金额';
       await W.creditWalletBalance(n, '充值', '', '余额'); toast('已充值 ' + Y(n));
-    });
-    root.querySelector('[data-a="out"]').onclick = () => form('提现', [['amt', '金额（¥）', '100', 'num']], async (v) => {
+    }));
+    on('out', () => form('提现', [['amt', '金额（¥）', '100', 'num']], async (v) => {
       const r = await W.withdrawWalletBalance(Number(v.amt)); if (!r.ok) return r.error; toast('已提现');
-    });
-    root.querySelector('[data-a="card"]').onclick = () => form('添加银行卡', [['title', '卡名', '我的储蓄卡'], ['bank', '银行', 'POCKET BANK'], ['no', '卡号后四位', '0000', 'num'], ['bal', '卡内余额（¥）', '0', 'num']], async (v) => {
+    }));
+    on('card', () => form('添加银行卡', [['title', '卡名', '我的储蓄卡'], ['bank', '银行', 'POCKET BANK'], ['no', '卡号后四位', '0000', 'num'], ['bal', '卡内余额（¥）', '0', 'num']], async (v) => {
       W.createWalletCard({ title: v.title || '我的卡', bankLabel: v.bank || 'POCKET BANK', maskedNumber: '**** **** **** ' + String(v.no || '0000').replace(/\D/g, '').slice(-4).padStart(4, '0'), balance: Number(v.bal) || 0 });
       toast('已添加');
-    });
-    root.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => famPop(fam.find(c => c.id === b.dataset.fam)));
-    root.querySelectorAll('[data-card]').forEach(b => b.onclick = () => cardPop(cards.find(c => c.id === b.dataset.card), s));
+    }));
+    on('fampay', () => famPop(open?.ref));
+    on('famdel', async () => { W.removeFamilyCard(open.ref.id); openId = null; toast('已解除'); paint(); });
+    on('cardmore', () => cardPop(open?.ref, s));
   }
 
   function pop(html) {
