@@ -299,7 +299,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261227165209');
+  background-image: url('../assets/glyphs-sheet.png?v=20261227165922');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -307,12 +307,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261227165209');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261227165922');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261227165209'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261227165922'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261227165209');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261227165922');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -351,3 +351,5 @@ body {
 #app-grid .app-slot-empty { visibility: hidden; pointer-events: none; }
 #app-grid:not(.is-widgets) { min-height: 0; overflow: visible; }
 
+/* 全局液态玻璃挂上后（.gg-on）：Dock 和小组件的 CSS 玻璃底让位给 WebGL（库会把目标背景清掉，这里兜底去掉 blur 和白底） */
+.desktop.gg-on #dock, .desktop.gg-on .dw-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: transparent !important; background-image: none !important; }

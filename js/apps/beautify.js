@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261227165209';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261227165209';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261227165209';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261227165209';
+import { toast } from '../ui.js?v=20261227165922';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261227165922';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261227165922';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261227165922';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -125,6 +125,11 @@ const TEMPLATE = `<div class="btf-page">
         <span class="sw-text"><b>液态玻璃动效</b><small>开关按住鼓起成玻璃、分段栏拖动镜片</small></span>
         <input class="switch" type="checkbox" role="switch" id="swLgMotion">
       </label>
+      <label class="switch-row glassable">
+        <span class="sw-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="4"/><path d="M7 9.5c1.2-1.3 2.6-2 4-2"/></svg></span>
+        <span class="sw-text"><b>全局液态玻璃</b><small>Dock 和小组件按桌面壁纸真折射（需先换一张桌面壁纸）</small></span>
+        <input class="switch" type="checkbox" role="switch" id="swOptics">
+      </label>
     </section>
 
     <!-- 漫画动效（sakuga-vfx） -->
@@ -243,7 +248,7 @@ async function mountSakuga(root) {
   const sk = window.pbSakuga; if (!sk) return;
   const slot = root.querySelector('#skToggle'), tryBox = root.querySelector('#skTry');
   try {
-    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261227165209').then(m => m.setSakugaOn(v)); } });
+    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261227165922').then(m => m.setSakugaOn(v)); } });
     slot.append(t);
     const b1 = await sk.sakugaButton('试一下按钮', { onClick: (b) => setTimeout(() => b.done(), 700) });
     const b2 = await sk.sakugaButton('弹窗', { variant: 'secondary', onClick: () => sk.sakugaConfirm({ title: '要和 TA 打个招呼吗？', body: '这是漫画动效弹窗的样子。', confirmText: '好', cancelText: '算了' }) });
@@ -274,7 +279,12 @@ export async function render(root, ctx) {
     sw.checked = kvGet('lgMotion', true) !== false;
     sw.addEventListener('change', async () => { await kvSet('lgMotion', sw.checked); window.dispatchEvent(new CustomEvent('lg-motion-changed')); });
   }
-  import('../system/custom-widgets.js?v=20261227165209').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
+  {
+    const sw = root.querySelector('#swOptics');
+    if (sw) { sw.checked = kvGet('optics', true) !== false;
+      sw.addEventListener('change', async () => { await kvSet('optics', sw.checked); window.pbGlass?.mount?.(); ctx?.toast?.(sw.checked ? (kvGet('deskWpId', '') ? '全局液态玻璃已开' : '已开，换一张桌面壁纸后生效') : '已关闭全局液态玻璃'); }); }
+  }
+  import('../system/custom-widgets.js?v=20261227165922').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
 
   const $ = s => root.querySelector(s);
   const $$ = s => [...root.querySelectorAll(s)];
