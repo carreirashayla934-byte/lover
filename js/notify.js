@@ -1,6 +1,6 @@
 // 到点通知：浏览器 Notification + 应用内 toast 双通道。
 // 重复规则：none / daily / weekly / weekdays / monthly / yearly
-import { toast } from './ui.js?v=20261227225816';
+import { toast } from './ui.js?v=20261228040552';
 
 export function requestPermission() {
   if (!('Notification' in window)) return Promise.resolve('unsupported');
@@ -33,8 +33,8 @@ function systemNotify(title, body, extra = {}) {
   const options = {
     body,
     tag: 'mini-phone',
-    icon: './assets/icon-192.png?v=20261227225816',
-    badge: './assets/favicon.png?v=20261227225816',
+    icon: './assets/icon-192.png?v=20261228040552',
+    badge: './assets/favicon.png?v=20261228040552',
     vibrate: [80, 40, 80],
     // 点击通知时回到本 App 当前地址（含 sharecode），不会丢鉴权
     data: { url: location.href },

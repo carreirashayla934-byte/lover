@@ -5,7 +5,7 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261227225816';
+import { kvGet } from '../store.js?v=20261228040552';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
@@ -23,14 +23,14 @@ export async function mount() {
   const url = wpUrl();
   if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227225816');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228040552');
     if (my !== seq || !LiquidGlass.isSupported()) return;
     img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
     lg = new LiquidGlass(desk, {
       targets: '#dock, .dw-card',
       backdrop: { source: img, fit: 'cover', anchor: document.getElementById('wallpaper') || desk },
-      material: MATERIAL, tint: 0, tintTone: 'light', fallback: 'none', maxDpr: 2,
+      material: MATERIAL, tint: 0, tintTone: 'light', fallback: 'none', maxDpr: 1.5,
     });
     await lg.ready;
     if (my !== seq) return;
@@ -74,7 +74,7 @@ export async function mountChat(wrap) {
   const m = (wrap.style.backgroundImage || '').match(/url\("?(.*?)"?\)/);
   if (kvGet('chatGlass', true) === false || !m) return;   // 聊天设置 › 玻璃气泡
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227225816');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228040552');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = m[1]; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
@@ -87,7 +87,7 @@ export async function mountChat(wrap) {
     chatLg = new LiquidGlass(wrap, {
       targets: '.gg-b',
       backdrop: { source: im, fit: 'cover', anchor: wrap },
-      bleed: 0, material: CHAT_MATERIAL, tint: 0.45, tintTone: dark ? 'dark' : 'light', fallback: 'none', maxDpr: 2,
+      bleed: 0, material: CHAT_MATERIAL, tint: 0.45, tintTone: dark ? 'dark' : 'light', fallback: 'none', maxDpr: 1.25,
     });
     await chatLg.ready;
     if (my !== chatSeq) return;
@@ -113,8 +113,10 @@ async function mountWin(win) {
   if (!isDeep() || !url || !body || !document.body.contains(win)) return;
   const mine = {}; winLg.set(win, mine);   // 占位，防止异步期间重复挂
   const bail = () => { if (winLg.get(win) === mine) winLg.delete(win); };
+  // 2026-12-28 性能：等打开动画走完再建 WebGL，避免打开时卡
+  await new Promise(r => setTimeout(r, 450)); if (winLg.get(win) !== mine) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227225816');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228040552');
     if (!LiquidGlass.isSupported()) return bail();
     const im = new Image(); im.src = url; await im.decode().catch(() => {}); if (!im.naturalWidth || winLg.get(win) !== mine) return bail();
     const layer = document.createElement('div'); layer.className = 'gg-layer';
@@ -124,7 +126,7 @@ async function mountWin(win) {
     const tone = (document.getElementById('phone')?.classList.contains('theme-dark') || document.getElementById('phone')?.dataset.wpTone === 'dark') ? 'dark' : 'light';
     const g = new LiquidGlass(layer, { bleed: 0, targets: topCards(body), zIndex: 0,
       backdrop: { source: im, fit: 'cover', anchor: document.getElementById('wallpaper') || win },
-      material: { ...MATERIAL, tint: 0, body: 0.15, absorption: 0, frost: 0, backdropBlur: 0 }, tint: 0, tintTone: tone, fallback: 'none', maxDpr: 1.5 });
+      material: { ...MATERIAL, tint: 0, body: 0.15, absorption: 0, frost: 0, backdropBlur: 0 }, tint: 0, tintTone: tone, fallback: 'none', maxDpr: 1 });
     const rec = Object.assign(mine, { g, layer }); await g.ready;
     if (layer.getAttribute('data-liquid-glass') === 'webgl') win.classList.add('gg-win');
     let t = 0; const re = () => { clearTimeout(t); t = setTimeout(() => { if (!layer.isConnected) body.prepend(layer); size(); g.update({ targets: topCards(body) }); g.refresh(); }, 200); };
@@ -136,7 +138,7 @@ async function mountWin(win) {
   } catch (e) { console.warn('[glass] win off', e); bail(); }
 }
 function syncDeep() {
-  // 2026-12-27 用户：设置页滑动时玻璃抖、卡。卡片已经全透，WebGL 只多了边缘折射，滚动时总慢一帧 → 设置页不再挂 WebGL，纯 CSS 透明卡+细边，原生滚动。
+  // 深玻璃时给设置页挂 v3 画布（画布在滚动内容里，不抖）；离开深玻璃或窗口关掉就拆干净。
   document.querySelectorAll('.window[data-app="settings"]').forEach(w => { if (!winLg.has(w) || !isDeep()) mountWin(w); });
   for (const [w, r] of winLg) if (!document.body.contains(w) || !isDeep()) { try { r.g.destroy(); } catch (_) {} r.layer?.remove(); r.ro?.disconnect(); r.mo?.disconnect(); winLg.delete(w); w.classList.remove('gg-win'); }
 }
