@@ -1,7 +1,7 @@
 // 查手机 App —— 对方核心：「逐页翻角色手机」，每页强制 innerThought 字段。
-import { el, icon } from '../ui.js?v=20261228051102';
-import * as store from '../store.js?v=20261228051102';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261228051102';
+import { el, icon } from '../ui.js?v=20261228051513';
+import * as store from '../store.js?v=20261228051513';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261228051513';
 
 export const id = 'phoneinspect';
 export const name = '查手机';

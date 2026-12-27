@@ -1,9 +1,9 @@
 // 记忆引擎：三层记忆（短期滚动 / 中期归档 / 长期条目）+ 自动总结 + 去重 + 时间加权衰减 + 上下文注入。
 // 文本总结走 api.js 主配置（completeChat）；向量化走独立单开的 Embedding 接口（vector-api.js）。
 
-import * as store from './store.js?v=20261228051102';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261228051102';
-import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261228051102';
+import * as store from './store.js?v=20261228051513';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261228051513';
+import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261228051513';
 
 // 5 个分类（对应参考图 Tab）
 export const CATEGORIES = ['关系', '关键', '剧情', '生活', '纪念日'];
@@ -244,14 +244,24 @@ export async function summarizeChat(chatMessages, personaId, scopes, mode = 'man
   const scopeText = SUMMARY_SCOPES.filter(s => scopeIds.includes(s.id)).map(s => `- ${s.label}：${s.desc}`).join('\n');
   const convo = chatMessages.slice(-60).map(m => `${m.role === 'user' ? '用户' : '角色'}：${m.content}`).join('\n');
 
-  const prompt = `你是角色记忆整理助手。请从下面的聊天记录里，提取值得长期记住的信息。
-只输出一个 JSON 数组，每个元素格式：{"category":"分类","content":"记忆内容","importance":1-3,"certain":true,"promise":null}
+  // 2026-12-28 用户：记忆衔接不好、TA 一直提过时的事 → 总结时把已有记忆一起给模型，过时/变了的直接改写（不再只加不改）
+  const existing = ((await store.getAll('memories')) || []).filter(m => m && !m.deleted && m.personaId === personaId)
+    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)).slice(0, 40);
+  const refOf = new Map(existing.map((m, i) => ['m' + (i + 1), m]));
+  const existText = existing.map((m, i) => `m${i + 1}｜[${m.category}] ${m.content}`).join('\n');
+  const prompt = `你是角色记忆整理助手。请从下面的聊天记录里，提取值得长期记住的信息，并修正已经过时的旧记忆。
+只输出一个 JSON 对象：{"add":[新记忆…],"update":[{"ref":"m3","content":"改写后的内容"}]}
+add 里每个元素格式：{"category":"分类","content":"记忆内容","importance":1-3,"certain":true,"promise":null}
 category 必须是以下之一：关系、关键、剧情、生活、纪念日。
 importance：1 普通，2 重要，3 核心。
 certain：对方亲口说的、或确实发生的 = true；只是从语气里猜的、对方没明说的 = false（例如"她好像不太喜欢香菜"）。
 promise：如果这条是两人之间的约定/承诺/计划（"下周六一起去看海""我答应戒奶茶"），写成 {"due":"YYYY-MM-DD 或空字符串","who":"用户/角色/一起"}，并把 category 设为 纪念日；不是约定就写 null。
 今天是 ${ymd()}，"明天""下周六"这类说法请换算成具体日期。
-没有值得记住的内容就输出 []。不要输出解释，只输出 JSON 数组。
+update：已有记忆里，被这段聊天证明已经过时、变了、或已经发生完的（例如旧记忆写"明天考试"，聊天里说"考完了"），用 ref 指出来并改写成现在正确的说法（写清楚已经发生、带日期）；没变的不要列。
+add 里不要重复已有记忆里已经有的事。都没有就输出 {"add":[],"update":[]}。不要输出解释，只输出 JSON。
+
+已有记忆（ref｜内容）：
+${existText || '（暂无）'}
 
 本次需要关注的总结范围：
 ${scopeText || '- 全部重要信息'}
@@ -261,9 +271,22 @@ ${convo}`;
 
   const raw = await completeChat(
     [{ role: 'user', content: prompt }],
-    { temperature: 0.3, maxTokens: 1500, system: '你是记忆整理助手，严格只输出 JSON 数组，不要任何解释文字。' }
+    { temperature: 0.3, maxTokens: 1800, system: '你是记忆整理助手，严格只输出 JSON，不要任何解释文字。' }
   );
-  const parsed = parseJsonArray(raw);
+  let parsed = [], updates = [];
+  try {
+    const t = String(raw || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    const a = t.indexOf('{'), b = t.lastIndexOf('}'), sq = t.indexOf('[');
+    if (a >= 0 && b > a && (sq < 0 || a < sq)) { const o = JSON.parse(t.slice(a, b + 1)); parsed = Array.isArray(o.add) ? o.add : []; updates = Array.isArray(o.update) ? o.update : []; }
+    else parsed = parseJsonArray(raw);
+  } catch (_) { parsed = parseJsonArray(raw); }
+  let updated = 0;
+  for (const u of updates) {
+    const m = refOf.get(String(u?.ref || '').trim()); const c = String(u?.content || '').trim();
+    if (!m || !c || c === m.content) continue;
+    await store.put('memories', { ...m, content: c, prevContent: m.content, updatedAt: Date.now(), ...(m.promise && /已|完|过了|结束/.test(c) ? { promise: { ...m.promise, done: true } } : {}) });
+    updated++;
+  }
 
   // 归属角色：没有角色时用全局（''）
   const all = (await store.getAll('memories')).filter(m => m.personaId === personaId);
@@ -298,7 +321,7 @@ ${convo}`;
   if (items.length) {
     try { await vectorizeItems(items); } catch (_) { /* 向量失败不影响文本记忆 */ }
   }
-  return { added, skipped, items };
+  return { added, skipped, updated, items };
 }
 
 // ---------- 每日归档 / 每月总结 ----------
@@ -306,7 +329,7 @@ ${convo}`;
  *  （AI 摘要 / 抽取式降级），自有 memlogs 只作投影，不再自己拼一段 AI 请求、不再两套各写一遍。 */
 async function systemDigest(personaId, kind, messages) {
   try {
-    const M = await import('./system/memory-system.js?v=20261228051102');
+    const M = await import('./system/memory-system.js?v=20261228051513');
     const rec = await M.writeDigest(personaId, kind, messages);
     return rec?.text || '';
   } catch (_) { return ''; }
