@@ -1,8 +1,8 @@
 // 液态玻璃动效（照用户给的提示词 01 底部导航 / 04 玻璃开关）
 // 三段式：往哪拖 → 停住什么样 → 松手怎么收。美化 › 液态玻璃动效 可关（kv lgMotion，默认开）。
 // 只做表现层：真正切换仍然交给原元素的 click，所有 app 原有逻辑不动。
-import { kvGet } from './store.js?v=20261228040552';
-import { glassSvg } from './glass-icons.js?v=20261228040552';
+import { kvGet } from './store.js?v=20261228042357';
+import { glassSvg } from './glass-icons.js?v=20261228042357';
 
 const on = () => kvGet('lgMotion', true) !== false;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -88,7 +88,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* ================= 01 导航栏 / 分段：玻璃镜片 ================= */
-const NAV_SEL = '.tabs, .mseg, .sy-tabs, .lt-nav, .dm-seg, .yyk-tabs, .tts-seg, .th-snav, .th-seg, .th-nav, .seg, .ph-seg, .lt-seg, .lm-seg, .jr-tabs, .ia-tabs, .gc-seg, .cs-fav-tabs';
+const NAV_SEL = '.tabs, .mseg, .sy-tabs, .lt-nav, .dm-seg, .yyk-tabs, .tts-seg, .th-snav, .th-seg, .th-nav, .seg, .ph-seg, .lt-seg, .lm-seg, .jr-tabs, .ia-tabs, .gc-seg, .cs-fav-tabs, .lm-nav';
 const ACT = /(^|\s)(active|is-active|is-on|on|sel|is-sel|selected|cur|current)(\s|$)/;
 const items = (c) => [...c.children].filter(x => !x.classList.contains('lg-lens') && x.offsetWidth > 0);
 const activeOf = (c) => items(c).find(x => ACT.test(x.className) || x.getAttribute('aria-selected') === 'true' || x.getAttribute('aria-current'));

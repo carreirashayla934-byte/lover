@@ -343,3 +343,11 @@
 .pb-mdisc__lab { will-change: transform; backface-visibility: hidden; }
 .pb-mf.spin .pb-mdisc__lab, .pb-mdisc.spin .pb-mdisc__lab { animation-duration: 10s; }
 .pb-mini__side { gap: 0; } .pb-mini__side button { height: 21px; }
+
+/* 2026-12-28 用户：音乐底部导航栏 = 液态玻璃动效（跟手镜片，js/liquid-glass.js 的 01）+ 玻璃底 */
+.lm-nav { background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.18)); backdrop-filter: blur(16px) saturate(1.9); -webkit-backdrop-filter: blur(16px) saturate(1.9);
+  box-shadow: 0 12px 32px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 1px rgba(0,0,0,.06), inset 0 0 0 .5px rgba(255,255,255,.6); }
+.theme-dark .lm-nav { background: linear-gradient(180deg, rgba(60,60,66,.55), rgba(30,30,34,.4)); box-shadow: 0 12px 32px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 .5px rgba(255,255,255,.1); }
+.lm-nav.lg-nav button.on { background: transparent; box-shadow: none; color: var(--lm-ink); }
+.lm-nav > .lg-lens { background: radial-gradient(120% 90% at calc(50% + var(--lg-hl)) 0%, rgba(255,255,255,.75), rgba(255,255,255,.35) 60%), rgba(255,255,255,.25); }
+.theme-dark .lm-nav > .lg-lens { background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.22), rgba(255,255,255,.06) 60%), rgba(255,255,255,.08); }
