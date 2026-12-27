@@ -650,3 +650,27 @@
   border-radius:12px;border:1px solid var(--line,rgba(0,0,0,.08))}
 .win-msg .page-more .solo-yyk .solo-shot-wrap a{text-align:center;text-decoration:none;line-height:36px}
 .theme-dark .win-msg .page-more .solo-yyk .solo-test-out{background:#1c1c1e}
+
+/* ===== 底部导航换成苹果玻璃（2026-12-27 用户：看不清，要苹果的透明玻璃） =====
+   整条是半透明毛玻璃，后面的列表能透出来；选中块是一颗更亮的玻璃镜片，字/图标保持深色，不再黑底白字。 */
+.pc-page .jelly-nav{
+  background:rgba(250,250,252,.42) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.9) brightness(1.04);backdrop-filter:blur(22px) saturate(1.9) brightness(1.04);
+  border:.5px solid rgba(255,255,255,.7) !important;
+  box-shadow:0 10px 34px rgba(20,20,30,.14),0 1px 2px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(0,0,0,.04) !important;
+}
+.pc-page .jelly-nav > .lg-lens{display:none !important}
+.pc-page .jelly-track{background:transparent !important}
+.pc-page .jelly-thumb{
+  background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.42)) !important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.6);backdrop-filter:blur(8px) saturate(1.6);
+  border:.5px solid rgba(255,255,255,.9);
+  box-shadow:0 4px 14px rgba(20,20,30,.10),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(0,0,0,.05) !important;
+}
+.pc-page .jelly-tab{color:rgba(40,40,46,.62) !important}
+.pc-page .jelly-tab.on{color:#111114 !important}
+.theme-dark .pc-page .jelly-nav{background:rgba(40,40,46,.46) !important;border-color:rgba(255,255,255,.12) !important;box-shadow:0 10px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12) !important}
+.theme-dark .pc-page .jelly-thumb{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.10)) !important;border-color:rgba(255,255,255,.22)}
+.theme-dark .pc-page .jelly-tab{color:rgba(235,235,240,.6) !important}
+.theme-dark .pc-page .jelly-tab.on{color:#fff !important}
+.pc-page .view{padding-bottom:calc(100px + var(--safe-bottom,0px)) !important}
