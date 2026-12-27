@@ -1,6 +1,6 @@
 // js/system/prompt-assembler.js —— 对方「提示词组装」
 // 清洗器 / 短期记忆组装 / 宏引擎 / 线下提示词构建器。
-import { cleanText, kvGet, kvSet, emit } from './base.js?v=20261228053732';
+import { cleanText, kvGet, kvSet, emit } from './base.js?v=20261228054258';
 
 /** 全量宏集：对方提示词组装器的占位符都认，未知宏原样保留（便于自定义契约）。 */
 export const MACROS = [
@@ -59,7 +59,7 @@ export function cleaner(raw, { keepInnerTags = false } = {}) {
 export function buildOfflinePrompt({ charName = '', scene = '', offlineNotes = '' } = {}) {
   return [
     '【线下模式】', `此刻 ${charName} 与我不在聊天框里，而是一起${scene || '待在同一个空间'}。`,
-    '允许必要的动作与神态描写，但仍不写旁白式心理分析、不替我说话、不写「用户」。',
+    '要写动作、神态、语气和身边的细节（放在（）里），让人有画面感；不写旁白式心理分析、不替我说话或做动作、不写「用户」。',
     offlineNotes ? `现场备注：${offlineNotes}` : '',
   ].filter(Boolean).join('\n');
 }

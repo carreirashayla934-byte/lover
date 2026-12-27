@@ -1,12 +1,12 @@
 // 记忆 App：完全按参考图重做。三层记忆 + 头像轮播 + 分类 + 记忆管理 / 手动总结 / 设置。
 // 每个角色（人设）拥有独立记忆；头像由用户上传，未上传显示「无」。
-import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261228053732';
-import * as store from '../store.js?v=20261228053732';
+import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261228054258';
+import * as store from '../store.js?v=20261228054258';
 import {
   CATEGORIES, CATEGORY_META, SUMMARY_SCOPES,
   getMemConfig, buildMemoryContext, promiseShort, summarizeChat, archiveDay, archiveMonth,
   cleanupSuggestions, exportMemory, importMemory, decayWeight, vectorStats,
-} from '../memory-engine.js?v=20261228053732';
+} from '../memory-engine.js?v=20261228054258';
 
 export const id = 'memory';
 export const name = '记忆';
@@ -59,7 +59,7 @@ export async function render(root, ctx) {
     e.preventDefault(); e.stopImmediatePropagation();
     const fn = subBack; fn();
   }, true);
-  function setHomeBtn(isSub) { if (homeBtn) homeBtn.innerHTML = icon(isSub ? 'back' : 'home'); }
+  function setHomeBtn(isSub) { if (!homeBtn) return; homeBtn.innerHTML = icon(isSub ? 'back' : 'home'); homeBtn.toggleAttribute('data-subback', !!isSub); homeBtn.setAttribute('aria-label', isSub ? '返回' : '回到桌面'); }
   function pushSub(title, build, opts = {}) {
     subBack = opts.back || backToMain; setHomeBtn(true);
     bar.querySelector('.appbar__title').textContent = title;
@@ -335,8 +335,8 @@ export async function render(root, ctx) {
           }
           // 内容变更时刷新该条向量（异步，不阻塞保存）
           try {
-            const { vectorizeItems } = await import('../memory-engine.js?v=20261228053732');
-            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228053732');
+            const { vectorizeItems } = await import('../memory-engine.js?v=20261228054258');
+            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228054258');
             const vc = await getVecConfig();
             if (vc.vecOn && vecReady(vc)) {
               if (item && item.content !== body) await store.del('memvec', saved.id);
@@ -498,8 +498,8 @@ export async function render(root, ctx) {
       pane.querySelector('#mm-clean').addEventListener('click', () => cleanupPanel(pid));
       pane.querySelector('#mm-revec').addEventListener('click', async (e) => {
         const btn = e.currentTarget.querySelector('.mm-row__name');
-        const { rebuildVectors } = await import('../memory-engine.js?v=20261228053732');
-        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228053732');
+        const { rebuildVectors } = await import('../memory-engine.js?v=20261228054258');
+        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228054258');
         const vc = await getVecConfig();
         if (!vc.vecOn || !vecReady(vc)) { toast('请先在「设置 → 向量记忆接口」配置并启用'); return; }
         btn.textContent = '重建中…';

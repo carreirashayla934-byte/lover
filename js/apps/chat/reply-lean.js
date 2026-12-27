@@ -3,7 +3,7 @@
 //        不额外调用「语气推导」「心声补提」等第二次 API；
 //       ② 上下文分清谁是谁 —— 聊天记录写成带名字的剧本体（「沈砚：…」「小雪：…」），
 //        模型不会再把角色自己说过的话当成用户说的（心声串人就是这么来的）。
-import * as store from '../../store.js?v=20261228053732';
+import * as store from '../../store.js?v=20261228054258';
 
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
@@ -75,7 +75,7 @@ export function stamp(t) { const d = new Date(t); return `${d.getMonth() + 1}/${
 
 /** 【时间】块：两边各自几点都算好给模型 */
 let festMod = null;
-import('../../system/persona-rituals.js?v=20261228053732').then(m => { festMod = m; }).catch(() => {});
+import('../../system/persona-rituals.js?v=20261228054258').then(m => { festMod = m; }).catch(() => {});
 export function buildTimeBlock(o, t = Date.now()) {
   const base = buildTimeBlock0(o, t);
   let f = [];
@@ -170,10 +170,13 @@ export function buildLeanMessages(msgs, { charName, userName, ctxN = 20, dyn = '
 }
 
 /** 输出格式 + 身份规则（短） */
-export function leanRule(charName, userName, maxSeg = 0) {
+export function leanRule(charName, userName, maxSeg = 0, { offline = false } = {}) {
   return [
     '【输出格式·最高优先级】只输出一个严格 JSON，不要代码块：{"thought":"…","messages":["…","…"]}',
-    '- messages：你真正发出去的聊天消息，按真人聊天节奏拆成 1–5 条短气泡，一条一句话；不写旁白、动作描写、括号心理。' + (maxSeg > 0 ? `最多 ${maxSeg} 条。` : ''),
+    offline
+      // 2026-12-28 用户：线下模式的动作、神态描写去哪了 → 以前这条格式规则写死「不写动作描写」，压过了线下提示词
+      ? '- messages：【线下见面】你们此刻面对面。每条是一小段：先用（）写你的动作、神态、语气或周围的细节，再接你说的话，例如「（低头笑了一下，把外套披到你肩上）冷不冷？」；也可以只有动作。拆成 1–4 段，描写要具体有画面，不替对方说话或做动作。' + (maxSeg > 0 ? `最多 ${maxSeg} 段。` : '')
+      : '- messages：你真正发出去的聊天消息，按真人聊天节奏拆成 1–5 条短气泡，一条一句话；不写旁白、动作描写、括号心理。' + (maxSeg > 0 ? `最多 ${maxSeg} 条。` : ''),
     '- thought：这一刻没说出口的内心想法，一两句，第一人称，必须写。',
     `【谁是谁】你是「${charName}」，自称「我」；对方是「${userName}」，心声里用「她」或「他」称呼对方。记录里「${charName}：」开头的句子是你自己说的，绝不能在心声里写成「她说…」；只有「${userName}：」开头的才是对方说的。`,
   ].join('\n');

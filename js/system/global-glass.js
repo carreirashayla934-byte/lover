@@ -5,7 +5,7 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261228053732';
+import { kvGet } from '../store.js?v=20261228054258';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
@@ -23,7 +23,7 @@ export async function mount() {
   const url = wpUrl(); deskUrl = url;
   if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228053732');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228054258');
     if (my !== seq || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
@@ -82,7 +82,7 @@ export async function mountChat(wrap) {
   let tb = 0; chatBgMO = new MutationObserver(() => { clearTimeout(tb); tb = setTimeout(() => { if (my !== chatSeq) return; const u = bgUrl(wrap); if (u === chatUrl) return; u ? mountChat(wrap) : unmountChat(wrap); }, 150); });
   chatBgMO.observe(wrap, { attributes: true, attributeFilter: ['style'] });
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228053732');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228054258');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = url; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
@@ -175,7 +175,7 @@ async function mountSettings(win) {
   await new Promise(r => setTimeout(r, 450));       // 等打开动画走完再建，避免打开时卡
   if (setRec !== rec || !document.body.contains(win)) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228053732');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228054258');
     if (!LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = url; await im.decode().catch(() => {});
     if (setRec !== rec || !im.naturalWidth) return;

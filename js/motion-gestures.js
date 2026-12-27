@@ -4,7 +4,7 @@
 // ④ 视差侧滑返回：从左边缘往右滑，当前页 1:1 跟手，底下那层以 0.3× 视差跟着走、从暗变亮；
 //    App 里有子页面（有「返回」按钮）就退回上一页，没有就回桌面
 // ② 卡片 3D 翻转在 chat.js / css 里（cc-flip-in）。只动 transform / opacity / filter，尊重「减少动态效果」。
-import { closeApp } from './router.js?v=20261228053732';
+import { closeApp } from './router.js?v=20261228054258';
 
 const phone = () => document.getElementById('phone');
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -48,6 +48,7 @@ function visibleBack(win) {
   // 统一顶栏：小房子藏起来时，右上角的「返回」就是子页返回
   const bar = win.querySelector('.appbar');
   const home = bar?.querySelector('[data-act="home"]');
+  if (home?.hasAttribute('data-subback')) return home;   // App 自己把左上角换成了「返回」（例：记忆子页）
   const back = bar?.querySelector('.appbar__actions [title="返回"], .appbar__actions [aria-label="返回"]');
   return home && home.style.display === 'none' && back ? back : null;
 }
