@@ -5,7 +5,7 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261228045055';
+import { kvGet } from '../store.js?v=20261228050416';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
@@ -23,7 +23,7 @@ export async function mount() {
   const url = wpUrl(); deskUrl = url;
   if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228045055');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228050416');
     if (my !== seq || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
@@ -57,19 +57,19 @@ export function init() {
 
 // ---- 聊天气泡（2026-12-27 用户：好 聊天气泡）----
 // 背景源 = 聊天背景图（+ 菜单 › 换背景，kv chatBgId），气泡按自己在屏幕上的位置从同一张图里裁切再折射。
-// 只给屏幕里看得见的文字气泡上玻璃（IntersectionObserver 打 .gg-b），卡片类（转账/音乐/图片）不动；滚动时跟着刷新。
+// 只给带子范围内的文字气泡上玻璃（打 .gg-b），卡片类（转账/音乐/图片）不动。
 const CHAT_MATERIAL = { ...MATERIAL, refraction: 46, tint: 0.6, body: 0.9, highlight: 0.42 };
 // 背景亮度：暗图 → 烟灰玻璃 + 白字；亮图 → 透明玻璃 + 深字（指南里的「随亮度变」）
 function luma(im) { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return t / (d.length / 4) / 255; } catch (_) { return .6; } }
-let chatLg = null, chatSeq = 0, chatIO = null, chatMO = null, chatBgMO = null, chatAbort = null, chatUrl = '';
+let chatBand = null, chatLg = null, chatSeq = 0, chatMO = null, chatBgMO = null, chatAbort = null, chatUrl = '';
 const bgUrl = (el) => ((el?.style.backgroundImage || '').match(/url\("?(.*?)"?\)/) || [])[1] || '';
 export function unmountChat(wrap) {
   chatSeq++;
   if (wrap) wrap.classList.remove('gg-chat', 'gg-dark');
   document.querySelectorAll('.gg-b').forEach(b => b.classList.remove('gg-b'));
   document.querySelectorAll('.msg-bubble-self, .msg-bubble-other').forEach(b => { b.__gg = 0; });
-  try { chatLg?.destroy(); } catch (_) {} chatLg = null;
-  try { chatIO?.disconnect(); chatMO?.disconnect(); chatBgMO?.disconnect(); chatAbort?.abort(); } catch (_) {} chatIO = chatMO = chatBgMO = chatAbort = null; chatUrl = '';
+  try { chatLg?.destroy(); } catch (_) {} chatLg = null; chatBand?.remove(); chatBand = null;
+  try { chatMO?.disconnect(); chatBgMO?.disconnect(); chatAbort?.abort(); } catch (_) {} chatMO = chatBgMO = chatAbort = null; chatUrl = '';
 }
 export async function mountChat(wrap) {
   unmountChat(); const my = chatSeq;
@@ -82,26 +82,52 @@ export async function mountChat(wrap) {
   let tb = 0; chatBgMO = new MutationObserver(() => { clearTimeout(tb); tb = setTimeout(() => { if (my !== chatSeq) return; const u = bgUrl(wrap); if (u === chatUrl) return; u ? mountChat(wrap) : unmountChat(wrap); }, 150); });
   chatBgMO.observe(wrap, { attributes: true, attributeFilter: ['style'] });
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228045055');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228050416');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = url; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
     const dark = luma(im) < 0.45; wrap.classList.toggle('gg-dark', dark);
     const SEL = '.msg-bubble-self:not(.fh-special-bubble), .msg-bubble-other:not(.fh-special-bubble)';
-    chatIO = new IntersectionObserver((es) => { let ch = false; for (const e of es) { if (e.target.classList.toggle('gg-b', e.isIntersecting) !== undefined) ch = true; } if (ch) chatLg?.refresh(); }, { root: wrap, rootMargin: '80px 0px' });
-    const watch = () => wrap.querySelectorAll(SEL).forEach(b => { if (!b.__gg) { b.__gg = 1; chatIO.observe(b); } });
-    watch();
-    chatMO = new MutationObserver(() => watch()); chatMO.observe(wrap, { childList: true, subtree: true });
-    chatLg = new LiquidGlass(wrap, {
-      targets: '.gg-b',
+    // v2（2026-12-28 用户：气泡玻璃不固定，滑动时飘）：画布不再每帧跟着 scrollTop 挪，
+    // 而是一段约 3 屏高的「带子」放在滚动内容里，跟气泡一起原生滚动（形状永远贴着气泡）；
+    // 滑出带子中间区域才整体挪一次；滚动时只刷新折射里的背景位置。
+    if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+    const band = document.createElement('div'); band.className = 'gg-cband'; wrap.prepend(band);
+    chatBand = band;
+    let bTop = -1, bH = 0;
+    const layout = () => {
+      const H = wrap.clientHeight, st = wrap.scrollTop;
+      const contentH = wrap.scrollHeight;                       // 带子始终在内容范围内，不会撑高
+      bH = Math.min(contentH, H * 3); bTop = Math.max(0, Math.min(st - H, contentH - bH));
+      band.style.top = bTop + 'px'; band.style.height = bH + 'px';
+      const wr = wrap.getBoundingClientRect();
+      const list = [...wrap.querySelectorAll(SEL)].filter(b => { const r = b.getBoundingClientRect(); const y = r.top - wr.top + st; return y + r.height > bTop && y < bTop + bH; });
+      document.querySelectorAll('.gg-b').forEach(x => { if (!list.includes(x)) x.classList.remove('gg-b'); });
+      list.forEach(x => x.classList.add('gg-b'));
+      return list;
+    };
+    const targets = layout();
+    chatLg = new LiquidGlass(band, {
+      targets, zIndex: 0,
       backdrop: { source: im, fit: 'cover', anchor: wrap },
       bleed: 0, material: CHAT_MATERIAL, tint: 0.45, tintTone: dark ? 'dark' : 'light', fallback: 'none', maxDpr: 1.25,
     });
     await chatLg.ready;
     if (my !== chatSeq) return;
-    if (wrap.getAttribute('data-liquid-glass') === 'webgl') wrap.classList.add('gg-chat');
+    if (band.getAttribute('data-liquid-glass') === 'webgl') wrap.classList.add('gg-chat');
+    const relayout = () => { if (my !== chatSeq) return; const t = layout(); chatLg?.update({ targets: t }); chatLg?.refresh(); };
+    let tm = 0; chatMO = new MutationObserver((recs) => {
+      if (recs.every(r => [...r.addedNodes, ...r.removedNodes].every(n => n === band || n.tagName === 'CANVAS'))) return;
+      clearTimeout(tm); tm = setTimeout(relayout, 120);
+    });
+    chatMO.observe(wrap, { childList: true, subtree: true });
     chatAbort = new AbortController();
-    let raf = 0; wrap.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; chatLg?.refresh({ backdrop: false }); }); }, { passive: true, signal: chatAbort.signal });
+    let raf = 0; wrap.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0;
+      const H = wrap.clientHeight, st = wrap.scrollTop;
+      if ((st < bTop + H * 0.3 && bTop > 0) || st + H > bTop + bH - H * 0.3) relayout();
+      else chatLg?.refresh({ backdrop: false });
+    }); }, { passive: true, signal: chatAbort.signal });
+    window.addEventListener('resize', relayout, { signal: chatAbort.signal });
   } catch (e) { console.warn('[glass] chat off', e); unmountChat(); }
 }
 
@@ -149,7 +175,7 @@ async function mountSettings(win) {
   await new Promise(r => setTimeout(r, 450));       // 等打开动画走完再建，避免打开时卡
   if (setRec !== rec || !document.body.contains(win)) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228045055');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228050416');
     if (!LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = url; await im.decode().catch(() => {});
     if (setRec !== rec || !im.naturalWidth) return;

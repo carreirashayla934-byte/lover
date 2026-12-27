@@ -272,7 +272,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261228045055');
+  background-image: url('../assets/glyphs-sheet.png?v=20261228050416');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -280,12 +280,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261228045055');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261228050416');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261228045055'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261228050416'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261228045055');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261228050416');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -326,7 +326,9 @@ body {
 
 /* 全局液态玻璃挂上后（.gg-on）：Dock 和小组件的 CSS 玻璃底让位给 WebGL（库会把目标背景清掉，这里兜底去掉 blur 和白底） */
 .desktop.gg-on #dock, .desktop.gg-on .dw-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: transparent !important; background-image: none !important; }
-/* 聊天气泡玻璃（.gg-chat）：WebGL 画玻璃，CSS 只留形状和字色 */
+/* 聊天气泡玻璃（.gg-chat）：WebGL 画玻璃，CSS 只留形状和字色。画布在 .gg-cband（滚动内容里的 3 屏高带子，z -1 在背景之上、气泡之下） */
+.win-msg .chat-wrap { isolation: isolate; }
+.gg-cband { position: absolute !important; left: 0; width: 100%; pointer-events: none; z-index: -1 !important; overflow: hidden; }
 .win-msg .chat-wrap.gg-chat .gg-b { background: transparent !important; background-image: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 22px rgba(0,0,0,.10) !important; border-color: transparent !important; }
 .win-msg .chat-wrap.gg-chat .msg-bubble-other.gg-b { color: #111 !important; }
 .win-msg .chat-wrap.gg-chat .msg-bubble-self.gg-b { color: #0b1a33 !important; }
