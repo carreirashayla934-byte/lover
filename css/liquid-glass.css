@@ -56,3 +56,12 @@ html.dark .win-msg .modal-sheet.ipm .menu-item, [data-theme="dark"] .win-msg .mo
 .win-msg .modal-sheet.ipm .ipm-ico > svg:not([viewBox="0 0 40 40"]) { width: 20px !important; height: 20px !important; color: #fff; }
 .win-msg .modal-sheet.ipm .ipm-img { background: transparent; box-shadow: none; }
 .win-msg .modal-sheet.ipm .ipm-img img { width: 46px; height: 46px; max-width: none; display: block; }
+/* 自绘图标补上和 iOS 26 图标一样的玻璃高光，免得一半扁平一半立体 */
+.win-msg .modal-sheet.ipm .ipm-draw { position: relative; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.18); }
+.win-msg .modal-sheet.ipm .ipm-draw::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, transparent 60%); }
+.win-msg .modal-sheet.ipm .ipm-bare { box-shadow: none !important; overflow: visible; }
+.win-msg .modal-sheet.ipm .ipm-bare::after { display: none; }
+.win-msg .modal-sheet.ipm .ipm-img img { width: 44px !important; height: 44px !important; }
+/* 照 iOS 信息：菜单外的聊天不糊掉，只轻微压暗；模糊只在玻璃面板里 */
+.win-msg .modal-mask.ipm-mask.is-in { background: rgba(0,0,0,.05); -webkit-backdrop-filter: none; backdrop-filter: none; }

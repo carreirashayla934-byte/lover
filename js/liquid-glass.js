@@ -1,7 +1,7 @@
 // 液态玻璃动效（照用户给的提示词 01 底部导航 / 04 玻璃开关）
 // 三段式：往哪拖 → 停住什么样 → 松手怎么收。美化 › 液态玻璃动效 可关（kv lgMotion，默认开）。
 // 只做表现层：真正切换仍然交给原元素的 click，所有 app 原有逻辑不动。
-import { kvGet } from './store.js?v=20261227150156';
+import { kvGet } from './store.js?v=20261227152431';
 
 const on = () => kvGet('lgMotion', true) !== false;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -194,7 +194,7 @@ setTimeout(scan, 800);
 
 /* ================= 02 聊天 + 菜单：苹果信息式玻璃列表 ================= */
 // 图标是自己画的彩色圆形 SVG（仿 iOS 信息 + 菜单的配色/造型，不搬苹果原图）
-const PI = (bg, inner) => `<span class="ipm-ico" style="background:${bg}"><svg viewBox="0 0 40 40" width="40" height="40">${inner}</svg></span>`;
+const PI = (bg, inner) => `<span class="ipm-ico ipm-draw${bg === 'transparent' ? ' ipm-bare' : ''}" style="background:${bg}"><svg viewBox="0 0 40 40" width="40" height="40">${inner}</svg></span>`;
 const PLUS_ICONS = {
   image: PI('#fff', [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<ellipse cx="20" cy="12" rx="4.2" ry="7.2" fill="${['#f5b335', '#f78d2e', '#ef4f5a', '#c35dbb', '#7b62d6', '#3f8de0', '#3cb8c4', '#78c74a'][i]}" opacity=".88" transform="rotate(${a} 20 20)"/>`).join('')),
   transfer: PI('linear-gradient(#5fd068,#2fb64a)', '<text x="20" y="27" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="-apple-system,system-ui">¥</text>'),
