@@ -2,7 +2,7 @@
 // 「隐藏的后台任务」：每轮对话结束后，在回复最末尾多写一段状态面板。
 // 纯逻辑：规则文本（原样注入本次请求）+ 新格式解析 + 性欲档位 + 时间规则 + 独白防重复。
 // 不画界面；渲染交给 character-state.js 的心声状态栏。
-import * as store from './store.js?v=20261228051651';
+import * as store from './store.js?v=20261228051810';
 
 const clamp = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
@@ -273,7 +273,7 @@ export function buildLeanStateRule(state, { reseed = false } = {}) {
   return [
     '【心声和四个数值】JSON 里再加一个 "state"：{"好感":增减,"焦虑":增减,"占有":增减,"性欲":增减,"因为":"一句话说清这轮为什么这样变"}。',
     reseed ? '这是重新开始，按这段对话给出合理的增减即可。' : `现在：好感 ${clamp(s.affection)}、焦虑 ${clamp(s.anxiety)}、占有 ${clamp(s.possession)}、性欲 ${clamp(s.desire)}（都是 0–100）。`,
-    '- 增减写带正负号的整数（+3、-2），每项 -10 到 +10。她这轮说的每句话都会让你心里动一下：四个数都按她这轮的话认真加减，真的毫无关系才写 0。',
+    '- 增减写带正负号的整数（+6、-4），每项 -15 到 +15。2026-12-28 用户：起伏要明显——普通一句话 ±2～5，有分量的话（表白、吃醋、撒娇、冷落、暧昧升温、吵架）±6～15，别每轮都只给 ±1。四个数都按她这轮的话认真加减，真的毫无关系才写 0。',
     '- 好感：关心、分享、依赖、想你↑；敷衍、冷淡、冒犯↓。焦虑：冷淡、不回、要走、提到别人↑；主动找你、安抚、秒回↓。占有：提到别的人、要和别人出去↑；只和你待着、说只要你↓。性欲：暧昧、撩、亲密描写↑；日常、拒绝、划界限↓。',
     '- thought 就是你的心声：和这四个数对得上（焦虑高就不安、性欲高就克制着发烫），第一人称，不写数值、不写「系统」。' + (s.monologue ? `上一句心声是「${String(s.monologue).slice(0, 30)}」，这次换个说法。` : ''),
     `- 现在的分寸：${t.effective}。`,
@@ -288,7 +288,7 @@ export function parseLeanState(raw) {
   const num = (names) => {
     for (const n of names) {
       const r = body.match(new RegExp('"?' + n + '"?\\s*:\\s*"?([+-]?\\s*\\d+)'));
-      if (r) return Math.max(-10, Math.min(10, parseInt(r[1].replace(/\s/g, ''), 10) || 0));
+      if (r) return Math.max(-15, Math.min(15, parseInt(r[1].replace(/\s/g, ''), 10) || 0));
     }
     return null;
   };

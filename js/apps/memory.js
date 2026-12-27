@@ -1,12 +1,12 @@
 // 记忆 App：完全按参考图重做。三层记忆 + 头像轮播 + 分类 + 记忆管理 / 手动总结 / 设置。
 // 每个角色（人设）拥有独立记忆；头像由用户上传，未上传显示「无」。
-import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261228051651';
-import * as store from '../store.js?v=20261228051651';
+import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261228051810';
+import * as store from '../store.js?v=20261228051810';
 import {
   CATEGORIES, CATEGORY_META, SUMMARY_SCOPES,
   getMemConfig, buildMemoryContext, promiseShort, summarizeChat, archiveDay, archiveMonth,
   cleanupSuggestions, exportMemory, importMemory, decayWeight, vectorStats,
-} from '../memory-engine.js?v=20261228051651';
+} from '../memory-engine.js?v=20261228051810';
 
 export const id = 'memory';
 export const name = '记忆';
@@ -335,8 +335,8 @@ export async function render(root, ctx) {
           }
           // 内容变更时刷新该条向量（异步，不阻塞保存）
           try {
-            const { vectorizeItems } = await import('../memory-engine.js?v=20261228051651');
-            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228051651');
+            const { vectorizeItems } = await import('../memory-engine.js?v=20261228051810');
+            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228051810');
             const vc = await getVecConfig();
             if (vc.vecOn && vecReady(vc)) {
               if (item && item.content !== body) await store.del('memvec', saved.id);
@@ -498,8 +498,8 @@ export async function render(root, ctx) {
       pane.querySelector('#mm-clean').addEventListener('click', () => cleanupPanel(pid));
       pane.querySelector('#mm-revec').addEventListener('click', async (e) => {
         const btn = e.currentTarget.querySelector('.mm-row__name');
-        const { rebuildVectors } = await import('../memory-engine.js?v=20261228051651');
-        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228051651');
+        const { rebuildVectors } = await import('../memory-engine.js?v=20261228051810');
+        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228051810');
         const vc = await getVecConfig();
         if (!vc.vecOn || !vecReady(vc)) { toast('请先在「设置 → 向量记忆接口」配置并启用'); return; }
         btn.textContent = '重建中…';

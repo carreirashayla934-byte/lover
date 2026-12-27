@@ -4,7 +4,7 @@
 // ④ 视差侧滑返回：从左边缘往右滑，当前页 1:1 跟手，底下那层以 0.3× 视差跟着走、从暗变亮；
 //    App 里有子页面（有「返回」按钮）就退回上一页，没有就回桌面
 // ② 卡片 3D 翻转在 chat.js / css 里（cc-flip-in）。只动 transform / opacity / filter，尊重「减少动态效果」。
-import { closeApp } from './router.js?v=20261228051651';
+import { closeApp } from './router.js?v=20261228051810';
 
 const phone = () => document.getElementById('phone');
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
