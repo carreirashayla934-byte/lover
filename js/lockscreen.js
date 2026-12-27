@@ -5,8 +5,8 @@
 // - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
 // 玻璃：有壁纸且支持 WebGL2 时，通知卡和底部按钮用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
 // 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
-import { $, escapeHtml } from './ui.js?v=20261227162945';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261227162945';
+import { $, escapeHtml } from './ui.js?v=20261227163251';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261227163251';
 
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
@@ -45,7 +45,7 @@ async function setupWebglGlass() {
   lg = null; ls.classList.remove('lk-webgl');
   if (!wpUrl || window.__pbNoWebglGlass) return;
   try {
-    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261227162945');
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261227163251');
     if (my !== lgTry || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = wpUrl;
     await img.decode().catch(() => {});
@@ -93,10 +93,31 @@ async function renderNotes() {
   box.innerHTML = html;
 }
 
+// 玻璃数字（参考 MechtaFork/iOSDemo 的 iOS 26 锁屏，MIT）：SVG 文字 + 滤镜做出厚玻璃——
+// 半透明本体、按字形算的高光（feSpecularLighting）、底边暗沿、柔投影。SVG 元素上的滤镜 iOS Safari 也支持。
+const GLASS_TIME = `<svg class="lk-tsvg" viewBox="0 0 360 124" aria-hidden="true"><defs>
+<filter id="lkGlass" x="-8%" y="-20%" width="116%" height="150%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>
+<feSpecularLighting in="b" surfaceScale="6" specularConstant="1.7" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>
+<feComposite in="s" in2="SourceAlpha" operator="in" result="sp"/>
+<feOffset in="b" dy="-2.2" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="rimA"/>
+<feFlood class="lk-rimc" flood-color="#000" flood-opacity=".62"/><feComposite in2="rimA" operator="in" result="rim"/>
+<feOffset in="b" dy="2.2" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="topA"/>
+<feFlood flood-color="#fff" flood-opacity=".85"/><feComposite in2="topA" operator="in" result="top"/>
+<feGaussianBlur in="SourceAlpha" stdDeviation="7" result="sb"/><feOffset in="sb" dy="7" result="so"/>
+<feFlood flood-color="#141826" flood-opacity=".22"/><feComposite in2="so" operator="in" result="shadow"/>
+<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/><feMergeNode in="rim"/><feMergeNode in="top"/><feMergeNode in="sp"/></feMerge>
+</filter></defs><text x="180" y="104" text-anchor="middle" filter="url(#lkGlass)"></text></svg>`;
+
 function tick() {
   const n = new Date();
   const t = $('#lock-time'), d = $('#lock-date');
-  if (t) t.textContent = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
+  if (t) {
+    const txt = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
+    let tx = t.querySelector('text');
+    if (!tx) { t.innerHTML = GLASS_TIME; tx = t.querySelector('text'); }
+    if (tx.textContent !== txt) tx.textContent = txt;
+  }
   if (d) { const lu = lunarText(n); d.textContent = `${n.getMonth() + 1}月${n.getDate()}日 星期${'日一二三四五六'[n.getDay()]}${lu ? '  ' + lu.replace(/^.*?年/, '') : ''}`; }
 }
 
