@@ -65,3 +65,8 @@ html.dark .win-msg .modal-sheet.ipm .menu-item, [data-theme="dark"] .win-msg .mo
 .win-msg .modal-sheet.ipm .ipm-img img { width: 44px !important; height: 44px !important; }
 /* 照 iOS 信息：菜单外的聊天不糊掉，只轻微压暗；模糊只在玻璃面板里 */
 .win-msg .modal-mask.ipm-mask.is-in { background: rgba(0,0,0,.05); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 换成 macOS 26 那套圆角方块图标：不再裁圆；自绘的红包也改成同样的圆角方块 */
+.win-msg .modal-sheet.ipm .ipm-img { border-radius: 0 !important; overflow: visible !important; }
+.win-msg .modal-sheet.ipm .ipm-img img { width: 40px !important; height: 40px !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,.12)); }
+.win-msg .modal-sheet.ipm .ipm-draw { border-radius: 23% !important; width: 36px !important; height: 36px !important; flex-basis: 40px !important; margin: 2px !important; }
+.win-msg .modal-sheet.ipm .ipm-draw::after { border-radius: 23%; }
