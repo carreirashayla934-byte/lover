@@ -2,8 +2,8 @@
 // 每隔几小时（随机 2–5 小时，TA 睡觉时段不写）按人设 + 当下时间生成一件刚经历的小事，存 lifeEvents。
 // 回复、主动消息都会读到最近的几件，TA 会自然地提起（"今天食堂的糖醋排骨居然没了"）。
 // 没配 API 不写任何东西；每段对话可在聊天设置里关（soloSet:<chatId>:charLife，默认开）。
-import * as store from '../store.js?v=20261228050416';
-import { completeChat, getConfig, chatReady } from '../api.js?v=20261228050416';
+import * as store from '../store.js?v=20261228050739';
+import { completeChat, getConfig, chatReady } from '../api.js?v=20261228050739';
 
 const MIN_GAP = 2 * 3600e3, MAX_GAP = 5 * 3600e3;
 let busy = false;
@@ -43,10 +43,10 @@ async function generateFor(chat, persona) {
   const roleId = persona.id;
   const name = persona.name || chat.title || 'TA';
   let desc = '';
-  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261228050416'); desc = buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
+  try { const { buildPersonaBlock } = await import('../apps/persona.js?v=20261228050739'); desc = buildPersonaBlock(persona).slice(0, 2500); } catch (_) {}
   let timeBlock = '';
   try {
-    const RL = await import('../apps/chat/reply-lean.js?v=20261228050416');
+    const RL = await import('../apps/chat/reply-lean.js?v=20261228050739');
     const p = (store.kvGet('chatPrefs', {}) || {})[chat.id] || {};
     timeBlock = RL.buildTimeBlock({ charName: name, userName: await RL.userDisplayName(), charTz: p.charTz || '', charCity: p.charCity || '' });
   } catch (_) {}
@@ -59,7 +59,8 @@ async function generateFor(chat, persona) {
 写一件你此刻或刚刚（一两个小时内）亲身经历的小事：要符合你的人设、身份、作息和现在的时间，有具体细节（地点、东西、人、一个小感受），20–50 字，第一人称。
 不要写和对方一起的事，不要写在想对方、在等对方消息；也别跟前面几件重复。
 只输出 JSON：{"text":"…","mood":"一个词"}${prev ? '\n\n你前面经历过的：\n' + prev : ''}${ms ? '\n\n最近和对方聊到（只作背景）：\n' + ms : ''}`;
-  const raw = await completeChat([{ role: 'user', content: prompt }], { system: desc ? '角色人设：\n' + desc : '', temperature: 0.95, maxTokens: 200 });
+  let wbText = ''; try { const W = await import('../worldbook-engine.js?v=20261228050739'); wbText = await W.worldTextFor(persona?.id || chat?.personaId || '', []); } catch (_) {}
+  const raw = await completeChat([{ role: 'user', content: prompt }], { system: [wbText, desc ? '角色人设：\n' + desc : ''].filter(Boolean).join('\n\n'), temperature: 0.95, maxTokens: 200 });
   let text = '', mood = '';
   try { const j = JSON.parse(String(raw).match(/\{[\s\S]*\}/)[0]); text = String(j.text || '').trim(); mood = String(j.mood || '').trim(); }
   catch (_) { text = String(raw || '').replace(/^["「]|["」]$/g, '').trim(); }

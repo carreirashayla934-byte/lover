@@ -1,13 +1,13 @@
 // 群聊引擎：拼上下文 → 一次请求 → 解析 JSON 动作 → 落库。
 // 只有在线（跟随作息）的成员会被安排发言；没配 API 就什么都不写（不放占位内容）。
-import * as store from '../../../store.js?v=20261228050416';
-import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261228050416';
+import * as store from '../../../store.js?v=20261228050739';
+import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261228050739';
 import {
   ME, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, presenceOf, groupMessages, addMsg, putMsg,
   splitLucky, rpState, RP_TTL, stickersFor, saveGroup, loadGroup, money, walletCredit,
-} from './gdata.js?v=20261228050416';
+} from './gdata.js?v=20261228050739';
 
-import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261228050416';
+import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261228050739';
 
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const fmtClock = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -38,11 +38,11 @@ function lineOf(m) {
 }
 
 async function worldbookText(ids = []) {
-  if (!ids.length) return '';
   let books = [];
   try { books = (await store.getAll('worldbooks')) || []; } catch (_) {}
   const parts = [];
-  for (const b of books.filter(b => ids.includes(b.id) && b.enabled !== false)) {
+  // 2026-12-28：没绑定角色的「全局通用」书也算进群聊，再加群设置里单独勾的
+  for (const b of books.filter(b => b.enabled !== false && (ids.includes(b.id) || !(Array.isArray(b.personaIds) && b.personaIds.length)))) {
     for (const e of (b.entries || [])) if (e && e.enabled !== false && e.content) parts.push(`- ${e.title || e.name || e.comment || ''}${e.title || e.name || e.comment ? '：' : ''}${e.content}`);
   }
   return clip(parts.join('\n'), 4000);
@@ -50,7 +50,7 @@ async function worldbookText(ids = []) {
 
 async function memoryOf(pid, query = '') {
   try {
-    const M = await import('../../../system/memory-system.js?v=20261228050416');
+    const M = await import('../../../system/memory-system.js?v=20261228050739');
     return clip(await M.formatInjection(pid, String(query || '').slice(0, 200), { maxChars: 500 }), 500);
   } catch (_) { return ''; }
 }
@@ -368,7 +368,7 @@ export async function summarize(gid, { manual = false } = {}) {
   // 同步到角色：每个成员各记一条场景记忆，私聊里 TA 也记得群里的事
   if (g.settings.memSync.syncToRole) {
     try {
-      const M = await import('../../../system/memory-system.js?v=20261228050416');
+      const M = await import('../../../system/memory-system.js?v=20261228050739');
       for (const pid of g.memberIds) await M.addScene(pid, '群聊·' + g.name, text, { groupId: g.id });
     } catch (_) {}
   }
@@ -392,7 +392,7 @@ export async function maybeAutoSummary(gid) {
 export async function translateMsg(m, lang) {
   if (!m || !['text', 'voice'].includes(m.type) || !m.content) return '';
   try {
-    const T = await import('../../../translation.js?v=20261228050416');
+    const T = await import('../../../translation.js?v=20261228050739');
     const from = T.detectLanguage(m.content);
     if (from === lang) return '';
     return await T.translateText(m.content, from, lang, { timeout: 8000 });

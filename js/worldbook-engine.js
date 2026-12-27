@@ -1,6 +1,6 @@
 // 世界书引擎：两级数据（世界书 → 条目）+ 关键词触发注入。
 // 数据全部走 store.js。UI 在 apps/worldbook.js，注入在 buildWorldSegments()。
-import * as store from './store.js?v=20261228050416';
+import * as store from './store.js?v=20261228050739';
 
 const STORE = 'worldbooks';
 const MIGRATED_KEY = 'wb:twoLevelMigrated';
@@ -154,7 +154,7 @@ export async function buildWorldSegments({ text = '', recentTexts = [], personaI
 
   // 展开所有条目，带上所属书名
   const entries = [];
-  active.forEach(b => (b.entries || []).forEach(e => entries.push({ ...e, _book: b.name })));
+  active.forEach(b => (b.entries || []).forEach(e => { if (e && e.enabled !== false) entries.push({ ...e, _book: b.name }); }));
   if (!entries.length) return { before: '', after: '' };
 
   const scanText = [text, ...(recentTexts || [])].filter(Boolean).join('\n');
@@ -215,4 +215,11 @@ export async function buildWorldSegments({ text = '', recentTexts = [], personaI
 export async function buildWorldContext(text = '', personaId = '') {
   const seg = await buildWorldSegments({ text, personaId });
   return [seg.before, seg.after].filter(Boolean).join('\n\n');
+}
+
+// 2026-12-28 用户：新加的世界书全局都要生效 → 主动消息、TA过日子、焦虑连发、群聊也接上。
+// 返回合并好的一段文本（before 在前、after 在后），没有命中返回 ''。
+export async function worldTextFor(personaId = '', recentTexts = []) {
+  try { const seg = await buildWorldSegments({ text: '', recentTexts, personaId }); return [seg.before, seg.after].filter(Boolean).join('\n\n'); }
+  catch (_) { return ''; }
 }
