@@ -1,10 +1,10 @@
 // 钱包 App（2026-12-23，用户：AI 发的红包/亲情卡要有地方落）
 // 零钱（充值 / 提现）· TA 送我的亲属卡（本月额度，可以用来付一笔）· 我送出的亲属卡 · 银行卡 · 账单
 // 数据都在 system/wallet.js：聊天里收红包、收转账、收亲属卡、发红包、转账都走这里。
-import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261227160139';
-import * as store from '../store.js?v=20261227160139';
-import { glassSvg } from '../glass-icons.js?v=20261227160139';
-import * as W from '../system/wallet.js?v=20261227160139';
+import { el, toast, escapeHtml, popDigits } from '../ui.js?v=20261227161814';
+import * as store from '../store.js?v=20261227161814';
+import { glassSvg } from '../glass-icons.js?v=20261227161814';
+import * as W from '../system/wallet.js?v=20261227161814';
 let lastBal = null, lastNode = null, lastAt = 0; // 余额变化时数字逐位弹入（transitions.dev number pop-in），跨重绘保留
 
 export const id = 'wallet';
@@ -22,7 +22,7 @@ const av = (src, nm) => src ? `<img src="${escapeHtml(src)}" alt="">` : `<span>$
 export async function render(root) {
   root.classList.add('app-wallet');
   const bar = root.parentElement?.querySelector('.appbar');
-  if (bar) { bar.querySelector('.appbar__title').textContent = '钱包'; bar.querySelector('.appbar__actions').innerHTML = `<button class="wv-add" data-a="card" aria-label="添加银行卡">${PLUS}</button>`; }
+  if (bar) { bar.querySelector('.appbar__title').textContent = '钱包'; bar.querySelector('.appbar__actions').innerHTML = `<button class="wv-add" data-a="card" aria-label="添加银行卡">${glassSvg('creditcards')}<b>添加银行卡</b></button>`; }
 
   async function sentCards() {
     try {

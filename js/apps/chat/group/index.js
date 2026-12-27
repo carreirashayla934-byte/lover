@@ -1,9 +1,9 @@
 // 群聊入口：把 列表 / 建群 / 聊天页 / 设置 / 成员 串起来。chat.js 只调这里。
 // H = { host, viewBox, roomPage, toast, confirm, openApp, openPrivate(personaId), gotoEcho(), onRoomClose() }
-import { createGroupList } from './glist.js?v=20261227160139';
-import { createGroupRoom } from './groom.js?v=20261227160139';
-import { createGroupSettings } from './gsettings.js?v=20261227160139';
-import { esc, IC } from './gview.js?v=20261227160139';
+import { createGroupList } from './glist.js?v=20261227161814';
+import { createGroupRoom } from './groom.js?v=20261227161814';
+import { createGroupSettings } from './gsettings.js?v=20261227161814';
+import { esc, IC } from './gview.js?v=20261227161814';
 
 export function createGroupUI(H) {
   const pages = [];

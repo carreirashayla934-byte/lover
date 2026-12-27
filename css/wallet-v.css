@@ -61,3 +61,7 @@
 .wv-gi svg.gi{width:28px;height:28px}
 .wv-txi svg.gi{width:26px;height:26px}
 .wv-txi{background:rgba(120,120,128,.10)}
+/* 顶栏「添加银行卡」：玻璃银行卡图标 + 字 */
+.appbar .wv-add{width:auto;height:34px;border-radius:999px;padding:0 12px 0 8px;display:inline-flex;align-items:center;gap:5px;border:0;background:rgba(120,120,128,.14);color:inherit;font-size:12.5px}
+.appbar .wv-add svg.gi{width:22px;height:22px}
+.appbar .wv-add b{font-weight:650}
