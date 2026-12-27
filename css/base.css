@@ -299,7 +299,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261227163251');
+  background-image: url('../assets/glyphs-sheet.png?v=20261227164926');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -307,12 +307,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261227163251');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261227164926');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261227163251'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261227164926'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261227163251');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261227164926');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -351,45 +351,3 @@ body {
 #app-grid .app-slot-empty { visibility: hidden; pointer-events: none; }
 #app-grid:not(.is-widgets) { min-height: 0; overflow: visible; }
 
-/* ===== 锁屏更像 iPhone（2026-12-27）：锁头 · 日期 · 大号时间 · 深色玻璃圆键 · 上滑提示 + Home 条 ===== */
-.lockscreen { padding-top: calc(46px + var(--safe-top)); }
-.lockscreen:not(.has-wp) { background: linear-gradient(180deg, rgba(244,245,248,.66), rgba(226,229,236,.78)); backdrop-filter: blur(48px) saturate(1.9); -webkit-backdrop-filter: blur(48px) saturate(1.9); }
-.lk-lock { display: block; margin: 0 auto 10px; color: rgba(28,28,30,.78); }
-.lk-lock .lk-shackle { transition: transform .32s cubic-bezier(.34,1.56,.64,1); transform-origin: 16px 10px; }
-.lockscreen.is-opening .lk-lock .lk-shackle { transform: translateY(-2.5px) rotate(-22deg); }
-.lk-date { font-size: 18px; font-weight: 600; letter-spacing: .2px; color: rgba(28,28,30,.72); text-shadow: none; font-family: -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif; }
-.lk-time { margin-top: 0; font-size: 108px; line-height: 1; font-weight: 600; letter-spacing: -2px;
-  font-family: -apple-system, "SF Pro Display", "PingFang SC", system-ui, sans-serif; }
-.lk-time { color: transparent !important;
-  background: linear-gradient(165deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.55) 38%, rgba(255,255,255,.28) 62%, rgba(255,255,255,.78) 100%) !important;
-  -webkit-background-clip: text !important; background-clip: text !important;
-  -webkit-text-stroke: 1.4px rgba(255,255,255,.98);
-  filter: drop-shadow(0 1px .5px rgba(0,0,0,.22)) drop-shadow(0 -1px .5px rgba(255,255,255,.9)) drop-shadow(0 10px 22px rgba(30,32,40,.18)) !important; }
-.lockscreen.has-wp .lk-lock, .lockscreen.has-wp .lk-date { color: rgba(255,255,255,.92); text-shadow: 0 1px 3px rgba(0,0,0,.25); }
-.lk-foot { padding: 14px 32px 0; margin-bottom: 46px; }
-.lk-btn { width: 50px; height: 50px; color: #1c1c1e !important;
-  background: linear-gradient(150deg, rgba(255,255,255,.55), rgba(255,255,255,.18)) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.05) !important; backdrop-filter: blur(14px) saturate(1.9) brightness(1.05) !important;
-  box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.95), inset -1px -1px 0 rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.6), 0 8px 22px rgba(30,32,40,.12) !important; }
-.lockscreen.has-wp .lk-btn { color: #fff !important; }
-.lk-btn svg { width: 22px; height: 22px; }
-.lk-btn.is-on { background: #fff !important; color: #111 !important; }
-.lk-tip { position: absolute; left: 0; right: 0; bottom: calc(30px + var(--safe-bottom)); text-align: center; font-size: 13px; letter-spacing: .5px; font-weight: 500; color: rgba(28,28,30,.55); text-shadow: none; pointer-events: none; animation: lkTip 2.4s ease-in-out infinite; }
-.lockscreen.has-wp .lk-tip { color: rgba(255,255,255,.8); }
-@keyframes lkTip { 0%,100% { transform: translateY(0); opacity: .55 } 50% { transform: translateY(-4px); opacity: 1 } }
-.lk-home { position: absolute; left: 50%; bottom: calc(8px + var(--safe-bottom) * .4); width: 134px; height: 5px; border-radius: 3px; transform: translateX(-50%); background: rgba(0,0,0,.82); pointer-events: none; }
-.lockscreen.has-wp .lk-home, .theme-dark .lk-home { background: rgba(255,255,255,.9); }
-.lockscreen.is-unlocked { transform: translateY(-100%); opacity: 0; transition: transform .45s cubic-bezier(.32,.72,0,1), opacity .45s; }
-.theme-dark .lockscreen:not(.has-wp) .lk-time, .theme-dark .lk-date, .theme-dark .lk-lock { color: rgba(255,255,255,.92); }
-.theme-dark .lk-tip { color: rgba(255,255,255,.6); }
-/* 玻璃数字用 SVG 画，关掉之前的文字渐变/描边 */
-.lk-time { background: none !important; -webkit-text-stroke: 0 !important; filter: none !important; color: inherit !important; height: 124px; margin: 2px -6px 0; }
-.lk-tsvg { display: block; width: 100%; height: 100%; overflow: visible; }
-.lk-tsvg text { font: 700 112px/1 -apple-system, "SF Pro Display", "PingFang SC", system-ui, sans-serif; letter-spacing: -3px; font-variant-numeric: tabular-nums; fill: rgba(26,30,42,.46); }
-.lockscreen.has-wp .lk-tsvg text, .theme-dark .lk-tsvg text { fill: rgba(255,255,255,.22); }
-/* 没设锁屏壁纸时：给一张珍珠色渐变当壁纸（不透出桌面），玻璃才看得出层次 */
-.lockscreen:not(.has-wp) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-  background: radial-gradient(ellipse at 18% 12%, #ffffff 0%, transparent 52%), radial-gradient(ellipse at 88% 34%, #dfe4ff 0%, transparent 48%), radial-gradient(ellipse at 12% 72%, #ffd9e6 0%, transparent 50%), radial-gradient(ellipse at 85% 82%, #fed7aa 0%, transparent 55%), linear-gradient(180deg, #fff7fb 0%, #f3efff 55%, #fff4ea 100%) !important; }
-.theme-dark .lockscreen:not(.has-wp) { background: radial-gradient(ellipse at 80% 15%, #2f5bd8 0%, transparent 55%), radial-gradient(ellipse at 20% 85%, #0e7490 0%, transparent 55%), linear-gradient(180deg, #060c2a 0%, #0a1c52 100%) !important; }
-.lk-tsvg text { fill: rgba(22,24,34,.6) !important; }
-.lockscreen.has-wp .lk-tsvg text, .theme-dark .lk-tsvg text { fill: rgba(255,255,255,.22) !important; }

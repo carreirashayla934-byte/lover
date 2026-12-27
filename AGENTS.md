@@ -81,3 +81,4 @@
 - 2026-12-27 钱包 App 改 iOS Wallet 深色叠卡（css/wallet-v.css）：零钱/亲属卡/送出的亲属卡/银行卡一张张叠，点开单卡、下滑或点底部那摞收回，下方按卡筛收支明细；数据仍走 system/wallet.js。
 - 2026-12-27 glass-icons.js 补 creditcards/coin/bill/walletc（npm nucleo-glass 1.4.1，React 组件转 SVG 字符串），钱包卡角与明细用。
 - 2026-12-27 后台保活 js/system/keepalive.js（kv keepAlive/keepAwake）：循环无声音频 + mediaSession 让浏览器后台不冻结，可选屏幕常亮；开关在 设置 › 通知。
+- 2026-12-27 锁屏照用户截图重做（css/lock-ios.css + lockscreen.js）：白色大时间、日期+kv lockCaption、两格组件（未读/提醒）、深色通知卡、上滑出输入密码（kv lockPasscode，空=任意6位）。美化页可设。

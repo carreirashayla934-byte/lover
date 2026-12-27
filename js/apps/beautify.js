@@ -1,10 +1,10 @@
 // 美化：主题壁纸（浅/深/暖）+ 玻璃风格 + 全局液态 + 图标大小 + 桌面/锁屏自定义壁纸。
 // 界面与类名来自用户提供的「小手机美化-主题与壁纸.html」，CSS 在 css/beautify.css（作用域 .app-beautify）。
 // 功能沿用站点已有能力：kv + applyWallpaper / glass / saveMedia / applyDeskWp。界面与样式来自用户 CSS。
-import { toast } from '../ui.js?v=20261227163251';
-import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261227163251';
-import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261227163251';
-import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261227163251';
+import { toast } from '../ui.js?v=20261227164926';
+import { kvGet, kvSet, saveMedia, getMedia } from '../store.js?v=20261227164926';
+import { getGlassStyle, isLiquidGlobal, setGlassStyle, setLiquidGlobal, getGlassTex, setGlassTex } from '../glass.js?v=20261227164926';
+import { getIconSize, applyIconSize, setIconSize } from '../icon-size.js?v=20261227164926';
 
 export const id = 'beautify';
 export const name = '美化';
@@ -190,6 +190,10 @@ const TEMPLATE = `<div class="btf-page">
         </div>
       </div>
 
+      <div class="lk-set" style="margin-top:14px;display:grid;gap:10px">
+        <label style="display:grid;gap:4px;font-size:13px">锁屏日期后的一句话<input id="lkCap" maxlength="12" placeholder="比如：喜欢你" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.12);font-size:15px"></label>
+        <label style="display:grid;gap:4px;font-size:13px">锁屏密码（6 位数字，留空=随便输 6 位都能进）<input id="lkPass" inputmode="numeric" maxlength="6" placeholder="不设置" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.12);font-size:15px;letter-spacing:4px"></label>
+      </div>
       <input type="file" id="fileInput" accept="image/*" aria-label="选择壁纸图片" hidden>
       <p class="upload-msg" id="uploadMsg" role="status" aria-live="polite"></p>
     </section>
@@ -239,7 +243,7 @@ async function mountSakuga(root) {
   const sk = window.pbSakuga; if (!sk) return;
   const slot = root.querySelector('#skToggle'), tryBox = root.querySelector('#skTry');
   try {
-    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261227163251').then(m => m.setSakugaOn(v)); } });
+    const t = await sk.sakugaToggle({ label: '漫画动效', checked: sk.sakugaOn(), onChange: (v) => { import('../sakuga.js?v=20261227164926').then(m => m.setSakugaOn(v)); } });
     slot.append(t);
     const b1 = await sk.sakugaButton('试一下按钮', { onClick: (b) => setTimeout(() => b.done(), 700) });
     const b2 = await sk.sakugaButton('弹窗', { variant: 'secondary', onClick: () => sk.sakugaConfirm({ title: '要和 TA 打个招呼吗？', body: '这是漫画动效弹窗的样子。', confirmText: '好', cancelText: '算了' }) });
@@ -270,12 +274,16 @@ export async function render(root, ctx) {
     sw.checked = kvGet('lgMotion', true) !== false;
     sw.addEventListener('change', async () => { await kvSet('lgMotion', sw.checked); window.dispatchEvent(new CustomEvent('lg-motion-changed')); });
   }
-  import('../system/custom-widgets.js?v=20261227163251').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
+  import('../system/custom-widgets.js?v=20261227164926').then(m => m.mountSection(root.querySelector('#cwBox'), { toast: ctx?.toast })).catch(() => {});
 
   const $ = s => root.querySelector(s);
   const $$ = s => [...root.querySelectorAll(s)];
   const preview = $('#preview');
   const fileInput = $('#fileInput');
+  // 锁屏一句话 + 密码（kv lockCaption / lockPasscode，lockscreen.js 读）
+  const lkCap = $('#lkCap'), lkPass = $('#lkPass');
+  if (lkCap) { lkCap.value = kvGet('lockCaption', ''); lkCap.addEventListener('change', async () => { await kvSet('lockCaption', lkCap.value.trim()); toast('锁屏文字已更新'); }); }
+  if (lkPass) { lkPass.value = kvGet('lockPasscode', ''); lkPass.addEventListener('change', async () => { const v = lkPass.value.replace(/\D/g, ''); if (v && v.length !== 6) { toast('密码要 6 位数字'); return; } await kvSet('lockPasscode', v); toast(v ? '锁屏密码已设置' : '已取消锁屏密码'); }); }
   const rIcon = $('#rIcon');
   const oIcon = $('#oIcon');
   const uploadMsg = $('#uploadMsg');

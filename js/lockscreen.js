@@ -5,8 +5,8 @@
 // - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
 // 玻璃：有壁纸且支持 WebGL2 时，通知卡和底部按钮用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
 // 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
-import { $, escapeHtml } from './ui.js?v=20261227163251';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261227163251';
+import { $, escapeHtml } from './ui.js?v=20261227164926';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261227164926';
 
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
@@ -45,7 +45,7 @@ async function setupWebglGlass() {
   lg = null; ls.classList.remove('lk-webgl');
   if (!wpUrl || window.__pbNoWebglGlass) return;
   try {
-    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261227163251');
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261227164926');
     if (my !== lgTry || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = wpUrl;
     await img.decode().catch(() => {});
@@ -93,72 +93,105 @@ async function renderNotes() {
   box.innerHTML = html;
 }
 
-// 玻璃数字（参考 MechtaFork/iOSDemo 的 iOS 26 锁屏，MIT）：SVG 文字 + 滤镜做出厚玻璃——
-// 半透明本体、按字形算的高光（feSpecularLighting）、底边暗沿、柔投影。SVG 元素上的滤镜 iOS Safari 也支持。
-const GLASS_TIME = `<svg class="lk-tsvg" viewBox="0 0 360 124" aria-hidden="true"><defs>
-<filter id="lkGlass" x="-8%" y="-20%" width="116%" height="150%" color-interpolation-filters="sRGB">
-<feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>
-<feSpecularLighting in="b" surfaceScale="6" specularConstant="1.7" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>
-<feComposite in="s" in2="SourceAlpha" operator="in" result="sp"/>
-<feOffset in="b" dy="-2.2" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="rimA"/>
-<feFlood class="lk-rimc" flood-color="#000" flood-opacity=".62"/><feComposite in2="rimA" operator="in" result="rim"/>
-<feOffset in="b" dy="2.2" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="topA"/>
-<feFlood flood-color="#fff" flood-opacity=".85"/><feComposite in2="topA" operator="in" result="top"/>
-<feGaussianBlur in="SourceAlpha" stdDeviation="7" result="sb"/><feOffset in="sb" dy="7" result="so"/>
-<feFlood flood-color="#141826" flood-opacity=".22"/><feComposite in2="so" operator="in" result="shadow"/>
-<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/><feMergeNode in="rim"/><feMergeNode in="top"/><feMergeNode in="sp"/></feMerge>
-</filter></defs><text x="180" y="104" text-anchor="middle" filter="url(#lkGlass)"></text></svg>`;
-
 function tick() {
   const n = new Date();
   const t = $('#lock-time'), d = $('#lock-date');
-  if (t) {
-    const txt = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
-    let tx = t.querySelector('text');
-    if (!tx) { t.innerHTML = GLASS_TIME; tx = t.querySelector('text'); }
-    if (tx.textContent !== txt) tx.textContent = txt;
+  if (t) t.textContent = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
+  if (d) {
+    const cap = kvGet('lockCaption', '');
+    d.innerHTML = `${n.getMonth() + 1}月${n.getDate()}日 星期${'日一二三四五六'[n.getDay()]}` + (cap ? `<span class="lk-cap">${escapeHtml(cap)}</span>` : '');
   }
-  if (d) { const lu = lunarText(n); d.textContent = `${n.getMonth() + 1}月${n.getDate()}日 星期${'日一二三四五六'[n.getDay()]}${lu ? '  ' + lu.replace(/^.*?年/, '') : ''}`; }
 }
 
+// 时间下方两格小组件（像 iOS 锁屏一排）：左=未读消息，右=最近的提醒。都没有就不显示。
+async function renderWidgets() {
+  const box = $('#lock-widgets'); if (!box) return;
+  const ic = {
+    msg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 3.5c5 0 9 3.3 9 7.5s-4 7.5-9 7.5c-.9 0-1.8-.1-2.6-.3L5 20l.9-3.6C4.1 15 3 13.1 3 11c0-4.2 4-7.5 9-7.5z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>' };
+  const cells = [];
+  try {
+    const chats = (await getAll('chats')).filter(c => Number(c.unread) > 0).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const n = chats.reduce((s, c) => s + (Number(c.unread) || 0), 0);
+    if (n) cells.push(`<div class="lk-w"><b>${ic.msg}${n}</b><span>条消息</span><small>来自 ${escapeHtml(chats[0].title || '')}${chats.length > 1 ? ' 等' : ''}</small></div>`);
+  } catch (_) {}
+  try {
+    const now = Date.now();
+    const r = ((await getAll('reminders')) || []).filter(x => !x.done && Number(x.dueAt) > now).sort((a, b) => a.dueAt - b.dueAt)[0];
+    if (r) {
+      const days = Math.floor((new Date(r.dueAt).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 864e5);
+      const when = days <= 0 ? new Date(r.dueAt).toTimeString().slice(0, 5) : days === 1 ? '明天' : `${days} 天`;
+      cells.push(`<div class="lk-w"><b>${ic.cal}${when}</b><span>${escapeHtml(r.title || '提醒')}</span><small>${escapeHtml(r.note || r.desc || '提醒事项')}</small></div>`);
+    }
+  } catch (_) {}
+  box.innerHTML = cells.join('');
+}
+
+// ---- 输入密码（上滑后出现，像 iPhone）：kv lockPasscode 6 位；没设就随便输 6 位都能进 ----
+const KEYS = [['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['',''],['0',''],['','']];
+function passHtml() {
+  return `<div class="lk-pass" id="lk-pass">
+    <svg class="lk-lock" viewBox="0 0 24 24" width="20" height="20"><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="5.5" y="10" width="13" height="10" rx="2.6" fill="currentColor"/></svg>
+    <div class="lk-pass__t">输入密码</div>
+    <div class="lk-dots">${'<i></i>'.repeat(6)}</div>
+    <div class="lk-pad">${KEYS.map(([d, l]) => d ? `<button type="button" class="lk-key" data-k="${d}"><b>${d}</b>${l ? `<small>${l}</small>` : ''}</button>` : '<span></span>').join('')}</div>
+    <button type="button" class="lk-cancel" data-pass="cancel">取消</button>
+  </div>`;
+}
 export function initLockscreen() {
   const ls = $('#lockscreen'); if (!ls) return;
+  const LOCK = '<svg class="lk-lock" viewBox="0 0 24 24" width="24" height="24"><path class="lk-shackle" d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="5.5" y="10" width="13" height="10" rx="2.6" fill="currentColor"/></svg>';
   ls.innerHTML = `
-    <div class="lk-head"><svg class="lk-lock" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="lk-shackle" d="M8 10V7.5a4 4 0 0 1 8 0V10"/><rect x="5.5" y="10" width="13" height="10" rx="2.6" fill="currentColor" stroke="none"/></svg><div class="lk-date" id="lock-date"></div><div class="lk-time" id="lock-time"></div></div>
-    <div class="lk-notes" id="lock-notes"></div>
-    <div class="lk-foot">
-      <button class="lk-btn lk-glass" type="button" data-lk="flash" aria-label="手电筒"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v3l-2 4v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8"/><circle cx="12" cy="14" r="1"/></svg></button>
-      <span class="lk-tip">向上轻扫解锁</span>
-      <button class="lk-btn lk-glass" type="button" data-lk="camera" aria-label="相机"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3"/></svg></button>
+    <div class="lk-main">
+      <div class="lk-head">${LOCK}<div class="lk-date" id="lock-date"></div><div class="lk-time" id="lock-time"></div></div>
+      <div class="lk-widgets" id="lock-widgets"></div>
+      <div class="lk-notes" id="lock-notes"></div>
     </div>
+    ${passHtml()}
     <div class="lk-torch" aria-hidden="true"></div>
     <div class="lk-home" aria-hidden="true"></div>`;
   tick(); setInterval(tick, 10_000);
-  applyWp(); renderNotes();
-  window.pbLock = { applyWp, renderNotes, glass: () => lg };
+  applyWp(); renderNotes(); renderWidgets();
+  window.pbLock = { applyWp, renderNotes: () => { renderNotes(); renderWidgets(); }, glass: () => lg };
 
   const unlock = () => {
     if (ls.classList.contains('is-unlocked')) return;
-    ls.classList.add('is-opening'); setTimeout(() => ls.classList.add('is-unlocked'), 140);
+    ls.classList.add('is-opening'); setTimeout(() => ls.classList.add('is-unlocked'), 120);
     setTimeout(() => { ls.style.display = 'none'; try { lg?.destroy(); } catch (_) {} lg = null; ls.classList.remove('lk-webgl'); lgTry++; }, 520);
   };
-  // 像 iPhone：从屏幕上往上推解锁（跟手，推过三分之一或甩一下就开；也保留轻点）
+  // 上滑：锁屏内容跟手上移，松手过阈值 → 出密码键盘（不设密码也照样出，像真机）
+  let code = '';
+  const dots = () => ls.querySelectorAll('.lk-dots i').forEach((d, i) => d.classList.toggle('on', i < code.length));
+  const showPass = () => { code = ''; dots(); ls.classList.add('show-pass'); main.style.transform = ''; main.style.opacity = ''; };
+  const hidePass = () => { ls.classList.remove('show-pass'); code = ''; dots(); };
+  const main = ls.querySelector('.lk-main');
   let sy = null, st = 0, dragged = false;
-  ls.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-lk]')) return; sy = e.clientY; st = performance.now(); dragged = false; ls.style.transition = 'none'; });
-  ls.addEventListener('pointermove', (e) => { if (sy == null) return; const dy = Math.min(0, e.clientY - sy); if (dy < -6) dragged = true; ls.style.transform = `translateY(${dy}px)`; ls.style.opacity = String(1 + dy / (ls.clientHeight * 1.2)); });
+  ls.addEventListener('pointerdown', (e) => { if (ls.classList.contains('show-pass') || e.target.closest('button')) return; sy = e.clientY; st = performance.now(); dragged = false; main.style.transition = 'none'; });
+  ls.addEventListener('pointermove', (e) => { if (sy == null) return; const dy = Math.min(0, e.clientY - sy); if (dy < -6) dragged = true; main.style.transform = `translateY(${dy * .6}px)`; main.style.opacity = String(1 + dy / 420); });
   const end = (e) => {
-    if (sy == null) return; const dy = Math.min(0, (e.clientY ?? sy) - sy), v = dy / Math.max(1, performance.now() - st); sy = null;
-    ls.style.transition = ''; 
-    if (dragged && (dy < -ls.clientHeight / 3 || v < -0.6)) { ls.style.transform = 'translateY(-100%)'; ls.style.opacity = '0'; unlock(); }
-    else { ls.style.transform = ''; ls.style.opacity = ''; }
+    if (sy == null) return; const dy = Math.min(0, (e.clientY ?? sy) - sy), v = dy / Math.max(1, performance.now() - st); sy = null; main.style.transition = '';
+    if (dragged && (dy < -90 || v < -0.5)) showPass(); else { main.style.transform = ''; main.style.opacity = ''; }
   };
   ls.addEventListener('pointerup', end); ls.addEventListener('pointercancel', end);
   ls.addEventListener('click', (e) => {
     if (dragged) { dragged = false; return; }
-    const b = e.target.closest('[data-lk]');
-    if (!b) { unlock(); return; }
-    e.stopPropagation();
-    if (b.dataset.lk === 'flash') { b.classList.toggle('is-on'); ls.classList.toggle('torch-on'); }
-    if (b.dataset.lk === 'camera') { unlock(); window.pbLock.openCamera?.(); }
+    const k = e.target.closest('[data-k]');
+    if (k) {
+      if (code.length >= 6) return;
+      code += k.dataset.k; dots(); try { navigator.vibrate?.(8); } catch (_) {}
+      if (code.length === 6) {
+        const want = String(kvGet('lockPasscode', '') || '');
+        setTimeout(() => {
+          if (!want || want === code) { unlock(); setTimeout(hidePass, 600); }
+          else { const d = ls.querySelector('.lk-dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); code = ''; setTimeout(dots, 380); }
+        }, 120);
+      }
+      return;
+    }
+    if (e.target.closest('[data-pass="cancel"]')) { if (code) { code = code.slice(0, -1); dots(); } else hidePass(); return; }
+    if (!ls.classList.contains('show-pass')) showPass();   // 轻点也行
   });
+  // 重新上锁时回到锁屏面
+  let wasUnlocked = false;
+  new MutationObserver(() => { const u = ls.classList.contains('is-unlocked'); if (wasUnlocked && !u) { if (ls.classList.contains('is-opening')) ls.classList.remove('is-opening'); if (ls.classList.contains('show-pass')) ls.classList.remove('show-pass'); renderWidgets(); } wasUnlocked = u; }).observe(ls, { attributes: true, attributeFilter: ['class'] });
 }
