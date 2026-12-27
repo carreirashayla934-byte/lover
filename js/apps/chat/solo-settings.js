@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261228051810';
-import * as store from '../../store.js?v=20261228051810';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261228053732';
+import * as store from '../../store.js?v=20261228053732';
 
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261228051810';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261228051810';
-import * as proactive from '../../proactive.js?v=20261228051810';
-import * as characterState from '../../character-state.js?v=20261228051810';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261228053732';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261228053732';
+import * as proactive from '../../proactive.js?v=20261228053732';
+import * as characterState from '../../character-state.js?v=20261228053732';
 
-import * as chatPrefs from '../../chat-prefs.js?v=20261228051810';
-import * as anxiety from '../../anxiety.js?v=20261228051810';
+import * as chatPrefs from '../../chat-prefs.js?v=20261228053732';
+import * as anxiety from '../../anxiety.js?v=20261228053732';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -20,6 +20,7 @@ export function createSoloSettings(D) {
   const SOLO_SECTIONS = [
     { title: '功能设置', items: [
       { k: 'pin', label: '置顶聊天', type: 'sw', desc: '把这段对话固定在列表最前' },
+      { k: 'testOffline', label: '线下模式', type: 'sw', desc: '见面模式：TA 用动作、神态、旁白写，不再是发消息（12-20 删测试项时被一起删掉了，补回来）' },
       { k: 'search', label: '查找聊天记录', type: 'nav' },
       { k: 'innerArchive', label: '内心档案', type: 'nav', desc: '状态链 · 心声流 · 状态区 · 联动' },
     ]},
@@ -78,7 +79,7 @@ export function createSoloSettings(D) {
     { title: '会话管理', items: [
       { k: 'clearOnline', label: '清空线上聊天记录', type: 'danger', desc: '不影响线下模式记录' },
       { k: 'clearOffline', label: '清空线下聊天记录', type: 'danger', desc: '同步清理线下轮次投影' },
-      { k: 'deleteFriend', label: '删除好友', type: 'danger', desc: '对方将从联系人列表消失' },
+      { k: 'deleteFriend', label: '删除好友', type: 'danger', desc: '从列表移除；聊天记录和记忆都留着，重新加回来 TA 还认得你（删人设档案才是彻底删除）' },
       { k: 'deleteChat', label: '删除会话', type: 'danger', desc: '线上与线下记录一并删除' },
     ]},
   ];
@@ -215,7 +216,7 @@ export function createSoloSettings(D) {
       case 'glassBubble': {
         await store.kvSet('chatGlass', on);
         const w = chatPage?.querySelector?.('#chatWrap');
-        try { const G = await import('../../system/global-glass.js?v=20261228051810'); on ? G.mountChat(w) : G.unmountChat(w); } catch (_) {}
+        try { const G = await import('../../system/global-glass.js?v=20261228053732'); on ? G.mountChat(w) : G.unmountChat(w); } catch (_) {}
         break;
       }
       case 'stateEnabled': await characterState.setSettings({ enabled: on }); break;
@@ -276,7 +277,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261228051810');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261228053732');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -417,7 +418,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'bgPush') {
-      const P = await import('../../system/push-client.js?v=20261228051810');
+      const P = await import('../../system/push-client.js?v=20261228053732');
       const c = P.getCfg();
       let st = null; if (c.on && c.url) { try { st = await P.status(); } catch (_) {} }
       const fmt = (t) => { if (!t) return '待定'; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -447,7 +448,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'hotSource') {
-      const H = await import('../../system/hot-topics.js?v=20261228051810');
+      const H = await import('../../system/hot-topics.js?v=20261228053732');
       const c = H.cached();
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
       const body = `<span class="menu-desc">默认用开源的 60s API（vikiboss/60s）。拉不到的话，可以按它的说明部署到自己的 Cloudflare，再把地址填这里。</span>
@@ -467,7 +468,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'ttsVoice') {
-      const T = await import('../../system/tts.js?v=20261228051810');
+      const T = await import('../../system/tts.js?v=20261228053732');
       const rid = chat.personaId || '';
       const c = T.getCfg();
       const opt = (id) => `<button data-tp="${id}" class="${c.provider === id ? 'on' : ''}">${T.PROVIDERS[id].label}</button>`;
@@ -508,7 +509,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charLifeList') {
-      const L = await import('../../system/char-life.js?v=20261228051810');
+      const L = await import('../../system/char-life.js?v=20261228053732');
       const rid = chat.personaId || '';
       const evs = rid ? await L.listEvents(rid, 30) : [];
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -526,7 +527,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'rituals') {
-      const R = await import('../../system/persona-rituals.js?v=20261228051810');
+      const R = await import('../../system/persona-rituals.js?v=20261228053732');
       const rid = chat.personaId || '';
       const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
       const plan = rid ? R.cachedPlan(rid) : null;
@@ -545,12 +546,12 @@ export function createSoloSettings(D) {
           openSoloNav(chat, 'rituals');
         });
         page.querySelector('[data-rt-try]')?.addEventListener('click', () => {
-          import('../../system/tts.js?v=20261228051810').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
+          import('../../system/tts.js?v=20261228053732').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
         });
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261228051810');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261228053732');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;
@@ -640,12 +641,17 @@ export function createSoloSettings(D) {
       if (a === 'danger') {
         const map = { clearOnline: '确定要清空线上聊天记录吗？', clearOffline: '确定要清空线下聊天记录吗？',
           deleteFriend: '确定要删除该好友吗？', deleteChat: '确定要删除该会话吗？' };
-        const ok = await ctx.confirm(map[k] || '确认操作？', '清空或删除后无法恢复', { okText: '确定', danger: true });
+        const ok = await ctx.confirm(map[k] || '确认操作？', k === 'deleteFriend' ? '记录和记忆会保留，重新加好友就回来' : '清空或删除后无法恢复', { okText: '确定', danger: true });
         if (!ok) return;
         if (k === 'clearOnline' || k === 'clearOffline' || k === 'deleteChat') {
           const rows = (await store.getByIndex('messages', 'chatId', chat.id)) || [];
           const offline = k !== 'clearOnline';
           for (const m of rows) if (offline || m.type !== 'narration') await store.del('messages', m.id);
+        }
+        // 2026-12-28 用户：删好友再加回来要留着记录和记忆；删人设档案才算真删 → 删好友只把会话收进 friendArchive
+        if (k === 'deleteFriend' && chat.personaId) {
+          const arc = store.kvGet('friendArchive', {}) || {}; arc[chat.personaId] = { ...chat, archivedAt: Date.now() };
+          await store.kvSet('friendArchive', arc);
         }
         if (k === 'deleteFriend' || k === 'deleteChat') {
           await store.del('chats', chat.id);
