@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, iconDuo as icon, toast, escapeHtml } from '../ui.js?v=20261227153815';
-import * as store from '../store.js?v=20261227153815';
-import { kvGet, kvSet } from '../store.js?v=20261227153815';
+import { el, iconDuo as icon, toast, escapeHtml } from '../ui.js?v=20261227154334';
+import * as store from '../store.js?v=20261227154334';
+import { kvGet, kvSet } from '../store.js?v=20261227154334';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { API_DEFAULTS, getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261227153815';
-import { render as renderDataManage } from './datamanage.js?v=20261227153815';
-import { render as renderRegex } from './regex.js?v=20261227153815';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261227153815';
-import * as msgPopup from '../msg-popup.js?v=20261227153815';
-import * as preset from '../preset.js?v=20261227153815';
-import * as panels from '../feature-panels.js?v=20261227153815';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261227153815';
-import * as sound from '../sound.js?v=20261227153815';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261227153815';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261227153815';
+import { API_DEFAULTS, getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261227154334';
+import { render as renderDataManage } from './datamanage.js?v=20261227154334';
+import { render as renderRegex } from './regex.js?v=20261227154334';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261227154334';
+import * as msgPopup from '../msg-popup.js?v=20261227154334';
+import * as preset from '../preset.js?v=20261227154334';
+import * as panels from '../feature-panels.js?v=20261227154334';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261227154334';
+import * as sound from '../sound.js?v=20261227154334';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261227154334';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261227154334';
 
 export const id = 'settings';
 export const name = '设置';
@@ -152,7 +152,7 @@ export async function render(root, ctx) {
     wrap.append(darkCard);
 
     // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
-    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261227153815');
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261227154334');
     const glassCard = el('div', { class: 'iset-row iset-glass' });
     const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃'], ['auto', '自适应']];
     glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 15l7-7M11 16l5-5" stroke-linecap="round"/></svg></span><span class="iset-row__label">玻璃主题 · 全局</span></span>
@@ -189,7 +189,7 @@ export async function render(root, ctx) {
       isetRow({ ico: 'music', label: 'QQ 音乐', value: qqLabel(), onClick: qqPanel }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261227153815').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261227154334').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -262,7 +262,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261227153815').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261227154334').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -515,6 +515,14 @@ export async function render(root, ctx) {
     // ===== 接口卡（照用户 2026-12-27 给的 Interface Card UI）+ 用量合在一页 =====
     // 多个接口存在 kv apiIfaces；选中哪个就把它写进主配置（baseUrl/apiKey/model），别的功能照旧读主配置。
     // 没有假数据：延迟 = 点「握手」真实测出来的；调用次数/tokens = 真实 usage 按模型累计。
+    const SYS_RULES = [
+      ['口语短句', '用自然、口语化的中文回复，像真人聊天一样，简短贴合语境。'],
+      ['不承认是 AI', '始终以角色身份说话，不提自己是 AI、模型或助手。'],
+      ['不写动作描写', '不要用括号或星号写动作、神态、心理描写，只说话。'],
+      ['少用表情', '少用 emoji 和颜文字，偶尔用一个就够。'],
+      ['不说教', '不讲大道理、不说教、不总结，像朋友一样接话。'],
+      ['会主动问', '偶尔主动问我近况或接着上次的话题聊，不要只被动回答。'],
+    ];
     const IF_KEY = 'apiIfaces', IF_ACT = 'apiIfaceActive';
     let ifs = kvGet(IF_KEY, null);
     if (!Array.isArray(ifs)) {
@@ -569,7 +577,10 @@ export async function render(root, ctx) {
           <div class="aif-param"><div class="aif-ph"><span>TEMPERATURE 温度</span><b id="vTemp">${Number(cfg.temperature ?? 0.7).toFixed(2)}</b></div><input type="range" min="0" max="1.5" step="0.05" value="${cfg.temperature ?? 0.7}" data-p="temperature"></div>
           <div class="aif-param"><div class="aif-ph"><span>TOP P</span><b id="vTopP">${cfg.top_p != null && cfg.top_p !== '' ? Number(cfg.top_p).toFixed(2) : '默认'}</b></div><input type="range" min="0" max="1" step="0.05" value="${cfg.top_p ?? 1}" data-p="top_p"></div>
           <div class="aif-param"><div class="aif-ph"><span>MAX TOKENS 最长输出</span><b id="vMax">${cfg.openai_max_tokens || '默认'}</b></div><input type="range" min="256" max="4096" step="64" value="${cfg.openai_max_tokens || 1200}" data-p="openai_max_tokens"></div>
-          <div class="aif-param"><div class="aif-ph"><span>SYSTEM 基础指令</span><button class="aif-reset" data-a="sysreset">恢复默认</button></div><textarea class="aif-ta" data-p="systemPrompt" placeholder="所有角色共用的说话要求">${escapeHtml(kvGet('systemPrompt', '') || API_DEFAULTS.systemPrompt)}</textarea><div class="aif-note">只写所有角色共用的说话要求。每个角色的人设、预设、世界书、记忆会在聊天时按角色自动接在后面，不用放这里。</div></div>
+          <div class="aif-param"><div class="aif-ph"><span>RULES 所有角色的共同规矩</span><button class="aif-reset" data-a="sysreset">恢复默认</button></div>
+          <div class="aif-rules">${SYS_RULES.map((r, k) => `<button class="aif-rule ${(kvGet('systemPrompt', '') || API_DEFAULTS.systemPrompt).includes(r[1]) ? 'on' : ''}" data-r="${k}">${r[0]}</button>`).join('')}</div>
+          <textarea class="aif-ta" data-p="systemPrompt" placeholder="也可以自己写，比如：叫我宝宝">${escapeHtml(kvGet('systemPrompt', '') || API_DEFAULTS.systemPrompt)}</textarea>
+          <div class="aif-note">每个角色聊天时都会先读这几条，再接上 TA 自己的人设、世界书和记忆。点上面的规矩开关，或者自己写。</div></div>
         </div>
         <div class="aif-sec"><h2>Usage</h2><span>用量</span></div>`;
       wrap.append(tkCard);
@@ -605,7 +616,14 @@ export async function render(root, ctx) {
       });
       const ta = wrap.querySelector('textarea[data-p]');
       ta?.addEventListener('change', async () => { await setConfig({ systemPrompt: ta.value.trim() }); toast('基础指令已保存'); });
-      wrap.querySelector('[data-a="sysreset"]')?.addEventListener('click', async () => { await setConfig({ systemPrompt: API_DEFAULTS.systemPrompt }); ta.value = API_DEFAULTS.systemPrompt; toast('已恢复默认'); });
+      const syncRules = () => wrap.querySelectorAll('.aif-rule').forEach(b => b.classList.toggle('on', ta.value.includes(SYS_RULES[b.dataset.r][1])));
+      wrap.querySelector('[data-a="sysreset"]')?.addEventListener('click', async () => { await setConfig({ systemPrompt: API_DEFAULTS.systemPrompt }); ta.value = API_DEFAULTS.systemPrompt; syncRules(); toast('已恢复默认'); });
+      wrap.querySelectorAll('.aif-rule').forEach(b => b.addEventListener('click', async () => {
+        const line = SYS_RULES[b.dataset.r][1];
+        ta.value = ta.value.includes(line) ? ta.value.split('\n').filter(x => x.trim() !== line).join('\n').trim() : (ta.value.trim() ? ta.value.trim() + '\n' : '') + line;
+        await setConfig({ systemPrompt: ta.value.trim() }); syncRules(); try { window.fhBeep?.('key'); } catch (_) {}
+      }));
+      ta?.addEventListener('input', syncRules);
     }
     // 新建 / 编辑接口（底部弹层）
     function openSheet(cur) {
@@ -821,7 +839,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261227153815');
+      const { render: renderMasks } = await import('./masks.js?v=20261227154334');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));
@@ -850,7 +868,7 @@ export async function render(root, ctx) {
   async function neteasePanel() {
     barSub('网易云音乐');
     root.classList.remove('app-dm');
-    const N = await import('../system/netease.js?v=20261227153815');
+    const N = await import('../system/netease.js?v=20261227154334');
     let poll = 0;
     const stop = () => { clearInterval(poll); poll = 0; };
     const pane = el('div', { class: 'ios-form ne-pane' });
@@ -918,7 +936,7 @@ export async function render(root, ctx) {
   async function qqPanel() {
     barSub('QQ 音乐');
     root.classList.remove('app-dm');
-    const Q = await import('../system/qqmusic.js?v=20261227153815');
+    const Q = await import('../system/qqmusic.js?v=20261227154334');
     let poll = 0, chs = null;
     const stop = () => { clearInterval(poll); poll = 0; };
     const pane = el('div', { class: 'ios-form ne-pane' });

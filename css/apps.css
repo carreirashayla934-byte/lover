@@ -1864,8 +1864,8 @@ select.tac-file-f__input { appearance: none; -webkit-appearance: none; }
 .tk-log__empty{font-size:12px;color:#9a9a9a;padding:10px 0;text-align:center}
 /* ===== Token 花费 v3（docs/ui-ref：黑色文件夹卡、柱条、黑胶囊切换、圆石行、时间线）===== */
 .tk3{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
-.tk3-hero{position:relative;background:#0b0b0b;color:#fff;border-radius:26px;padding:18px 18px 16px;margin-top:14px}
-.tk3-hero::before{content:"";position:absolute;left:0;top:-13px;width:46%;height:26px;background:#0b0b0b;border-radius:16px 22px 0 0;clip-path:polygon(0 0,82% 0,100% 100%,0 100%)}
+.tk3-hero{position:relative;background:#0b0b0b;color:#fff;border-radius:0 26px 26px 26px;padding:18px 18px 16px;margin-top:17px}
+.tk3-hero::before{content:"";position:absolute;left:0;top:-17px;width:184px;height:18px;background:#0b0b0b;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='18' viewBox='0 0 184 18'%3E%3Cpath d='M0 18V12C0 5.4 5.4 0 12 0H138C144 0 148 2.4 151.4 6.6L157 13.6C159.6 16.8 162.6 18 167 18H184Z'/%3E%3C/svg%3E") no-repeat 0 0/184px 18px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='18' viewBox='0 0 184 18'%3E%3Cpath d='M0 18V12C0 5.4 5.4 0 12 0H138C144 0 148 2.4 151.4 6.6L157 13.6C159.6 16.8 162.6 18 167 18H184Z'/%3E%3C/svg%3E") no-repeat 0 0/184px 18px}
 .tk3-hero__top{position:relative;display:flex;justify-content:space-between;align-items:center}
 .tk3-kick{font-size:9px;letter-spacing:.22em;color:rgba(255,255,255,.55)}
 .tk3-ops{display:flex;gap:6px}

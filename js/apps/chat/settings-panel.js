@@ -1,13 +1,13 @@
 // 聊天右上角「···」聊天设置：DOM 结构 + 各项接线（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261227153815';
-import * as store from '../../store.js?v=20261227153815';
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize } from '../../translation.js?v=20261227153815';
-import * as proactive from '../../proactive.js?v=20261227153815';
-import * as characterState from '../../character-state.js?v=20261227153815';
-import { glyphForIcon } from '../../app-icons.js?v=20261227153815';
-import * as chatPrefs from '../../chat-prefs.js?v=20261227153815';
-import * as anxiety from '../../anxiety.js?v=20261227153815';
-import { fmtTime } from './view-base.js?v=20261227153815';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261227154334';
+import * as store from '../../store.js?v=20261227154334';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize } from '../../translation.js?v=20261227154334';
+import * as proactive from '../../proactive.js?v=20261227154334';
+import * as characterState from '../../character-state.js?v=20261227154334';
+import { glyphForIcon } from '../../app-icons.js?v=20261227154334';
+import * as chatPrefs from '../../chat-prefs.js?v=20261227154334';
+import * as anxiety from '../../anxiety.js?v=20261227154334';
+import { fmtTime } from './view-base.js?v=20261227154334';
 const emitMsgChange = (chatId) => window.dispatchEvent(new CustomEvent('chat-message-changed', { detail: { chatId } }));
 const emitFavChanged = () => window.dispatchEvent(new CustomEvent('favorite-changed'));
 // ===== 聊天右上角「···」里的聊天设置：完整 DOM 结构 =====
