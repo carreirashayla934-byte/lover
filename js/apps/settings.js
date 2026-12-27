@@ -1,20 +1,20 @@
 // 设置 App：iOS 风格分组列表。分组含「连接 / 个性化 / 数据」。
 // 模型接口配置保留原有能力，作为子页；数据管理为独立子页（深色 iOS 风格）。
-import { el, iconDuo as icon, toast, escapeHtml } from '../ui.js?v=20261227153339';
-import * as store from '../store.js?v=20261227153339';
-import { kvGet, kvSet } from '../store.js?v=20261227153339';
+import { el, iconDuo as icon, toast, escapeHtml } from '../ui.js?v=20261227153815';
+import * as store from '../store.js?v=20261227153815';
+import { kvGet, kvSet } from '../store.js?v=20261227153815';
 const { getAll: storeGetAll, put: storePut, del: storeDel, uid: storeUid } = store;
-import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261227153339';
-import { render as renderDataManage } from './datamanage.js?v=20261227153339';
-import { render as renderRegex } from './regex.js?v=20261227153339';
-import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261227153339';
-import * as msgPopup from '../msg-popup.js?v=20261227153339';
-import * as preset from '../preset.js?v=20261227153339';
-import * as panels from '../feature-panels.js?v=20261227153339';
-import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261227153339';
-import * as sound from '../sound.js?v=20261227153339';
-import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261227153339';
-import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261227153339';
+import { getConfig, setConfig, chatReady, streamChat, getUsageStats, getUsageLog, clearUsageStats, estimateCost, resolvePrice } from '../api.js?v=20261227153815';
+import { render as renderDataManage } from './datamanage.js?v=20261227153815';
+import { render as renderRegex } from './regex.js?v=20261227153815';
+import { getPermission, requestPermission, sendTestNotification } from '../notify.js?v=20261227153815';
+import * as msgPopup from '../msg-popup.js?v=20261227153815';
+import * as preset from '../preset.js?v=20261227153815';
+import * as panels from '../feature-panels.js?v=20261227153815';
+import { renderFeatureCenter, CENTER_GROUPS, CENTER_ROW_COUNT } from './feature-center.js?v=20261227153815';
+import * as sound from '../sound.js?v=20261227153815';
+import { getVecConfig, setVecConfig, vecReady, testVector } from '../vector-api.js?v=20261227153815';
+import { vectorStats, rebuildVectors } from '../memory-engine.js?v=20261227153815';
 
 export const id = 'settings';
 export const name = '设置';
@@ -152,7 +152,7 @@ export async function render(root, ctx) {
     wrap.append(darkCard);
 
     // 全局玻璃主题：一键切，整台手机（含设置）每个界面都变玻璃；和 美化 › 玻璃质感 是同一个开关
-    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261227153339');
+    const { getGlassTex, setGlassTex } = await import('../glass.js?v=20261227153815');
     const glassCard = el('div', { class: 'iset-row iset-glass' });
     const TEX = [['off', '关闭'], ['frosted', '雾面'], ['clear', '清透'], ['deep', '深玻璃'], ['auto', '自适应']];
     glassCard.innerHTML = `<span style="display:flex;align-items:center;gap:12px"><span class="iset-row__ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 15l7-7M11 16l5-5" stroke-linecap="round"/></svg></span><span class="iset-row__label">玻璃主题 · 全局</span></span>
@@ -189,7 +189,7 @@ export async function render(root, ctx) {
       isetRow({ ico: 'music', label: 'QQ 音乐', value: qqLabel(), onClick: qqPanel }),
       isetRow({ ico: 'link', label: '显示模式自检', value: '栏 · 版本 · 容器', onClick: () => {
         if (window.pbOpenDiag) { window.pbOpenDiag(); return; }
-        import('../diag.js?v=20261227153339').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+        import('../diag.js?v=20261227153815').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
       } }),
     );
     wrap.append(g2);
@@ -262,7 +262,7 @@ export async function render(root, ctx) {
       if (act.t === 'panel') { const [title, build] = PANEL_MAP[act.v] || []; if (build) return panelPage(title, build); }
       if (act.t === 'fn') {
         if (act.v === 'diag') return window.pbOpenDiag ? window.pbOpenDiag()
-          : import('../diag.js?v=20261227153339').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
+          : import('../diag.js?v=20261227153815').then(m => m.openDiag()).catch(() => toast('自检模块加载失败'));
         if (act.v === 'archive') return window.pbOpenInnerArchive?.();
         if (act.v === 'linkage') return window.pbOpenInnerArchive?.({ tab: 'links' });
       }
@@ -511,24 +511,139 @@ export async function render(root, ctx) {
       });
     }
     await refreshTokenCard();
-    root.append(tkCard);
 
-    const pane = el('div', { class: 'ios-form' });
-    pane.innerHTML = `
-      <div class="ios-group__title">服务商预设</div>
-      <div class="ios-presets" id="f-presets">${PRESETS.map(p => `<button class="ios-preset" data-b="${escapeHtml(p.baseUrl)}" data-m="${escapeHtml(p.model)}">${p.name}</button>`).join('')}</div>
-      <div class="ios-group__title">接口参数</div>
-      <label class="ios-field"><span>接口地址 Base URL</span><input class="ios-input" id="f-base" placeholder="https://api.openai.com/v1" value="${escapeHtml(cfg.baseUrl)}" /></label>
-      <label class="ios-field"><span>API Key</span><input class="ios-input" id="f-key" type="password" placeholder="sk-..." value="${escapeHtml(cfg.apiKey)}" /></label>
-      <label class="ios-field"><span>模型名称</span><input class="ios-input" id="f-model" placeholder="gpt-4o-mini" value="${escapeHtml(cfg.model)}" /></label>
-      <label class="ios-field"><span>系统提示词</span><textarea class="ios-input ios-textarea" id="f-sys" placeholder="设定助手的人设">${escapeHtml(cfg.systemPrompt)}</textarea></label>
-      <label class="ios-field"><span>温度 (temperature)</span><input class="ios-input" id="f-temp" type="number" min="0" max="2" step="0.1" value="${cfg.temperature}" /></label>
-      <div class="ios-form__btns">
-        <button class="ios-bigbtn" id="f-save">保存配置</button>
-        <button class="ios-bigbtn ios-bigbtn--ghost" id="f-test">测试连接</button>
-      </div>
-      <div class="ios-hint">配置仅保存在本机浏览器，不会上传。OpenAI 兼容格式。Token 用量仅在接口真实返回 usage 时统计。</div>`;
-    root.append(pane);
+    // ===== 接口卡（照用户 2026-12-27 给的 Interface Card UI）+ 用量合在一页 =====
+    // 多个接口存在 kv apiIfaces；选中哪个就把它写进主配置（baseUrl/apiKey/model），别的功能照旧读主配置。
+    // 没有假数据：延迟 = 点「握手」真实测出来的；调用次数/tokens = 真实 usage 按模型累计。
+    const IF_KEY = 'apiIfaces', IF_ACT = 'apiIfaceActive';
+    let ifs = kvGet(IF_KEY, null);
+    if (!Array.isArray(ifs)) {
+      ifs = (cfg.apiKey || cfg.baseUrl) ? [{ id: 'if' + Date.now(), name: '主接口', baseUrl: cfg.baseUrl || '', apiKey: cfg.apiKey || '', model: cfg.model || '' }] : [];
+      await kvSet(IF_KEY, ifs); if (ifs[0]) await kvSet(IF_ACT, ifs[0].id);
+    }
+    let actId = kvGet(IF_ACT, ifs[0]?.id || '');
+    const act = () => ifs.find(x => x.id === actId) || ifs[0] || null;
+    const no = (i) => String(i + 1).padStart(2, '0');
+    const maskKey = (k) => !k ? '未填 Key' : k.length > 10 ? k.slice(0, 4) + '••••••••' + k.slice(-4) : k.slice(0, 2) + '••••';
+    const protoOf = (u = '') => /anthropic/i.test(u) ? 'ANTHROPIC' : /googleapis|gemini/i.test(u) ? 'GEMINI' : /deepseek/i.test(u) ? 'DEEPSEEK' : /siliconflow/i.test(u) ? 'SILICONFLOW' : /127\.0\.0\.1|localhost/i.test(u) ? 'LOCAL RELAY' : 'OPENAI-COMPAT';
+    const shortN = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n || 0);
+    const saveIfs = async () => { await kvSet(IF_KEY, ifs); await kvSet(IF_ACT, actId); };
+    const applyActive = async () => { const c = act(); if (!c) return; await setConfig({ baseUrl: c.baseUrl, apiKey: c.apiKey, model: c.model }); cfg.baseUrl = c.baseUrl; cfg.apiKey = c.apiKey; cfg.model = c.model; ctx.emit?.('config-changed'); };
+
+    const wrap = el('div', { class: 'aif' });
+    root.append(wrap);
+    async function paintIf() {
+      const stats = await getUsageStats();
+      const c = act(); const i = Math.max(0, ifs.indexOf(c));
+      const bm = c ? (stats.byModel[c.model] || { prompt: 0, completion: 0, calls: 0 }) : { prompt: 0, completion: 0, calls: 0 };
+      const len = (c?.model || '').length;
+      const sz = len >= 22 ? 'xxlong' : len >= 15 ? 'xlong' : len >= 9 ? 'long' : '';
+      const ready = c && c.baseUrl && c.apiKey && c.model;
+      wrap.innerHTML = `
+        <div class="aif-top"><div><div class="aif-k">API INTERFACE · 模型接口</div><h1>Interface Card</h1></div>
+          <div class="aif-pill"><i class="aif-led ${ready ? '' : 'off'}"></i><span>${ready ? 'LIVE' : 'STANDBY'}</span></div></div>
+        ${c ? `<div class="aif-card" id="aifCard">
+          <div class="aif-ctop"><span>INTERFACE <b>${no(i)}</b></span><span>${protoOf(c.baseUrl)}</span></div>
+          <div class="aif-row">
+            <div class="aif-sq"><span class="aif-corner">API NODE</span><span class="aif-no">${no(i)}</span>
+              <span class="aif-model ${sz}">${escapeHtml(c.model || '未填模型')}</span><span class="aif-proto">${escapeHtml(c.name || '')}</span></div>
+            <div class="aif-metrics">
+              <div class="aif-m"><small>LATENCY 延迟</small><b>${c.lat ? c.lat + ' ms' : '—'}</b></div>
+              <div class="aif-m"><small>CALLS 调用</small><b>${bm.calls || 0} 次</b></div>
+              <div class="aif-m"><small>TOKENS 用量</small><b>${shortN((bm.prompt || 0) + (bm.completion || 0))}</b></div>
+            </div>
+          </div>
+          <div class="aif-url"><span class="aif-port"></span><span>${escapeHtml(c.baseUrl || '未填地址')}</span></div>
+          <div class="aif-key"><small>KEY</small><span>${escapeHtml(maskKey(c.apiKey))}</span>${c.apiKey ? '<button data-a="copy">COPY</button>' : ''}</div>
+          <div class="aif-acts"><button class="aif-btn ghost" data-a="edit">编辑 EDIT</button><button class="aif-btn dark" data-a="ping">握手 HANDSHAKE</button></div>
+        </div>` : `<div class="aif-card aif-empty">还没有接口。点下面「新建接口」，或用三步配好。</div>`}
+        <div class="aif-sec"><h2>Interfaces</h2><span>${ifs.length} 个接口</span></div>
+        <div class="aif-list">${ifs.map((x, j) => {
+          const u = stats.byModel[x.model] || {};
+          return `<div class="aif-slot ${x.id === (c && c.id) ? 'on' : ''}" data-id="${x.id}"><div class="aif-ssq">${no(j)}</div>
+            <div class="aif-smain"><div class="aif-sname">${escapeHtml(x.name || '接口 ' + no(j))}</div><div class="aif-ssub">${escapeHtml(x.model || '—')} · ${protoOf(x.baseUrl)}</div></div>
+            <div class="aif-sright"><div class="aif-slat">${x.lat ? x.lat + ' ms' : (u.calls ? u.calls + ' 次' : '—')}</div><div class="aif-sstate"><i class="${x.baseUrl && x.apiKey && x.model ? '' : 'off'}"></i>${x.id === (c && c.id) ? 'IN USE' : 'IDLE'}</div></div></div>`;
+        }).join('') || '<div class="aif-none">空</div>'}</div>
+        <div class="aif-sec"><h2>Parameters</h2><span>生成参数</span></div>
+        <div class="aif-pcard">
+          <div class="aif-param"><div class="aif-ph"><span>TEMPERATURE 温度</span><b id="vTemp">${Number(cfg.temperature ?? 0.7).toFixed(2)}</b></div><input type="range" min="0" max="1.5" step="0.05" value="${cfg.temperature ?? 0.7}" data-p="temperature"></div>
+          <div class="aif-param"><div class="aif-ph"><span>TOP P</span><b id="vTopP">${cfg.top_p != null && cfg.top_p !== '' ? Number(cfg.top_p).toFixed(2) : '默认'}</b></div><input type="range" min="0" max="1" step="0.05" value="${cfg.top_p ?? 1}" data-p="top_p"></div>
+          <div class="aif-param"><div class="aif-ph"><span>MAX TOKENS 最长输出</span><b id="vMax">${cfg.openai_max_tokens || '默认'}</b></div><input type="range" min="256" max="4096" step="64" value="${cfg.openai_max_tokens || 1200}" data-p="openai_max_tokens"></div>
+          <div class="aif-param"><div class="aif-ph"><span>SYSTEM 系统提示词</span></div><textarea class="aif-ta" data-p="systemPrompt" placeholder="设定助手的人设">${escapeHtml(cfg.systemPrompt || '')}</textarea></div>
+        </div>
+        <div class="aif-sec"><h2>Usage</h2><span>用量</span></div>`;
+      wrap.append(tkCard);
+      wrap.insertAdjacentHTML('beforeend', '<div class="aif-hint">配置只存在本机浏览器。OpenAI 兼容格式。用量只算接口真实返回的 usage。</div>');
+      bindIf();
+    }
+    function bindIf() {
+      wrap.querySelectorAll('.aif-slot').forEach(sl => sl.addEventListener('click', async () => {
+        if (sl.dataset.id === actId) return;
+        actId = sl.dataset.id; await saveIfs(); await applyActive(); await refreshTokenCard(); await paintIf();
+        toast('已切换到 ' + (act()?.name || '接口'));
+      }));
+      wrap.querySelector('[data-a="edit"]')?.addEventListener('click', () => openSheet(act()));
+      wrap.querySelector('[data-a="copy"]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(act().apiKey); toast('Key 已复制'); } catch (_) { toast('复制失败'); } });
+      wrap.querySelector('[data-a="ping"]')?.addEventListener('click', async (e) => {
+        const c = act(); const card = wrap.querySelector('#aifCard'); const btn = e.currentTarget;
+        if (!chatReady(c)) { toast('请先填完地址、Key 和模型'); return; }
+        if (card.classList.contains('scanning')) return;
+        card.classList.add('scanning'); btn.textContent = '握手中…';
+        await applyActive();
+        const t0 = performance.now(); let got = '';
+        try {
+          await streamChat([{ role: 'user', content: '只回复两个字：收到' }], t => { got += t; }, new AbortController().signal);
+          c.lat = Math.round(performance.now() - t0); await saveIfs();
+          toast(`握手成功 · ${c.lat} ms${got ? ' · ' + got.slice(0, 12) : ''}`, 3200);
+        } catch (err) { toast('握手失败：' + err.message, 4000); }
+        await refreshTokenCard(); await paintIf();
+      });
+      wrap.querySelectorAll('input[type=range][data-p]').forEach(r => {
+        const out = { temperature: 'vTemp', top_p: 'vTopP', openai_max_tokens: 'vMax' }[r.dataset.p];
+        r.addEventListener('input', () => { wrap.querySelector('#' + out).textContent = r.dataset.p === 'openai_max_tokens' ? r.value : Number(r.value).toFixed(2); });
+        r.addEventListener('change', async () => { const v = Number(r.value); await setConfig({ [r.dataset.p]: v }); cfg[r.dataset.p] = v; toast('已保存'); });
+      });
+      const ta = wrap.querySelector('textarea[data-p]');
+      ta?.addEventListener('change', async () => { await setConfig({ systemPrompt: ta.value.trim() }); cfg.systemPrompt = ta.value.trim(); toast('系统提示词已保存'); });
+    }
+    // 新建 / 编辑接口（底部弹层）
+    function openSheet(cur) {
+      const mask = el('div', { class: 'aif-mask' });
+      mask.innerHTML = `<div class="aif-sheet">
+        <div class="aif-shead"><b>${cur ? '编辑接口 · ' + no(ifs.indexOf(cur)) : '新建接口'}</b><button class="aif-x" data-a="x">×</button></div>
+        <div class="aif-presets">${PRESETS.map(pp => `<button data-b="${escapeHtml(pp.baseUrl)}" data-m="${escapeHtml(pp.model)}">${pp.name}</button>`).join('')}</div>
+        <label class="aif-field"><span>名称 NAME</span><input id="fN" placeholder="主接口" value="${escapeHtml(cur?.name || '')}"></label>
+        <label class="aif-field"><span>模型 MODEL</span><input id="fM" placeholder="deepseek-chat" value="${escapeHtml(cur?.model || '')}"></label>
+        <label class="aif-field"><span>接口地址 BASE URL</span><input id="fU" placeholder="https://api.openai.com/v1" value="${escapeHtml(cur?.baseUrl || '')}"></label>
+        <label class="aif-field"><span>API KEY</span><input id="fK" type="password" placeholder="sk-..." value="${escapeHtml(cur?.apiKey || '')}"></label>
+        <div class="aif-sbtns">${cur && ifs.length > 1 ? '<button class="aif-sbtn del" data-a="del">删除</button>' : ''}<button class="aif-sbtn cancel" data-a="x">取消</button><button class="aif-sbtn ok" data-a="ok">保存</button></div>
+      </div>`;
+      root.append(mask); requestAnimationFrame(() => mask.classList.add('on'));
+      const close = () => { mask.classList.remove('on'); setTimeout(() => mask.remove(), 240); };
+      mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+      mask.querySelectorAll('[data-a="x"]').forEach(b => b.addEventListener('click', close));
+      mask.querySelectorAll('.aif-presets button').forEach(b => b.addEventListener('click', () => {
+        mask.querySelector('#fU').value = b.dataset.b; mask.querySelector('#fM').value = b.dataset.m;
+        if (!mask.querySelector('#fN').value) mask.querySelector('#fN').value = b.textContent.trim();
+        toast(`已填入 ${b.textContent.trim()}，再填 Key 即可`);
+      }));
+      mask.querySelector('[data-a="del"]')?.addEventListener('click', async () => {
+        ifs = ifs.filter(x => x !== cur); if (actId === cur.id) { actId = ifs[0].id; await applyActive(); }
+        await saveIfs(); close(); await refreshTokenCard(); await paintIf(); toast('已删除');
+      });
+      mask.querySelector('[data-a="ok"]').addEventListener('click', async () => {
+        const v = { name: mask.querySelector('#fN').value.trim(), model: mask.querySelector('#fM').value.trim(), baseUrl: mask.querySelector('#fU').value.trim(), apiKey: mask.querySelector('#fK').value.trim() };
+        if (!v.model || !v.baseUrl) { toast('模型和地址要填'); return; }
+        if (cur) Object.assign(cur, v, (cur.baseUrl !== v.baseUrl || cur.model !== v.model) ? { lat: null } : {});
+        else { const n = { id: 'if' + Date.now(), ...v }; ifs.push(n); actId = n.id; }
+        await saveIfs(); if (!cur || cur.id === actId) await applyActive();
+        close(); await refreshTokenCard(); await paintIf(); toast(cur ? '接口已更新' : '已新建并切换');
+      });
+    }
+    const fab = el('button', { class: 'aif-fab', text: '＋ 新建接口 NEW INTERFACE' });
+    fab.addEventListener('click', () => openSheet(null));
+    await paintIf();
+    root.append(fab);
 
     // ===== 所有消耗 Token 的功能，集中列在 API 地址页 =====
     const tokenFuncs = el('div', { class: 'tk-func-card' });
@@ -549,38 +664,8 @@ export async function render(root, ctx) {
         <div class="tk-func-row"><span class="tk-func-ico">sparkle</span><div><b>语义检索（每次聊天）</b><small>开启向量检索后，每发一条消息都会 embed 一次你的输入用于相似度召回（单开接口，只计输入 token）；关闭检索则无此消耗</small></div><em>低</em></div>
         <div class="tk-func-row"><span class="tk-func-ico">regen</span><div><b>模型列表 / 图片识别</b><small>拉取模型为列目录请求（通常不计 token）；图片识别随发送消息增加图像 token</small></div><em>低</em></div>
       </div>
-      <div class="tk-func-foot">实际消耗以接口返回的 usage 为准；上方「Token 花费」统计的是累计真实用量。想省 token：关闭不用的翻译 / 主动发信息 / 焦虑连发，或调小「上下文条数」；向量接口相关用量在「设置 → 向量记忆接口」的统计与上方累计中均可查看。</div>`;
+      <div class="tk-func-foot">实际消耗以接口返回的 usage 为准；上方「Usage」统计的是累计真实用量。想省 token：关闭不用的翻译 / 主动发信息 / 焦虑连发，或调小「上下文条数」；向量接口相关用量在「设置 → 向量记忆接口」的统计与上方累计中均可查看。</div>`;
     root.append(tokenFuncs);
-
-    pane.querySelectorAll('.ios-preset').forEach(b => b.addEventListener('click', () => {
-      pane.querySelector('#f-base').value = b.dataset.b;
-      pane.querySelector('#f-model').value = b.dataset.m;
-      toast(`已填入 ${b.textContent.trim()}，再填 API Key 即可`);
-    }));
-    const collect = () => ({
-      baseUrl: pane.querySelector('#f-base').value.trim(),
-      apiKey: pane.querySelector('#f-key').value.trim(),
-      model: pane.querySelector('#f-model').value.trim(),
-      systemPrompt: pane.querySelector('#f-sys').value.trim(),
-      temperature: parseFloat(pane.querySelector('#f-temp').value) || 0.7,
-    });
-    pane.querySelector('#f-save').addEventListener('click', async () => {
-      const c = collect();
-      await setConfig(c); cfg.model = c.model; await refreshTokenCard();
-      toast('配置已保存'); ctx.emit?.('config-changed');
-    });
-    pane.querySelector('#f-test').addEventListener('click', async (e) => {
-      const btn = e.currentTarget; const c = collect();
-      if (!chatReady(c)) { toast('请先填完地址、Key 和模型'); return; }
-      await setConfig(c);
-      btn.disabled = true; btn.textContent = '测试中…';
-      try {
-        let got = '';
-        await streamChat([{ role: 'user', content: '只回复两个字：收到' }], t => { got += t; }, new AbortController().signal);
-        toast(got ? `连接成功：${got.slice(0, 20)}` : '连接成功（无返回内容）', 3600);
-      } catch (err) { toast('测试失败：' + err.message, 4000); }
-      finally { btn.disabled = false; btn.textContent = '测试连接'; cfg.model = c.model; await refreshTokenCard(); }
-    });
   }
 
   // ---------- 向量记忆接口子页（单开，独立于主聊天 API）----------
@@ -735,7 +820,7 @@ export async function render(root, ctx) {
     barFlat();
     root.classList.remove('app-dm');
     try {
-      const { render: renderMasks } = await import('./masks.js?v=20261227153339');
+      const { render: renderMasks } = await import('./masks.js?v=20261227153815');
       await renderMasks(root, ctx, () => main());
     } catch (e) {
       toast('面具页加载失败：' + (e.message || e));
@@ -764,7 +849,7 @@ export async function render(root, ctx) {
   async function neteasePanel() {
     barSub('网易云音乐');
     root.classList.remove('app-dm');
-    const N = await import('../system/netease.js?v=20261227153339');
+    const N = await import('../system/netease.js?v=20261227153815');
     let poll = 0;
     const stop = () => { clearInterval(poll); poll = 0; };
     const pane = el('div', { class: 'ios-form ne-pane' });
@@ -832,7 +917,7 @@ export async function render(root, ctx) {
   async function qqPanel() {
     barSub('QQ 音乐');
     root.classList.remove('app-dm');
-    const Q = await import('../system/qqmusic.js?v=20261227153339');
+    const Q = await import('../system/qqmusic.js?v=20261227153815');
     let poll = 0, chs = null;
     const stop = () => { clearInterval(poll); poll = 0; };
     const pane = el('div', { class: 'ios-form ne-pane' });
