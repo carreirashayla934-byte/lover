@@ -272,7 +272,7 @@ body {
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261228054258');
+  background-image: url('../assets/glyphs-sheet.png?v=20261228054705');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -280,12 +280,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261228054258');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261228054705');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261228054258'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261228054705'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261228054258');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261228054705');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -333,3 +333,7 @@ body {
 .win-msg .chat-wrap.gg-chat .msg-bubble-other.gg-b { color: #111 !important; }
 .win-msg .chat-wrap.gg-chat .msg-bubble-self.gg-b { color: #0b1a33 !important; }
 .win-msg .chat-wrap.gg-chat.gg-dark .gg-b { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+
+/* 线下模式动作/神态：居中、时间下面、灰色宋体（2026-12-28 用户） */
+.msg-act{ text-align:center; color:#8e8e93; font-family:"Songti SC","STSong","Noto Serif SC","QixianSourceHanSerifLight","SimSun",serif; font-size:calc(var(--chat-font,14px) - 1px); line-height:1.7; padding:4px 34px; margin:4px 0; white-space:pre-wrap; }
+.chat-wrap.gg-dark .msg-act{ color:rgba(255,255,255,.72); text-shadow:0 1px 2px rgba(0,0,0,.35); }
