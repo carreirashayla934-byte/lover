@@ -353,6 +353,9 @@ export class LiquidGlass {
   buildElements(frame, bleed, scaleX, scaleY) {
     const own = surfaceProps(this.options);
     if (!this.targets.length) {
+      // 小手机补丁（2026-12-27）：给了 targets 但一个都没有（滚动后屏幕上没有文字气泡 / 卡片还没渲染）时什么都不画。
+      // 原逻辑会把整个容器当成一块玻璃，聊天页和设置页因此整屏被折射扭曲。
+      if (this.options.targets) return [];
       return [{
         id: 'surface',
         x: bleed,

@@ -5,7 +5,7 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261227170551';
+import { kvGet } from '../store.js?v=20261227224129';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
@@ -23,7 +23,7 @@ export async function mount() {
   const url = wpUrl();
   if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170551');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227224129');
     if (my !== seq || !LiquidGlass.isSupported()) return;
     img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
@@ -59,8 +59,11 @@ const CHAT_MATERIAL = { ...MATERIAL, refraction: 46, tint: 0.6, body: 0.9, highl
 // 背景亮度：暗图 → 烟灰玻璃 + 白字；亮图 → 透明玻璃 + 深字（指南里的「随亮度变」）
 function luma(im) { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return t / (d.length / 4) / 255; } catch (_) { return .6; } }
 let chatLg = null, chatSeq = 0, chatIO = null, chatMO = null;
-export function unmountChat() {
+export function unmountChat(wrap) {
   chatSeq++;
+  if (wrap) wrap.classList.remove('gg-chat', 'gg-dark');
+  document.querySelectorAll('.gg-b').forEach(b => b.classList.remove('gg-b'));
+  document.querySelectorAll('.msg-bubble-self, .msg-bubble-other').forEach(b => { b.__gg = 0; });
   try { chatLg?.destroy(); } catch (_) {} chatLg = null;
   try { chatIO?.disconnect(); chatMO?.disconnect(); } catch (_) {} chatIO = chatMO = null;
 }
@@ -69,9 +72,9 @@ export async function mountChat(wrap) {
   if (!wrap) return;
   wrap.classList.remove('gg-chat');
   const m = (wrap.style.backgroundImage || '').match(/url\("?(.*?)"?\)/);
-  if (kvGet('optics', true) === false || !m) return;
+  if (kvGet('chatGlass', true) === false || !m) return;   // 聊天设置 › 玻璃气泡
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170551');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227224129');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = m[1]; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
@@ -102,11 +105,11 @@ async function mountWin(win) {
   try { winLg.get(win)?.destroy(); } catch (_) {} winLg.delete(win); win.classList.remove('gg-win');
   const url = wpUrl(); if (!isDeep() || !url || !document.body.contains(win)) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227170551');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261227224129');
     if (!LiquidGlass.isSupported()) return;
     const im = new Image(); im.src = url; await im.decode().catch(() => {}); if (!im.naturalWidth) return;
     const g = new LiquidGlass(win, { targets: '.g-surf', backdrop: { source: im, fit: 'cover', anchor: document.getElementById('wallpaper') || win },
-      material: { ...MATERIAL, tint: 0.5, body: 0.85 }, tint: 0.4, tintTone: document.getElementById('phone')?.classList.contains('theme-dark') ? 'dark' : 'light', fallback: 'none', maxDpr: 2 });
+      material: { ...MATERIAL, tint: 0.12, body: 0.5 }, tint: 0.1, tintTone: (document.getElementById('phone')?.classList.contains('theme-dark') || document.getElementById('phone')?.dataset.wpTone === 'dark') ? 'dark' : 'light', fallback: 'none', maxDpr: 2 });
     winLg.set(win, g); await g.ready;
     if (win.getAttribute('data-liquid-glass') === 'webgl') win.classList.add('gg-win');
     let raf = 0; win.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; g.refresh(); }); }, { passive: true, capture: true });

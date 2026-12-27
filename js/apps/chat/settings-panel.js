@@ -1,13 +1,13 @@
 // 聊天右上角「···」聊天设置：DOM 结构 + 各项接线（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261227170551';
-import * as store from '../../store.js?v=20261227170551';
-import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize } from '../../translation.js?v=20261227170551';
-import * as proactive from '../../proactive.js?v=20261227170551';
-import * as characterState from '../../character-state.js?v=20261227170551';
-import { glyphForIcon } from '../../app-icons.js?v=20261227170551';
-import * as chatPrefs from '../../chat-prefs.js?v=20261227170551';
-import * as anxiety from '../../anxiety.js?v=20261227170551';
-import { fmtTime } from './view-base.js?v=20261227170551';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261227224129';
+import * as store from '../../store.js?v=20261227224129';
+import { getTransConfig, setTransConfig, LANG_OPTIONS, langLabel, translationCacheSize } from '../../translation.js?v=20261227224129';
+import * as proactive from '../../proactive.js?v=20261227224129';
+import * as characterState from '../../character-state.js?v=20261227224129';
+import { glyphForIcon } from '../../app-icons.js?v=20261227224129';
+import * as chatPrefs from '../../chat-prefs.js?v=20261227224129';
+import * as anxiety from '../../anxiety.js?v=20261227224129';
+import { fmtTime } from './view-base.js?v=20261227224129';
 const emitMsgChange = (chatId) => window.dispatchEvent(new CustomEvent('chat-message-changed', { detail: { chatId } }));
 const emitFavChanged = () => window.dispatchEvent(new CustomEvent('favorite-changed'));
 // ===== 聊天右上角「···」里的聊天设置：完整 DOM 结构 =====
@@ -101,6 +101,7 @@ export const CHAT_SETTINGS_HTML = `
           <div class="sec-title">外观 <span class="sec-en">APPEARANCE</span></div>
           <div class="card">
             ${csRow('moon', '深色气泡', '黑白极简配色', '<input class="switch" type="checkbox" data-cs="darkBubble" />')}
+            ${csRow('sparkle', '玻璃气泡', '有聊天背景图时，文字气泡变液态玻璃', '<input class="switch" type="checkbox" data-gg-chat />')}
             ${csRow('settings', '气泡样式', '圆角 / 方角 / 极简', `<div class="sel-wrap"><select class="sel" data-cs="bubbleShape"><option value="round">大圆角</option><option value="square">方角</option><option value="minimal">极简</option></select><span class="chev"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>`)}
             <div class="row row-slider">
               <div class="tile">${csIc('doc')}</div>
@@ -594,6 +595,18 @@ export async function wireChatDesignSettings(body, chat, ctx, page, currentChatI
       await anxiety.setSettings({ enabled: axSw.checked });
       if (!axSw.checked) anxiety.stop();
       toast(axSw.checked ? '已开启焦虑连发' : '已关闭焦虑连发');
+    });
+  }
+
+  // ---- 玻璃气泡开关（全局 kv chatGlass，默认开；2026-12-27 用户要求放进聊天设置）----
+  const ggSw = body.querySelector('[data-gg-chat]');
+  if (ggSw) {
+    ggSw.checked = store.kvGet('chatGlass', true) !== false;
+    ggSw.addEventListener('change', async () => {
+      await store.kvSet('chatGlass', ggSw.checked);
+      const wrap = document.getElementById('chatWrap');
+      import('../../system/global-glass.js?v=20261227224129').then(G => ggSw.checked ? G.mountChat(wrap) : G.unmountChat(wrap)).catch(() => {});
+      toast(ggSw.checked ? '玻璃气泡已开启' : '玻璃气泡已关闭');
     });
   }
 

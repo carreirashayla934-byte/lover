@@ -2,7 +2,7 @@
 // glassStyle: 'liquid'（用户 iOS26 透明 CSS 方案，默认）| 'webgl'（原 v3 折射方案）
 // liquidGlobal: 1/0，全局液态（把玻璃扩展到导航栏/卡片/列表/弹窗/底栏）。
 // 两个开关都落到 kv；applyGlass 只在 #phone 上切类，零 DOM 重建、即时生效。
-import { kvGet, kvSet } from './store.js?v=20261227170551';
+import { kvGet, kvSet } from './store.js?v=20261227224129';
 
 export const DEFAULT_STYLE = 'liquid';
 
@@ -80,7 +80,8 @@ function classify(el, dark, W, H) {
   if (r.width < 44 || r.height < 26) return;
   // 整页底才透明：几乎铺满屏、没有大圆角。之前 55% 高就算整页，相册网格 / 群组卡这种大卡片被当成页面，整块全透
   const rad = parseFloat(cs.borderTopLeftRadius) || 0;
-  if (r.width >= W * 0.92 && r.height >= H * 0.8 && rad < 10) el.classList.add('g-page');
+  // 窗口的直接子层（.app-body 等）永远是整页底：打开动画中途量到的尺寸不准，曾被误判成一整块玻璃卡（2026-12-27）
+  if (el.parentElement?.classList.contains('window') || (r.width >= W * 0.92 && r.height >= H * 0.8 && rad < 10)) el.classList.add('g-page');
   else el.classList.add('g-surf');
 }
 function sweep() {

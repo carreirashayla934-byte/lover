@@ -94,8 +94,8 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
 #phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58,.app-icon__box--glyph){background-color:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261227170551')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261227170551')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261227224129')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261227224129')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"]::before{background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(238,238,240,.7))}
 #phone[data-wp-tone="dark"] .widget-card{color:#F2F3F5;--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
@@ -130,3 +130,18 @@
   border: 1px solid var(--lg-edge, rgba(255,255,255,.6)); box-shadow: var(--lg-shadow, 0 6px 16px rgba(0,0,0,.12)) !important;
 }
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--ln { color: #f2f3f5 !important; }
+
+/* ===== 设置页背景 = 桌面壁纸原图，不磨砂（2026-12-27 用户：跟随主界面壁纸，不要磨砂，要透的） =====
+   窗口底层不再模糊/泛白，直接露出 #wallpaper；只留极淡一层压色保证字能看清。卡片也只留很淡的底。 */
+#phone[data-glass-on] .window[data-app="settings"]::before{background:rgba(255,255,255,.06)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#phone[data-glass-on] .window[data-app="settings"] .g-surf{--ga:.22}
+#phone[data-glass-on] .window[data-app="settings"] .appbar,#phone[data-glass-on].liquid-global .window[data-app="settings"] .win-ios .appbar,#phone[data-glass-on] .window[data-app="settings"] .win-ios .appbar{background-color:transparent!important;background-image:none!important;background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent!important}
+/* 暗壁纸 / 深色主题：压一层淡黑，字和卡片一起反白 */
+#phone.theme-dark[data-glass-on] .window[data-app="settings"]::before,
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"]::before{background:rgba(0,0,0,.18)!important}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"]{--c-ink:#F2F3F5;--c-ink-soft:#d4d7dc;--c-ink-mute:#a7acb4;--c-line:rgba(255,255,255,.16);color:#F2F3F5}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .g-surf{background-color:rgba(28,28,32,var(--ga))!important;background-image:none!important;border-color:rgba(255,255,255,.18)!important}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"]{--c-line-soft:rgba(255,255,255,.12)}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .iset-row__ico{background:#F2F3F5;color:#111214}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .tex-pill{border-color:rgba(255,255,255,.28)}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .tex-pill.on{background:#F2F3F5!important;color:#111214!important;border-color:#F2F3F5!important}
