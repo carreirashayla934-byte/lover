@@ -1,0 +1,34 @@
+/* 聊天卡片 · 照用户参考 IMG_2607–2609（2026-12-27）
+   Pay Cash：深灰圆角卡，白色 Pay Cash，超大粗体金额，备注一行；退还 = 灰色划线（更深的底）
+   Music：浅灰卡，封面 + 粗歌名 + 灰色 Music + 圆形播放键；有歌词时 = 歌词卡（封面+大字歌词+时间，分隔线，歌名，Music，往下渐蓝灰） */
+.cc-apl { vertical-align: -0.12em; margin-right: 1px; }
+.cc-pay.cc-pay2 { width: 236px !important; box-sizing: border-box; padding: 16px 20px 16px !important; border: 0 !important; border-radius: 26px !important;
+  background: #48484a !important; color: #fff !important; box-shadow: none !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif !important; }
+.cc-pay2.is-back { background: #262629 !important; }
+.cc-pay2 .cc-pay__brand { display: flex; align-items: center; gap: 1px; font-size: 16px; font-weight: 600; letter-spacing: .1px; color: #fff; opacity: 1; margin: 0; }
+.cc-pay2 .cc-pay__brand .cc-apl { width: 17px; height: 17px; }
+.cc-pay2 .cc-pay__amt { margin-top: 4px; font-size: 40px !important; line-height: 1.08; font-weight: 800 !important; letter-spacing: -.5px; color: #fff !important; text-decoration: none; opacity: 1 !important; }
+.cc-pay2.is-back .cc-pay__amt { color: #a1a1a6 !important; text-decoration: line-through !important; text-decoration-thickness: 2.5px !important; text-decoration-color: #a1a1a6 !important; }
+.cc-pay2 .cc-pay__note { margin-top: 6px; font-size: 16px; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-pay2 .cc-pay__st2 { margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.45); }
+.cc-pay2.is-wait .cc-pay__st2 { color: rgba(255,255,255,.75); }
+
+.cc-music { width: 262px !important; box-sizing: border-box; gap: 12px !important; padding: 12px 12px 12px 12px !important; border-radius: 26px !important;
+  background: #e9e9eb !important; color: #000 !important; box-shadow: none !important; border: 0 !important; }
+.cc-music .cc-music__art { width: 66px !important; height: 66px !important; border-radius: 10px !important; flex: none; background-size: cover; background-position: center; background-color: #c7c7cc; display: grid; place-items: center; color: #fff; }
+.cc-music .cc-music__txt { min-width: 0; flex: 1; }
+.cc-music .cc-music__txt b { white-space: normal !important; text-overflow: clip !important; font-size: 20px; line-height: 1.12; font-weight: 800; letter-spacing: -.2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-music .cc-music__txt small { display: flex; align-items: center; margin-top: 6px; font-size: 16px; font-weight: 600; color: #8e8e93; }
+.cc-music .cc-music__txt small svg:not(.cc-apl) { display: none; }
+.cc-music .cc-music__play { width: 46px !important; height: 46px !important; border-radius: 50% !important; border: 0; flex: none; margin-left: auto; background: #d1d1d6 !important; color: #000 !important; display: grid; place-items: center; }
+.cc-music .cc-music__play svg { width: 20px; height: 20px; }
+
+.cc-lyric { display: block !important; width: 276px !important; padding: 18px 18px 16px !important; background: linear-gradient(180deg, #ebebef 0%, #dcdde3 55%, #b9bcc7 100%) !important; }
+.cc-lyric__top { display: flex; align-items: center; gap: 14px; }
+.cc-lyric .cc-music__art { width: 74px !important; height: 74px !important; border-radius: 12px !important; }
+.cc-lyric__l { margin: 0; font-size: 17px; line-height: 1.32; font-weight: 800; color: #000; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-lyric__t { text-align: right; font-size: 13px; font-weight: 600; color: #3a3a3c; margin-top: 4px; padding-bottom: 8px; border-bottom: 1.5px solid rgba(60,60,67,.22); font-variant-numeric: tabular-nums; }
+.cc-lyric__bot { margin-top: 10px; }
+.cc-lyric__bot b { display: block; font-size: 19px; font-weight: 800; color: #000; }
+.cc-lyric__bot small { display: flex; align-items: center; margin-top: 2px; font-size: 15px; font-weight: 500; color: #1c1c1e; }

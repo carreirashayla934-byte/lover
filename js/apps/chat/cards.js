@@ -3,12 +3,13 @@
 // TA 也能发：回复里单独一条写标签，这里解析成卡片或动作：
 //   ［音乐：歌名｜歌手］ ［位置：地名｜距离］ ［亲属卡：每月额度］
 //   ［收下转账］ ［退还转账］ ［收下亲属卡］ ［退还亲属卡］
-import { el, escapeHtml, toast } from '../../ui.js?v=20261227164926';
-import * as store from '../../store.js?v=20261227164926';
-import { getChatPrefs } from '../../chat-prefs.js?v=20261227164926';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261227165209';
+import * as store from '../../store.js?v=20261227165209';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261227165209';
 
-import { applyVoice } from '../../system/persona-rituals.js?v=20261227164926';
-import * as TTS from '../../system/tts.js?v=20261227164926';
+import { applyVoice } from '../../system/persona-rituals.js?v=20261227165209';
+import * as TTS from '../../system/tts.js?v=20261227165209';
+export const APPLE = '<svg class="cc-apl" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.5.6 2.6.6c1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.2 1.1-2.3 0 0-2.1-.8-2.1-3zM14.5 6.5c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.5-.8 2.4.9.1 1.8-.4 2.4-1.1z"/></svg>';
 export const CARD_TYPES = ['music', 'location', 'familycard', 'redpacket', 'voice'];
 
 export const CARD_RULE = '【卡片·钱·你真的能发】你不只会打字，还能像真人一样发卡片、发钱。下面这些标签会直接变成真的卡片，钱会真的进对方的钱包：'
@@ -16,7 +17,7 @@ export const CARD_RULE = '【卡片·钱·你真的能发】你不只会打字�
   + '\n- 「［转账：金额｜备注］」转账。对方说没钱、想买东西、要交钱、生病、打车、吃饭你想请客时用，金额要符合场景。'
   + '\n- 「［亲属卡：每月额度］」送亲属卡，让对方每月花你的钱。关系亲近、想长期照顾对方、对方经济紧张、或你本来就大方宠人时送；额度按你的身份来（如 500、2000、10000）。'
   + '\n- 「［语音：你要说的话］」发一条语音。想撒娇、哄人、困了懒得打字、在走路、情绪上头、想让对方听听你的声音时用；里面写你嘴上说的原话，口语，可以带语气词，不写动作和旁白。'
-  + '\n- 「［音乐：歌名｜歌手］」分享真实存在的歌；「［位置：地名｜大概距离］」发位置。'
+  + '\n- 「［音乐：歌名｜歌手］」分享真实存在的歌，想让对方看到某句歌词就写「［音乐：歌名｜歌手｜那句歌词］」（歌词要是真的）；「［位置：地名｜大概距离］」发位置。'
   + '\n- 对方给你发的红包、转账、亲属卡你还没处理时，按性格决定：「［领取红包］」「［收下转账］」「［退还转账］」「［收下亲属卡］」「［退还亲属卡］」。'
   + '\n规则：只要你这一轮说了要给钱、发红包、转账、送卡，就必须在 messages 里真的单独放一条对应标签，绝不能只用嘴说「给你转了」「红包发你了」却不发标签。标签单独成一条，前后不带别的字。合适就用，不必每轮都用。';
 
@@ -33,7 +34,7 @@ export function extractCardTags(segments) {
       const parts = String(arg).split(/[｜|/／]/).map(x => x.trim()).filter(Boolean);
       const before = acts.length;
       if (k === '语音' && String(arg).trim()) { const t = String(arg).trim(); acts.push({ type: 'voice', extra: { text: t, sec: voiceSec(t) } }); }
-      else if (k === '音乐' && parts[0]) acts.push({ type: 'music', extra: { title: parts[0], artist: parts[1] || '' } });
+      else if (k === '音乐' && parts[0]) acts.push({ type: 'music', extra: { title: parts[0], artist: parts[1] || '', lyric: parts.slice(2).join(' ') } });
       else if (k === '位置' && parts[0]) acts.push({ type: 'location', extra: { name: parts[0], dist: parts[1] || '' } });
       else if (k === '亲属卡') acts.push({ type: 'familycard', extra: { limit: money(parts[0], 1000), status: 'pending' } });
       else if (k === '红包') acts.push({ type: 'redpacket', extra: { amount: money(parts[0], 6.66), greeting: parts.slice(1).join(' ') || '恭喜发财，大吉大利', status: 'pending' } });
@@ -80,7 +81,7 @@ const MAP = `<svg class="cc-map__svg" viewBox="0 0 240 110" preserveAspectRatio=
   <g transform="translate(120 34)"><path d="M0-16a9 9 0 0 1 9 9c0 7-9 17-9 17S-9 0-9-7a9 9 0 0 1 9-9z" fill="#ef5a4c" stroke="#fff" stroke-width="1.5"/><circle cy="-7" r="3" fill="#fff"/></g></svg>`;
 
 const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.6"/><path d="M5 8.2c2.2 1.9 4.5 2.8 7 2.8s4.8-.9 7-2.8"/><circle cx="12" cy="11.2" r="1.9"/></svg>';
-const W = () => import('../../system/wallet.js?v=20261227164926');
+const W = () => import('../../system/wallet.js?v=20261227165209');
 const fmtY = (n) => '¥' + (Number(n) || 0).toFixed(2);
 
 function av(src, name) {
@@ -104,9 +105,15 @@ export function cardHtml(m, mine, chat, me) {
       <div class="cc-voice__txt"><p>${escapeHtml(text)}</p></div>
       <div class="cc-voice__foot"><small>VOICE</small><button class="cc-voice__tt">${open ? '收起' : '转文字'}</button></div></div>`;
   }
+  if (m.type === 'music' && x.lyric) {
+    // 歌词卡（用户参考 IMG_2607/2609）：封面 + 大字歌词 + 0:52，分隔线下歌名 + Music
+    return `<div class="cc-music cc-lyric" data-cc="music"><div class="cc-lyric__top"><div class="cc-music__art"${x.cover ? ` style="background-image:url('${escapeHtml(x.cover)}')"` : ''}>${x.cover ? '' : NOTE}</div>
+      <p class="cc-lyric__l">${escapeHtml(x.lyric)}</p></div><div class="cc-lyric__t">${x.at || '0:30'}</div>
+      <div class="cc-lyric__bot"><b>${escapeHtml(x.title || '')}</b><small>${APPLE}Music</small></div></div>`;
+  }
   if (m.type === 'music') {
     return `<div class="cc-music" data-cc="music"><div class="cc-music__art"${x.cover ? ` style="background-image:url('${escapeHtml(x.cover)}')"` : ''}>${x.cover ? '' : NOTE}</div>
-      <div class="cc-music__txt"><b>${escapeHtml(x.title || '')}</b><span>${escapeHtml(x.artist || '')}</span><small>${NOTE}Music</small></div>
+      <div class="cc-music__txt"><b>${escapeHtml(x.title || '')}</b><small>${APPLE}Music</small></div>
       <button class="cc-music__play" aria-label="播放">${PLAY}</button></div>`;
   }
   if (m.type === 'location') {
@@ -134,7 +141,7 @@ export function bindCard(node, m, ctx) {
   const box = node.querySelector('[data-cc]'); if (!box) return;
   const x = m.extra || {};
   if (m.type === 'music') {
-    import('../../system/music-player.js?v=20261227164926').then(async (MP) => {
+    import('../../system/music-player.js?v=20261227165209').then(async (MP) => {
       if (!x.cover) try { const hit = await MP.lookupPreview({ title: x.title, artist: x.artist }); if (hit?.artwork) { const art = box.querySelector('.cc-music__art'); if (art) { art.style.backgroundImage = `url('${hit.artwork}')`; art.innerHTML = ''; } } } catch (_) {}
       box.addEventListener('click', () => { MP.play({ title: x.title, artist: x.artist }); toast('正在播放 ' + x.title); });
     }).catch(() => {});
@@ -268,7 +275,7 @@ export async function resolveLatest(msgs, kind, status) {
     await setStatus(m, status);
     if (kind === 'transfer' && status === 'returned') {
       // 退回的钱回到零钱
-      try { const W = await import('../../system/wallet.js?v=20261227164926'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
+      try { const W = await import('../../system/wallet.js?v=20261227165209'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
     }
     return m;
   }
@@ -281,7 +288,7 @@ export function sendSheet(kind, host, onSend) {
   const sheet = el('div', { class: 'modal-sheet' });
   const F = {
     voice: ['发语音', [['text', '要说的话', '会变成一条语音，对方能点开听、转文字']]],
-    music: ['分享音乐', [['title', '歌名', '例如：晴天'], ['artist', '歌手（可选）', '例如：周杰伦']]],
+    music: ['分享音乐', [['title', '歌名', '例如：晴天'], ['artist', '歌手（可选）', '例如：周杰伦'], ['lyric', '想让 TA 看的那句歌词（可选）', '填了就显示成歌词卡']]],
     location: ['发送位置', [['name', '地点', '例如：我家楼下的便利店'], ['dist', '距离（可选）', '例如：2 千米']]],
     familycard: ['亲属卡', [['limit', '每月额度（¥）', '1000']]],
     redpacket: ['发红包', [['amount', '金额（¥）', '52.00'], ['greeting', '祝福语', '恭喜发财，大吉大利']]],
