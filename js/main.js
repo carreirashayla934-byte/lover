@@ -1,35 +1,35 @@
 // 启动入口：初始化数据层、锁屏、桌面、液态玻璃、全局交互。
-import { APPS, DOCK_IDS, getApp, EXTRA_APPS } from './registry.js?v=20261227152431';
-import { openApp, goHome, currentApps } from './router.js?v=20261227152431';
-import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261227152431';
-import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261227152431';
-import { getConfig, chatReady } from './api.js?v=20261227152431';
-import { createOptics, refreshAll } from './optics.js?v=20261227152431';
-import { applyGlass } from './glass.js?v=20261227152431';
-import { startReminderLoop, nextOccurrence } from './notify.js?v=20261227152431';
-import { initLockscreen } from './lockscreen.js?v=20261227152431';
-import { initChrome } from './chrome.js?v=20261227152431';
-import { startProactive } from './proactive.js?v=20261227152431';
-import { initMsgPopup } from './msg-popup.js?v=20261227152431';
-import { initEventBridge } from './event-bridge.js?v=20261227152431';
-import * as sound from './sound.js?v=20261227152431';
-import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261227152431';
-import { applyIconSize } from './icon-size.js?v=20261227152431';
-import { appIcon } from './app-icons.js?v=20261227152431';
-import { appLineIcon } from './app-line-icons.js?v=20261227152431';
-import { appIcon58, appGlass } from './app-icons-58.js?v=20261227152431';
-import { initInnerLogic } from './inner-logic.js?v=20261227152431';
-import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261227152431';
-import { initStateRound } from './state-round.js?v=20261227152431';
-import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261227152431';
-import { initStatusSandbox } from './status-sandbox.js?v=20261227152431';
-import { initGroupEngine } from './group-engine.js?v=20261227152431';
-import { initMessageEffects } from './message-effects.js?v=20261227152431';
-import { initRegexScopes } from './regex-scopes.js?v=20261227152431';
-import { initPushService } from './push-service.js?v=20261227152431';
-import { initSakuga } from './sakuga.js?v=20261227152431';
-import { APP_LINE } from './app-icons-line.js?v=20261227152431';
-import * as DW from './desk-widgets.js?v=20261227152431';
+import { APPS, DOCK_IDS, getApp, EXTRA_APPS } from './registry.js?v=20261227153049';
+import { openApp, goHome, currentApps } from './router.js?v=20261227153049';
+import { $, el, icon, legacyIcon, toast, confirmDialog } from './ui.js?v=20261227153049';
+import { kvGet, kvSet, openDB, getAll, put, getMedia } from './store.js?v=20261227153049';
+import { getConfig, chatReady } from './api.js?v=20261227153049';
+import { createOptics, refreshAll } from './optics.js?v=20261227153049';
+import { applyGlass } from './glass.js?v=20261227153049';
+import { startReminderLoop, nextOccurrence } from './notify.js?v=20261227153049';
+import { initLockscreen } from './lockscreen.js?v=20261227153049';
+import { initChrome } from './chrome.js?v=20261227153049';
+import { startProactive } from './proactive.js?v=20261227153049';
+import { initMsgPopup } from './msg-popup.js?v=20261227153049';
+import { initEventBridge } from './event-bridge.js?v=20261227153049';
+import * as sound from './sound.js?v=20261227153049';
+import { primeAnxiety, allStates, decayStates } from './character-state.js?v=20261227153049';
+import { applyIconSize } from './icon-size.js?v=20261227153049';
+import { appIcon } from './app-icons.js?v=20261227153049';
+import { appLineIcon } from './app-line-icons.js?v=20261227153049';
+import { appIcon58, appGlass } from './app-icons-58.js?v=20261227153049';
+import { initInnerLogic } from './inner-logic.js?v=20261227153049';
+import { initInnerArchiveUI } from './inner-archive-ui.js?v=20261227153049';
+import { initStateRound } from './state-round.js?v=20261227153049';
+import { initAppThoughtBridge } from './app-thought-bridge.js?v=20261227153049';
+import { initStatusSandbox } from './status-sandbox.js?v=20261227153049';
+import { initGroupEngine } from './group-engine.js?v=20261227153049';
+import { initMessageEffects } from './message-effects.js?v=20261227153049';
+import { initRegexScopes } from './regex-scopes.js?v=20261227153049';
+import { initPushService } from './push-service.js?v=20261227153049';
+import { initSakuga } from './sakuga.js?v=20261227153049';
+import { APP_LINE } from './app-icons-line.js?v=20261227153049';
+import * as DW from './desk-widgets.js?v=20261227153049';
 
 const QUOTES = [
   '今天也要好好生活呀。',
@@ -163,7 +163,7 @@ function deskApps() {
 async function loadCustomDesk() {
   try {
     const rows = ((await getAll('customApps')) || []).filter(a => a.onDesk && a.enabled !== false).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    const { deskEntry } = await import('./apps/appmarket.js?v=20261227152431');
+    const { deskEntry } = await import('./apps/appmarket.js?v=20261227153049');
     EXTRA_APPS.splice(0, EXTRA_APPS.length, ...rows.map(deskEntry));
   } catch (_) {}
 }
@@ -177,14 +177,6 @@ function getOrderedApps() {
   return sorted;
 }
 
-function saveGridOrder() {
-  // 当前页的图标顺序（拖动后）写回全局有序列表的对应位置，避免丢失其它页的 App
-  const pageIds = [...$('#app-grid').querySelectorAll('.app-icon')].map(n => n.dataset.appId).filter(Boolean);
-  const global = getOrderedApps().map(a => a.id);
-  const start = appIndexOf(currentPage) * APPS_PER_PAGE;
-  pageIds.forEach((id, i) => { if (start + i < global.length) global[start + i] = id; });
-  kvSet(ORDER_KEY, global);
-}
 
 function enterEditMode() {
   if (editing) return;
@@ -226,25 +218,17 @@ function bindGridIconDrag(btn) {
     if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) cancelTimer();
     if (!editing || dragEl !== btn) return;
     e.preventDefault?.();
-    const grid = $('#app-grid');
-    btn.style.visibility = 'hidden';
-    const under = document.elementFromPoint(e.clientX, e.clientY);
-    btn.style.visibility = '';
-    const target = under && under.closest('.app-icon');
-    if (target && target !== btn && target.parentElement === grid && target !== lastTarget) {
-      lastTarget = target;
-      const kids = [...grid.children];
-      if (kids.indexOf(btn) < kids.indexOf(target)) target.after(btn); else target.before(btn);
-    } else if (!target) lastTarget = null;
-    follow(e.clientX, e.clientY);
+    follow(e.clientX, e.clientY);   // 只跟手，别的图标不让位、不重排
+    lastTarget = { x: e.clientX, y: e.clientY };
   };
   const onUp = () => {
     cancelTimer();
     if (dragEl !== btn) return;
     btn.classList.remove('is-dragging');
     btn.style.transform = '';
-    dragEl = null; lastTarget = null;
-    saveGridOrder();
+    dragEl = null;
+    const pt = lastTarget; lastTarget = null;
+    if (pt) dropIconAt(btn.dataset.appId, pt.x, pt.y);
   };
   btn.addEventListener('pointerdown', onDown);
   btn.addEventListener('pointermove', onMove);
@@ -254,6 +238,35 @@ function bindGridIconDrag(btn) {
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
   // 编辑态下点击图标不打开 App
   btn.addEventListener('click', (e) => { if (editing) e.stopPropagation(); }, true);
+}
+
+// 松手：落在空格就放进去；落在别的图标上两个互换；落在小组件上弹回；拖出左右边缘放到上一页/下一页第一个空格
+function dropIconAt(id, x, y) {
+  const grid = $('#app-grid'); if (!grid || !id) return;
+  const gr = grid.getBoundingClientRect(), cs = getComputedStyle(grid);
+  const gapX = parseFloat(cs.columnGap) || 8, gapY = parseFloat(cs.rowGap) || 22;
+  const icon = grid.querySelector('.app-icon'); const rowH = (icon ? icon.offsetHeight : 90) + gapY;
+  const ap = appIndexOf(currentPage);
+  const { slots, occ, key } = slotMap();
+  const me = slots[id]; if (!me) return;
+  let p = ap, r, c;
+  if (x < gr.left + 4 || x > gr.right - 4) {
+    p = ap + (x < gr.left + 4 ? -1 : 1);
+    if (p < 0) { renderPage(currentPage); return; }
+    let found = null;
+    for (let rr = 1; rr <= DW.ROWS && !found; rr++) for (let cc = 1; cc <= COLS && !found; cc++) if (!occ.has(key(p, rr, cc))) found = [rr, cc];
+    if (!found) { window.fhBeep?.('key'); renderPage(currentPage); return; }
+    [r, c] = found;
+  } else {
+    c = Math.max(1, Math.min(COLS, Math.floor((x - gr.left) / ((gr.width + gapX) / COLS)) + 1));
+    r = Math.max(1, Math.min(DW.ROWS, Math.floor((y - gr.top) / rowH) + 1));
+  }
+  const who = occ.get(key(p, r, c));
+  if (who === 'w') { window.fhBeep?.('key'); renderPage(currentPage); return; }
+  const next = { ...slots, [id]: { p, r, c } };
+  if (who && who !== id) next[who] = { ...me };            // 互换
+  kvSet(SLOT_KEY, next);
+  renderPage(p !== ap ? (DW.widgetsFirst() ? p + 1 : p) : currentPage);
 }
 
 function bindEditBar() {
@@ -277,18 +290,53 @@ function bindEditBar() {
   // 退出编辑态只有「完成」一个入口（遵守单一退出键规则）
 }
 
-// ===== 桌面真分页：每页 12 个 App（3 行 × 4 列），超出自动翻页 =====
-const APPS_PER_PAGE = 12;
+// ===== 桌面：每个 App 有自己固定的格子（页/行/列），不自动排序；空格子就空着（2026-12-27） =====
+// kv deskSlots = { appId: { p, r, c } }；行数按屏幕高度自适应（DW.ROWS），小组件占的格子图标绕开。
+const SLOT_KEY = 'deskSlots';
+let rowsFitted = false;
 let currentPage = 0;
-// 混排（2026-12-27）：某页放了小组件，这页能放的图标就少几个（小的占 4 格、整行的占 8 格）
-const capOf = (p) => Math.max(0, APPS_PER_PAGE - DW.placedOn(p).reduce((n, it) => n + DW.cellsOf(it), 0));
-function appPageCount() {
-  let left = deskApps().length, p = 0;
+const COLS = 4;
+function slotMap() {
+  const apps = getOrderedApps(), rows = DW.ROWS;
+  const raw = kvGet(SLOT_KEY, null) || {};
+  const occ = new Map();                                 // "p:r:c" -> appId | 'w'
+  const key = (p, r, c) => p + ':' + r + ':' + c;
   const lastW = Math.max(-1, ...DW.getCfg().items.filter(x => x.page != null).map(x => x.page));
-  while ((left > 0 || p <= lastW) && p < 30) { left -= capOf(p); p++; }
-  return Math.max(1, p);
+  for (let p = 0; p <= lastW; p++) for (const it of DW.placedOn(p)) {
+    const sp = DW.spanOf(it);
+    for (let r = it.row; r < it.row + 2; r++) for (let c = it.col; c < it.col + sp; c++) occ.set(key(p, r, c), 'w');
+  }
+  const out = {}, todo = [];
+  for (const a of apps) {
+    const s0 = raw[a.id];
+    if (s0 && s0.r >= 1 && s0.r <= rows && s0.c >= 1 && s0.c <= COLS && s0.p >= 0 && !occ.has(key(s0.p, s0.r, s0.c))) { out[a.id] = s0; occ.set(key(s0.p, s0.r, s0.c), a.id); }
+    else todo.push(a);
+  }
+  // 没有格子（新装的 / 被小组件挤掉的 / 行数变少放不下的）按原顺序补进第一个空格
+  let p = 0, r = 1, c = 1;
+  for (const a of todo) {
+    while (occ.has(key(p, r, c))) { c++; if (c > COLS) { c = 1; r++; if (r > rows) { r = 1; p++; } } }
+    out[a.id] = { p, r, c }; occ.set(key(p, r, c), a.id);
+  }
+  if (todo.length && rowsFitted) kvSet(SLOT_KEY, out);   // 行数量好之前不落盘，免得第一次按 4 行排完留空行
+  return { slots: out, occ, key };
 }
-const startOf = (ap) => { let n = 0; for (let i = 0; i < ap; i++) n += capOf(i); return n; };
+function appPageCount() {
+  const { slots } = slotMap();
+  const lastW = Math.max(-1, ...DW.getCfg().items.filter(x => x.page != null).map(x => x.page));
+  return Math.max(1, lastW + 1, ...Object.values(slots).map(s => s.p + 1));
+}
+// 每页能放几行：按网格可用高度算（图标高 + 行距），至少 3 行
+function fitRows() {
+  const grid = $('#app-grid'); if (!grid) return DW.ROWS;
+  const icon = grid.querySelector('.app-icon'); if (!icon || !icon.offsetHeight || !grid.offsetParent) return null;
+  // 可用高度 = 网格顶到分页点顶（网格自己会被内容撑高，不能直接用 clientHeight）
+  const pages = $('#pages'); const top = grid.getBoundingClientRect().top;
+  const avail = (pages ? pages.getBoundingClientRect().top : grid.getBoundingClientRect().bottom) - top;
+  const gap = parseFloat(getComputedStyle(grid).rowGap) || 22;
+  const k = grid.getBoundingClientRect().height / (grid.offsetHeight || 1) || 1;
+  return Math.max(3, Math.min(7, Math.floor((avail / k + gap) / (icon.offsetHeight + gap))));
+}
 // 小组件页：放最后一页（默认）或第一页（2026-12-26 可选）
 function pageCount() { return appPageCount() + (DW.widgetsOn() ? 1 : 0); }
 const widgetPageIndex = () => DW.widgetsOn() ? (DW.widgetsFirst() ? 0 : appPageCount()) : -1;
@@ -317,12 +365,27 @@ function renderPage(pageIndex) {
   if (!isW || !grid.classList.contains('is-widgets')) grid.innerHTML = '';
   grid.classList.toggle('is-widgets', isW);
   if (isW) renderWidgetPage(grid);
-  const ordered = isW ? [] : getOrderedApps();
   const ap = appIndexOf(currentPage);
   if (!isW) {
-    const st = startOf(ap);
-    ordered.slice(st, st + capOf(ap)).forEach(app => grid.append(renderIcon(app, '', { inGrid: true })));
+    const { slots } = slotMap();
+    grid.style.gridTemplateRows = `repeat(${DW.ROWS}, auto)`;
+    for (const app of getOrderedApps()) {
+      const s0 = slots[app.id]; if (!s0 || s0.p !== ap) continue;
+      const btn = renderIcon(app, '', { inGrid: true });
+      btn.style.gridRow = String(s0.r); btn.style.gridColumn = String(s0.c);
+      grid.append(btn);
+    }
+    // 空格子放隐形占位，保证空行不塌（第一次也用它量图标高度）
+    const used = new Set([...grid.children].map(n => n.style.gridRow + ':' + n.style.gridColumn));
+    for (const it of DW.placedOn(ap)) for (let r = it.row; r < it.row + 2; r++) for (let c = it.col; c < it.col + DW.spanOf(it); c++) used.add(r + ':' + c);
+    for (let r = 1; r <= DW.ROWS; r++) for (let c = 1; c <= COLS; c++) if (!used.has(r + ':' + c)) {
+      const ph = el('div', { class: 'app-icon app-slot-empty' }); ph.style.gridRow = String(r); ph.style.gridColumn = String(c);
+      ph.innerHTML = '<div class="app-icon__box"></div><div class="app-icon__name">&nbsp;</div>'; grid.append(ph);
+    }
     renderPlacedWidgets(grid, ap);
+    const fr = fitRows() ?? DW.ROWS;
+    if (fitRows() != null && fr === DW.ROWS && !rowsFitted) { rowsFitted = true; slotMap(); }
+    if (fr !== DW.ROWS && !renderPage._fit) { DW.setRows(fr); renderPage._fit = true; try { renderPage(currentPage); } finally { renderPage._fit = false; } return; }
   }
   // 分页点按真实页数生成，点击切页
   pages.innerHTML = '';
@@ -388,6 +451,18 @@ function renderPlacedWidgets(grid, ap) {
   }
 }
 
+// 桌面露出来/屏幕尺寸变了再量一次行数（开机时桌面藏在锁屏后面量不准）
+let _ro = null;
+function watchGridSize() {
+  const grid = $('#app-grid'); if (!grid || _ro || !window.ResizeObserver) return;
+  let t = 0;
+  _ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => {
+    if (grid.classList.contains('is-widgets') || editing) return;
+    const fr = fitRows(); if (fr != null && fr !== DW.ROWS) { DW.setRows(fr); renderPage(currentPage); }
+    else if (fr != null && !rowsFitted) { rowsFitted = true; slotMap(); }
+  }, 80); });
+  _ro.observe(grid); _ro.observe($('#desktop'));
+}
 function bindDesktopSwipe() {
   const surface = $('#desktop');
   let x0 = null, y0 = null;
@@ -406,6 +481,7 @@ function bindDesktopSwipe() {
 }
 
 function renderDesktop() {
+  watchGridSize();
   const grid = $('#app-grid');
   const dock = $('#dock');
   renderPage(currentPage);
@@ -538,22 +614,22 @@ async function boot() {
     bindGlobal();
     startReminders();
     window.fhBeep = (kind) => sound.play(kind);   // 全局提示音（支持上传，聊天发送/接收调用）
-    import('./system/letters.js?v=20261227152431').then(m => m.startLetters()).catch(() => {}); // 慢递：到点送信 / TA 回信
+    import('./system/letters.js?v=20261227153049').then(m => m.startLetters()).catch(() => {}); // 慢递：到点送信 / TA 回信
     // iOS Safari 需要有 touchstart 监听，:active 才会在手指按下时立刻生效（press feedback, css/press.css）
     document.addEventListener('touchstart', () => {}, { passive: true });
-    import('./liquid-glass.js?v=20261227152431').catch(() => {}); // 液态玻璃：开关 + 导航镜片
-    import('./motion-gestures.js?v=20261227152431').then(m => m.initEdgeBack()).catch(() => {}); // 侧滑返回 / 景深弹层 / 共享元素转场
-    import('./system/quick-setup.js?v=20261227152431').then(m => m.maybeAutoOpen(ctx)).catch(() => {}); // 首次引导：三步配好接口
-    import('./system/push-client.js?v=20261227152431').then(m => m.initPush()).catch(() => {}); // 后台推送：取回 Worker 写的消息 + 定时同步
+    import('./liquid-glass.js?v=20261227153049').catch(() => {}); // 液态玻璃：开关 + 导航镜片
+    import('./motion-gestures.js?v=20261227153049').then(m => m.initEdgeBack()).catch(() => {}); // 侧滑返回 / 景深弹层 / 共享元素转场
+    import('./system/quick-setup.js?v=20261227153049').then(m => m.maybeAutoOpen(ctx)).catch(() => {}); // 首次引导：三步配好接口
+    import('./system/push-client.js?v=20261227153049').then(m => m.initPush()).catch(() => {}); // 后台推送：取回 Worker 写的消息 + 定时同步
     startProactive();   // 角色主动发信息：每分钟检查一次（不连酒馆）
-    import('./apps/chat/call-incoming.js?v=20261227152431').then(m => m.startCallbackReminders()).catch(() => {}); // 「提醒我」回电横幅
+    import('./apps/chat/call-incoming.js?v=20261227153049').then(m => m.startCallbackReminders()).catch(() => {}); // 「提醒我」回电横幅
     initMsgPopup((id) => openApp(id, ctx));  // 消息弹窗：AI 来信时若不在该聊天页，弹玻璃横幅
-    import('./music-float.js?v=20261227152431').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
+    import('./music-float.js?v=20261227153049').then(m => m.initMusicFloat((id) => openApp(id, ctx))).catch(() => {});
     initEventBridge((id) => openApp(id, ctx)); // 角色动态（朋友圈/日记/日程）→ 横幅 + 桌面角标
     initInnerLogic();       // 内心逻辑引擎：契约 / 容错解析 / 状态链 / 状态区 / 补提 / 心声档案
     initInnerArchiveUI();   // 内心档案弹层（自创 UI，不改已有界面）
-    import('./system/qqmusic.js?v=20261227152431').then(m => m.loggedIn() && m.refreshSession()).catch(() => {}); // QQ 音乐 sealed 会话续期
-    import('./push-nav.js?v=20261227152431').then(m => m.initPushNav()).catch(() => {}); // App 推入过渡
+    import('./system/qqmusic.js?v=20261227153049').then(m => m.loggedIn() && m.refreshSession()).catch(() => {}); // QQ 音乐 sealed 会话续期
+    import('./push-nav.js?v=20261227153049').then(m => m.initPushNav()).catch(() => {}); // App 推入过渡
     initSakuga();           // sakuga-vfx：成功 Toast / 普通确认弹窗 / 好感升级
     initStateRound();       // 每轮状态面板：后台任务 + 数值规则 + 档位 + 防重复 + 时间规则
     initAppThoughtBridge(); // 全 App 第一人称心声：标记扫描 + 本地折句 + 保存钩子

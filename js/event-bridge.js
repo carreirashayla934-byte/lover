@@ -1,8 +1,8 @@
 // 事件贯通层：体系里各引擎派发的 yyk-* 事件（角色发朋友圈 / 评论 / 写日记 / 排日程 / 好友申请）
 // 原来没人监听。这里统一接住：弹玻璃横幅（复用 msg-popup 样式）+ 桌面图标角标，点横幅直达对应 App。
-import * as store from './store.js?v=20261227152431';
-import { icon, escapeHtml as esc } from './ui.js?v=20261227152431';
-import { closeApp } from './router.js?v=20261227152431';
+import * as store from './store.js?v=20261227153049';
+import { icon, escapeHtml as esc } from './ui.js?v=20261227153049';
+import { closeApp } from './router.js?v=20261227153049';
 
 const BADGE_KEY = 'appBadges';
 const DURATION = 4200;
@@ -26,7 +26,30 @@ function paintBadges() {
     if (!n) { dot?.remove(); return; }
     if (!dot) { dot = document.createElement('span'); dot.className = 'app-icon__dot'; btn.append(dot); }
     dot.textContent = n > 99 ? '99+' : String(n);
+    toneDot(btn, dot);
   });
+}
+
+// 角标自适应：看图标本身是深是浅——深图标配白底黑字，浅图标配黑底白字（2026-12-27）
+const toneCache = new Map();
+function lumOfColor(str) { const m = String(str).match(/[\d.]+/g); if (!m || m.length < 3 || (m[3] != null && +m[3] < 0.2)) return null; return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; }
+function toneDot(btn, dot) {
+  const box = btn.querySelector('.app-icon__box'); if (!box) return;
+  const img = box.querySelector('img');
+  const k = img ? img.currentSrc || img.src : (box.className + getComputedStyle(box).backgroundColor + getComputedStyle(box).color);
+  const apply = (dark) => { dot.classList.toggle('is-on-dark', !!dark); dot.classList.toggle('is-on-light', !dark); };
+  if (toneCache.has(k)) return apply(toneCache.get(k));
+  if (img) {
+    const go = () => { try { const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 12, 12);
+      const d = g.getImageData(6, 0, 6, 6).data; let L = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { L += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; }
+      const dark = n ? L / n / 255 < 0.5 : false; toneCache.set(k, dark); apply(dark); } catch (_) { apply(false); } };
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
+    return;
+  }
+  const cs = getComputedStyle(box);
+  let L = lumOfColor(cs.backgroundColor);
+  if (L == null) { const tone = document.getElementById('phone')?.dataset.wpTone; L = tone === 'dark' ? 0.2 : 0.8; }
+  const dark = L < 0.5; toneCache.set(k, dark); apply(dark);
 }
 
 function isOnTop(appId) {
@@ -109,7 +132,7 @@ const ROLE_APPS = new Set(['phoneinspect', 'presence', 'shop', 'reading', 'stick
 async function ensureRoleCtx() {
   const cur = window.pbSystemCtx || {};
   try {
-    const { listRoster } = await import('./system/app-engine.js?v=20261227152431');
+    const { listRoster } = await import('./system/app-engine.js?v=20261227153049');
     const ppl = await listRoster();
     if (cur.roleId && ppl.some(p => p.id === cur.roleId)) return cur;
     const p = ppl.find(x => x.active) || ppl[0];
@@ -124,7 +147,7 @@ async function addRolePill(win) {
   const id = win.dataset.app;
   if (!ROLE_APPS.has(id) || win.querySelector('.role-pill')) return;
   const ctx = await ensureRoleCtx();
-  const { listRoster } = await import('./system/app-engine.js?v=20261227152431');
+  const { listRoster } = await import('./system/app-engine.js?v=20261227153049');
   const ppl = await listRoster();
   if (!ppl.length) return;
   const me = ppl.find(p => p.id === ctx.roleId) || ppl[0];
@@ -135,7 +158,7 @@ async function addRolePill(win) {
   bar.querySelector('.appbar__title')?.after(pill);
   if (ppl.length < 2) return;
   pill.addEventListener('click', async () => {
-    const { pickRole } = await import('./apps/sys-common.js?v=20261227152431');
+    const { pickRole } = await import('./apps/sys-common.js?v=20261227153049');
     const p = await pickRole('看谁的？', win);
     if (!p || p === 'all') return;
     const chats = (await store.getAll('chats')) || [];
