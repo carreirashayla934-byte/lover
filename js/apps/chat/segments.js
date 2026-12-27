@@ -1,10 +1,10 @@
 // 聊天：AI 分段气泡播放、翻译条、会话排序（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261228042736';
-import * as store from '../../store.js?v=20261228042736';
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261228042736';
-import { ensurePhoneCodes } from '../../phone-code.js?v=20261228042736';
-import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261228042736';
-import { getChatPrefs } from '../../chat-prefs.js?v=20261228042736';
+import { el, escapeHtml } from '../../ui.js?v=20261228043350';
+import * as store from '../../store.js?v=20261228043350';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261228043350';
+import { ensurePhoneCodes } from '../../phone-code.js?v=20261228043350';
+import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261228043350';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261228043350';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 // ===== AI 气泡回复（按 Mio 逻辑）=====
 // 全程只有一个「···」打字气泡（请求期间）；拿到全文后 AI 决定分几条，
@@ -14,7 +14,6 @@ export const SEG_TIMING = {
   betweenMin: 520, betweenRand: 420,  // Mio: 520 + Math.floor(Math.random()*420)
   animMs: 300,
 };
-export const segRand = (a, b) => a + Math.random() * (b - a);
 export const segSleep = (ms, signal) => new Promise(resolve => {
   if (signal?.aborted) return resolve();
   const t = setTimeout(resolve, ms);

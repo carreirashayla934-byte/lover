@@ -1,27 +1,13 @@
 // 锁屏（2026-12-22 重做）：参考用户 iPhone 液态玻璃锁屏。
 // - 壁纸：kv lockWpId（美化 › 锁屏壁纸）→ 没设置就跟桌面壁纸走
-// - 日期行带农历（Intl chinese 历法），大号玻璃时间
+// - 日期行（可加 kv lockCaption 一句话），大号玻璃时间；下面一排小组件（未读 / 提醒）
 // - 玻璃通知卡：未读聊天（chats.unread>0）最近 4 条
-// - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
-// 玻璃：有壁纸且支持 WebGL2 时，通知卡和底部按钮用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
+// - 上滑或轻点出密码键盘（kv lockPasscode），输对解锁
+// 玻璃：有壁纸且支持 WebGL2 时，通知卡用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
 // 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
-import { $, escapeHtml } from './ui.js?v=20261228042736';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261228042736';
+import { $, escapeHtml } from './ui.js?v=20261228043350';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261228043350';
 
-const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
-const CN_MON = { '一月': '正月', '十一月': '冬月', '十二月': '腊月' };
-
-export function lunarText(d = new Date()) {
-  try {
-    const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(d);
-    const o = {}; parts.forEach(p => { o[p.type] = (o[p.type] || '') + p.value; });
-    const year = o.yearName ? o.yearName + '年' : '';
-    let mon = o.month || ''; mon = CN_MON[mon] || mon;
-    let day = o.day || ''; const n = parseInt(day, 10); if (n >= 1 && n <= 30) day = CN_DAY[n - 1];
-    return year + mon + day;
-  } catch (_) { return ''; }
-}
 
 let wpUrl = '';
 async function applyWp() {
@@ -45,7 +31,7 @@ async function setupWebglGlass() {
   lg = null; ls.classList.remove('lk-webgl');
   if (!wpUrl || window.__pbNoWebglGlass) return;
   try {
-    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261228042736');
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261228043350');
     if (my !== lgTry || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = wpUrl;
     await img.decode().catch(() => {});
@@ -148,7 +134,6 @@ export function initLockscreen() {
       <div class="lk-notes" id="lock-notes"></div>
     </div>
     ${passHtml()}
-    <div class="lk-torch" aria-hidden="true"></div>
     <div class="lk-home" aria-hidden="true"></div>`;
   tick(); setInterval(tick, 10_000);
   applyWp(); renderNotes(); renderWidgets();

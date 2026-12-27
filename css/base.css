@@ -169,7 +169,6 @@ body {
   background: var(--c-screen);
 }
 .appbar__title { font-size: var(--fs-xl); font-weight: 750; letter-spacing: -.4px; flex: 1; }
-.appbar__sub { font-size: var(--fs-sm); color: var(--c-ink-soft); }
 .appbar__actions { display: flex; gap: 8px; align-items: center; }
 .appbar__home {
   width: 34px; height: 34px; border-radius: 50%; border: 0;
@@ -224,15 +223,7 @@ body {
 .lk-note__top i { font-style: normal; font-size: 11.5px; min-width: 18px; padding: 0 5px; height: 18px; border-radius: 6px; background: #1d1d20; color: #fff; display: grid; place-items: center; }
 .lk-note__top time { margin-left: auto; font-size: 12.5px; color: rgba(60,60,67,.6); flex-shrink: 0; }
 .lk-note__body { margin-top: 2px; font-size: 14px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.lk-foot { margin-top: auto; padding: 14px 22px 0; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-.lk-btn { width: 54px; height: 54px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #111; cursor: pointer; transition: transform .15s; }
-.lk-btn:active { transform: scale(.92); }
-.lk-btn.is-on { background: #fff; color: #111; }
-.lk-tip { font-size: 12px; letter-spacing: 2px; color: rgba(40,40,46,.62); text-shadow: 0 1px 1px rgba(255,255,255,.5); }
 .lockscreen.lk-webgl .lk-glass { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 10px 28px rgba(0,0,0,.08); }
-.lockscreen.lk-webgl .lk-btn.is-on { background: rgba(255,255,255,.9); }
-.lk-torch { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 0%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%); opacity: 0; transition: opacity .25s; }
-.lockscreen.torch-on .lk-torch { opacity: 1; }
 
 /* ---------- 桌面重排：一行四个 App + 底栏贴底 ---------- */
 .desktop { padding: calc(28px + var(--safe-top)) 22px 0; }
@@ -252,21 +243,11 @@ body {
   to   { transform: rotate(1.6deg) scale(1.02); }
 }
 /* 编辑模式下图标左上角出现移除角标（若 App 允许移除） */
-.app-icon__badge {
-  position: absolute; top: -5px; left: -5px; z-index: 3;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: var(--c-danger); color: #fff; border: 0;
-  display: none; place-items: center; cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0,0,0,.2);
-}
-.app-icon__badge svg { width: 13px; height: 13px; }
-.desktop.is-editing .app-icon--removable .app-icon__badge { display: grid; }
 .app-icon { position: relative; }
 /* 拖动中的图标 */
 .app-icon.is-dragging { z-index: 30; opacity: .92; }
 .app-icon.is-dragging .app-icon__box { animation: none !important; transform: scale(1.12); box-shadow: var(--sh-float); }
 /* 落位占位高亮 */
-.app-icon.is-drop-target .app-icon__box { outline: 2px dashed var(--c-accent); outline-offset: 3px; }
 /* 编辑工具条：默认隐藏，编辑模式浮在 Dock 上方 */
 .desktop__editbar {
   position: absolute; left: 16px; right: 16px;
@@ -288,18 +269,10 @@ body {
 .editbar__btn--done { background: var(--c-ink); color: var(--c-surface); }
 .editbar__btn:active { opacity: .75; }
 /* 小组件编辑态：显示移除角标 */
-.widget-card.is-removable .widget-remove { display: grid; }
-.widget-remove {
-  position: absolute; top: -7px; left: -7px; z-index: 4;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: var(--c-danger); color: #fff; border: 0;
-  display: none; place-items: center; cursor: pointer;
-}
-.widget-remove svg { width: 13px; height: 13px; }
 
 /* ---------- 图标：参考图直接截切（4×3 雪碧，渐变层次由 alpha 保留） ---------- */
 .app-icon__box--glyph, .ic.cut {
-  background-image: url('../assets/glyphs-sheet.png?v=20261228042736');
+  background-image: url('../assets/glyphs-sheet.png?v=20261228043350');
   background-size: 400% 400%;
   background-position: var(--gx, 0%) var(--gy, 0%);
   background-repeat: no-repeat;
@@ -307,12 +280,12 @@ body {
 .ic.cut { width: 30px; height: 30px; display: block; flex: none; }
 .chat-settings .tile .ic.cut { filter: invert(1); }
 .app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra.png?v=20261228042736');
+  background-image: url('../assets/glyphs-sheet-extra.png?v=20261228043350');
   background-size: 400% 100%;
 }
-.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261228042736'); }
+.theme-dark .app-icon__box--glyph { background-image: url('../assets/glyphs-sheet-inv.png?v=20261228043350'); }
 .theme-dark .app-icon__box--glyph.app-icon__box--glyph-extra {
-  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261228042736');
+  background-image: url('../assets/glyphs-sheet-extra-inv.png?v=20261228043350');
 }
 /* 桌面图标拖动：长按拿起、跟手、实时让位 */
 #app-grid .app-icon { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -358,5 +331,3 @@ body {
 .win-msg .chat-wrap.gg-chat .msg-bubble-other.gg-b { color: #111 !important; }
 .win-msg .chat-wrap.gg-chat .msg-bubble-self.gg-b { color: #0b1a33 !important; }
 .win-msg .chat-wrap.gg-chat.gg-dark .gg-b { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
-/* 深玻璃 = WebGL 液态玻璃：挂上后（.gg-win）设置页玻璃卡的 CSS 底让位 */
-.window.gg-win .g-surf { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: transparent !important; }

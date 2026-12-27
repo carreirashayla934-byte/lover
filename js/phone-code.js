@@ -1,6 +1,6 @@
 // 虚拟电话码：人设创建时自动分配，新建 chat 时用它配对到真实的人。
 // 号段 199 为虚拟运营商风格，纯本地生成，不联网、不连酒馆。
-import * as store from './store.js?v=20261228042736';
+import * as store from './store.js?v=20261228043350';
 
 export function randomPhoneCode() {
   let s = '199';
@@ -29,16 +29,6 @@ export async function uniquePhoneCode(existing = null) {
 }
 
 /** 按电话码（或昵称兜底）找人设；找不到返回 null。 */
-export async function findPersonaByCode(input) {
-  const code = normalizePhoneCode(input);
-  const list = await store.getAll('personas');
-  if (code) {
-    const hit = list.find(p => normalizePhoneCode(p.phoneCode) === code);
-    if (hit) return hit;
-  }
-  return null;
-}
-
 /** 给历史人设补码（老数据没有 phoneCode 时用），返回补过的人数。 */
 export async function ensurePhoneCodes() {
   const list = await store.getAll('personas');

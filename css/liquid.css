@@ -29,16 +29,6 @@
   --lg-ink:     #f5f5f7;
 }
 
-/* ---------- 玻璃外观混合类（供各处复用） ---------- */
-.lg-glass {
-  background-color: var(--lg-fill);
-  background-image: var(--lg-surface);
-  -webkit-backdrop-filter: var(--lg-filter);
-          backdrop-filter: var(--lg-filter);
-  border: 1px solid var(--lg-edge);
-  box-shadow: var(--lg-shadow);
-}
-
 /* ============================================================
    1. 液态玻璃模式：接管 dock / 小组件
    .glass-liquid 加在 #phone 上；原生 WebGL canvas 隐藏。
@@ -79,9 +69,6 @@
 #phone.liquid-global :is(.desktop,.window[data-app="settings"]) .iset-card,
 #phone.liquid-global :is(.desktop,.window[data-app="settings"]) .iset-row,
 #phone.liquid-global :is(.desktop,.window[data-app="settings"]) .dialog,
-#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btf-card,
-#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btf-custom,
-#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .setting-panel,
 #phone.liquid-global :is(.desktop,.window[data-app="settings"]) .ios-form,
 #phone.liquid-global :is(.desktop,.window[data-app="settings"]) .ios-bigbtn {
   background-color: var(--lg-fill);
@@ -91,9 +78,6 @@
   border: 1px solid var(--lg-edge);
   box-shadow: var(--lg-shadow);
 }
-/* 列表行分隔线在玻璃底上淡化 */
-#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .list__row { border-bottom-color: var(--lg-edge); }
-
 /* 消息 App 自带一套 nav 玻璃（saturate/blur），全局液态时统一到同一套观感 */
 #phone.liquid-global .window[data-app="settings"] .win-msg .page-top-bar,
 #phone.liquid-global .window[data-app="settings"] .win-msg .more-top {
@@ -105,5 +89,4 @@
 }
 
 /* 保留按钮/文字的可读性：玻璃容器内的主按钮不透明 */
-#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btn--primary,
-#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btf-btn--primary { background: var(--c-ink); color: var(--c-surface); }
+#phone.liquid-global :is(.desktop,.window[data-app="settings"]) .btn--primary { background: var(--c-ink); color: var(--c-surface); }

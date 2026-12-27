@@ -5,11 +5,11 @@
 //  - 重点才上玻璃：Dock + 桌面小组件；低 tint、零 blur，让背景自己说话；高光左上强右下弱
 //  - 生命周期：壁纸 / 小组件 / 翻页 / 尺寸 / 主题变了就 refresh；没壁纸、不支持 WebGL2、关掉开关 → 保留原来的 CSS 玻璃
 // 开关 kv optics（默认开，美化 › 全局液态玻璃）。
-import { kvGet } from '../store.js?v=20261228042736';
+import { kvGet } from '../store.js?v=20261228043350';
 
 const MATERIAL = { refraction: 58, edgeReach: 0.16, edgeWidth: 0.22, dispersion: 1.6, frost: 0, backdropBlur: 0,
   body: 0.6, absorption: 0.4, tint: 0, rim: 0.26, reflection: 0.3, highlight: 0.4, lightAngle: 135, echo: 0.22, hairline: 0.85, hairWidth: 0.5, roundness: 0.47 };
-let lg = null, seq = 0, img = null;
+let lg = null, seq = 0, deskUrl = '';
 
 function wpUrl() {
   const bg = document.getElementById('wallpaper')?.style.backgroundImage || '';
@@ -20,12 +20,12 @@ export async function mount() {
   const my = ++seq;
   const desk = document.getElementById('desktop'); if (!desk) return;
   try { lg?.destroy(); } catch (_) {} lg = null; desk.classList.remove('gg-on');
-  const url = wpUrl();
+  const url = wpUrl(); deskUrl = url;
   if ((kvGet('optics', true) === false && !isDeep()) || !url) return;
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228042736');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228043350');
     if (my !== seq || !LiquidGlass.isSupported()) return;
-    img = new Image(); img.src = url; await img.decode().catch(() => {});
+    const img = new Image(); img.src = url; await img.decode().catch(() => {});
     if (my !== seq || !img.naturalWidth) return;
     lg = new LiquidGlass(desk, {
       targets: '#dock, .dw-card',
@@ -50,6 +50,9 @@ export function init() {
   // 翻页 / 拖动结束后，元素位置变了，重新对齐背景
   desk?.addEventListener('transitionend', refresh, true);
   desk?.addEventListener('pointerup', () => setTimeout(refresh, 380), true);
+  // 2026-12-28 用户：更换图片的时候玻璃也要跟上 → 壁纸图片 url 变了就重挂（mount 本身不改 #wallpaper 的 style，不会自触发）
+  const wp = document.getElementById('wallpaper');
+  if (wp) { let tw = 0; new MutationObserver(() => { clearTimeout(tw); tw = setTimeout(() => { if (wpUrl() !== deskUrl) mount(); }, 150); }).observe(wp, { attributes: true, attributeFilter: ['style'] }); }
 }
 
 // ---- 聊天气泡（2026-12-27 用户：好 聊天气泡）----
@@ -58,25 +61,30 @@ export function init() {
 const CHAT_MATERIAL = { ...MATERIAL, refraction: 46, tint: 0.6, body: 0.9, highlight: 0.42 };
 // 背景亮度：暗图 → 烟灰玻璃 + 白字；亮图 → 透明玻璃 + 深字（指南里的「随亮度变」）
 function luma(im) { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return t / (d.length / 4) / 255; } catch (_) { return .6; } }
-let chatLg = null, chatSeq = 0, chatIO = null, chatMO = null;
+let chatLg = null, chatSeq = 0, chatIO = null, chatMO = null, chatBgMO = null, chatAbort = null, chatUrl = '';
+const bgUrl = (el) => ((el?.style.backgroundImage || '').match(/url\("?(.*?)"?\)/) || [])[1] || '';
 export function unmountChat(wrap) {
   chatSeq++;
   if (wrap) wrap.classList.remove('gg-chat', 'gg-dark');
   document.querySelectorAll('.gg-b').forEach(b => b.classList.remove('gg-b'));
   document.querySelectorAll('.msg-bubble-self, .msg-bubble-other').forEach(b => { b.__gg = 0; });
   try { chatLg?.destroy(); } catch (_) {} chatLg = null;
-  try { chatIO?.disconnect(); chatMO?.disconnect(); } catch (_) {} chatIO = chatMO = null;
+  try { chatIO?.disconnect(); chatMO?.disconnect(); chatBgMO?.disconnect(); chatAbort?.abort(); } catch (_) {} chatIO = chatMO = chatBgMO = chatAbort = null; chatUrl = '';
 }
 export async function mountChat(wrap) {
   unmountChat(); const my = chatSeq;
   if (!wrap) return;
   wrap.classList.remove('gg-chat');
-  const m = (wrap.style.backgroundImage || '').match(/url\("?(.*?)"?\)/);
-  if (kvGet('chatGlass', true) === false || !m) return;   // 聊天设置 › 玻璃气泡
+  const url = bgUrl(wrap);
+  if (kvGet('chatGlass', true) === false || !url) return;   // 聊天设置 › 玻璃气泡
+  chatUrl = url;
+  // 2026-12-28 用户：更换图片的时候玻璃也要跟上 → 背景 url 变了重挂，没图就拆（只比 url，库改 wrap 其它样式不触发）
+  let tb = 0; chatBgMO = new MutationObserver(() => { clearTimeout(tb); tb = setTimeout(() => { if (my !== chatSeq) return; const u = bgUrl(wrap); if (u === chatUrl) return; u ? mountChat(wrap) : unmountChat(wrap); }, 150); });
+  chatBgMO.observe(wrap, { attributes: true, attributeFilter: ['style'] });
   try {
-    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228042736');
+    const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228043350');
     if (my !== chatSeq || !LiquidGlass.isSupported()) return;
-    const im = new Image(); im.src = m[1]; await im.decode().catch(() => {});
+    const im = new Image(); im.src = url; await im.decode().catch(() => {});
     if (my !== chatSeq || !im.naturalWidth) return;
     const dark = luma(im) < 0.45; wrap.classList.toggle('gg-dark', dark);
     const SEL = '.msg-bubble-self:not(.fh-special-bubble), .msg-bubble-other:not(.fh-special-bubble)';
@@ -92,24 +100,17 @@ export async function mountChat(wrap) {
     await chatLg.ready;
     if (my !== chatSeq) return;
     if (wrap.getAttribute('data-liquid-glass') === 'webgl') wrap.classList.add('gg-chat');
-    let raf = 0; wrap.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; chatLg?.refresh({ backdrop: false }); }); }, { passive: true });
+    chatAbort = new AbortController();
+    let raf = 0; wrap.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; chatLg?.refresh({ backdrop: false }); }); }, { passive: true, signal: chatAbort.signal });
   } catch (e) { console.warn('[glass] chat off', e); unmountChat(); }
 }
 
-// ---- 「深玻璃」换成这套液态玻璃（2026-12-27 用户：全局中的深玻璃就换这个）----
-// 美化 › 玻璃质感 选「深玻璃」时：桌面强制开 WebGL 玻璃；设置页里那些玻璃卡（.g-surf）也按桌面壁纸折射，滚动跟随。
-// 其它档位（雾面/清透/自适应）照旧走 CSS。
+// ---- 「深玻璃」（2026-12-27 用户：全局中的深玻璃就换这个）----
+// 美化 › 玻璃质感 选「深玻璃」时桌面强制开 WebGL 玻璃（见 mount 里的 isDeep）。
+// 2026-12-28 用户真机：设置页 WebGL 白块、折射错位 → 设置页不挂 WebGL，只用 CSS 清透卡 + 细线。
 const isDeep = () => document.getElementById('phone')?.dataset.glassTex === 'deep';
-const winLg = new Map();
-function syncDeep() {
-  // 2026-12-28 用户真机：设置页 WebGL 画布太高，下半截画不出来（白块），折射错位还卡 → 设置页不挂 WebGL，只拆掉旧的。
-  for (const [w, r] of winLg) { try { r.g.destroy(); } catch (_) {} r.layer?.remove(); r.ro?.disconnect(); r.mo?.disconnect(); winLg.delete(w); w.classList.remove('gg-win'); }
-}
 export function initDeep() {
   const phone = document.getElementById('phone'); if (!phone) return;
   let last = phone.dataset.glassTex;
-  new MutationObserver(() => { if (phone.dataset.glassTex !== last) { last = phone.dataset.glassTex; mount(); syncDeep(); } }).observe(phone, { attributes: true, attributeFilter: ['data-glass-tex'] });
-  const wins = document.getElementById('windows') || phone;
-  let t2 = 0; new MutationObserver(() => { clearTimeout(t2); t2 = setTimeout(() => { syncDeep();  }, 250); }).observe(wins, { childList: true, subtree: true });
-  syncDeep();
+  new MutationObserver(() => { if (phone.dataset.glassTex !== last) { last = phone.dataset.glassTex; mount(); } }).observe(phone, { attributes: true, attributeFilter: ['data-glass-tex'] });
 }

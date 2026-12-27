@@ -8,7 +8,7 @@
 #phone[data-glass-tex="deep"]    { --lg-filter: blur(14px) saturate(180%); }
 
 /* 卡片 / 列表 / 面板 / 弹层 */
-#phone:not([data-glass-tex="off"]) :is(.desktop,.window[data-app="settings"]) :is(.card, .list, .iset-card, .dialog, .sheet, .setting-panel, .ios-form, .btf-card, .menu-group, .lm-card) {
+#phone:not([data-glass-tex="off"]) :is(.desktop,.window[data-app="settings"]) :is(.card, .list, .iset-card, .dialog, .sheet, .ios-form, .menu-group) {
   background-color: var(--lg-fill);
   background-image: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-filter);
@@ -79,7 +79,7 @@
 #phone[data-glass-tex="auto"][data-glass-on] .g-surf{--c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;--c-line:#eceef1;color:#111214;
   background-color:rgba(255,255,255,var(--ga))!important;border-color:rgba(255,255,255,.9)!important}
 /* 自适应：自带液态玻璃的容器（设置卡、列表、弹窗…）也一律变白卡，字回黑 */
-#phone[data-glass-tex="auto"][data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.dialog,.sheet,.setting-panel,.ios-form,.btf-card,.btf-custom,.menu-group,.lm-card,.ios-bigbtn){
+#phone[data-glass-tex="auto"][data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.dialog,.sheet,.ios-form,.menu-group,.ios-bigbtn) {
   --c-ink:#111214;--c-ink-soft:#5b5f66;--c-ink-mute:#9aa0a8;--c-line:#eceef1;--c-line-soft:#f1f2f4;--c-surface:#fff;color:#111214;
   background-color:rgba(255,255,255,var(--ga))!important;background-image:none!important;border-color:rgba(255,255,255,.9)!important}
 #phone[data-glass-tex="auto"][data-glass-on] .window[data-app="settings"] .iset-card .iset-row{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -92,8 +92,8 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
 #phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58,.app-icon__box--glyph){background-color:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261228042736')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261228042736')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261228043350')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261228043350')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
 #phone[data-wp-tone="dark"] .widget-card{color:#F2F3F5;--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
 #phone[data-wp-tone="dark"] .widget-card :is(div,span,p,h1,h2,h3,h4,b,strong,small,time){color:inherit}
@@ -141,9 +141,9 @@
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .tex-pill.on{background:#F2F3F5!important;color:#111214!important;border-color:#F2F3F5!important}
 /* 2026-12-27 用户：卡片要和「用户面具」一样全透，只留边线 */
 #phone[data-glass-on] .window[data-app="settings"] .g-surf,
-#phone[data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.ios-form,.menu-group,.btf-card,.setting-panel){background-color:rgba(255,255,255,.05)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#phone[data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.ios-form,.menu-group) {background-color:rgba(255,255,255,.05)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .g-surf,
-#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.ios-form,.menu-group,.btf-card,.setting-panel){background-color:rgba(255,255,255,.04)!important}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.ios-form,.menu-group) {background-color:rgba(255,255,255,.04)!important}
 #phone[data-glass-on] .window[data-app="settings"] .iset-card .iset-row{background-color:transparent!important}
 #phone[data-glass-on] .window[data-app="settings"] :is(.g-surf,.iset-card,.iset-row:not(.iset-card .iset-row)){border:1px solid rgba(255,255,255,.38)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important}
 /* 深玻璃 v3：玻璃画布层在滚动内容里，跟着卡片原生滚动 */

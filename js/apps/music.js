@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228042736';
-import * as store from '../store.js?v=20261228042736';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228043350';
+import * as store from '../store.js?v=20261228043350';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -43,7 +43,7 @@ const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, stop, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228042736';
+import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228043350';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -89,7 +89,6 @@ export async function render(root, ctx) {
   const page = el('div', { class: 'lm-page' });
   const nav = el('nav', { class: 'lm-nav' });
   nav.innerHTML = ['home', 'music', 'user', 'search'].map(t => `<button data-tab="${t}" aria-label="${t}">${icon(t)}</button>`).join('');
-  const disc = el('button', { class: 'lm-disc', 'aria-label': '正在播放' });
   const fileInput = el('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,audio/mpeg,audio/mp4,audio/x-m4a', multiple: true, style: 'position:fixed;left:-9999px;opacity:0;width:1px;height:1px' });
   const exit = el('button', { class: 'lm-exit', 'aria-label': '返回桌面' });
   exit.innerHTML = icon('back');
@@ -114,20 +113,14 @@ export async function render(root, ctx) {
     toast(ok ? `已加入 ${ok} 首${bad ? `，${bad} 个没加进去` : ''}` : '没加进去：换个 mp3 / m4a 试试'); if (S.tab === 'music') { S.sub = ''; S.seg = 'songs'; } paint();
   });
   nav.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; S.sub = ''; paint(); });
-  disc.addEventListener('click', () => nowPlaying());
 
-  let unsub = null; const onTick = () => { if (!root.isConnected) { unsub?.(); return; } paintDisc(); if (S.tab === 'user' && P.room) paintRoomTime(); paintNP(); };
+  let unsub = null; const onTick = () => { if (!root.isConnected) { unsub?.(); return; } if (S.tab === 'user' && P.room) paintRoomTime(); paintNP(); };
   unsub = subscribe(onTick);
 
-  function paintDisc() {
-    disc.classList.toggle('on', !!P.now);
-    disc.classList.toggle('spin', !!P.now && !P.now.paused);
-    disc.innerHTML = P.now ? cover(P.now, 'lm-cover--disc') : '';
-  }
   function paintNav() { nav.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab)); }
 
   async function paint() {
-    paintNav(); paintDisc(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room); root.classList.toggle('is-sub', S.tab === 'music' && !!S.sub);
+    paintNav(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room); root.classList.toggle('is-sub', S.tab === 'music' && !!S.sub);
     if (S.tab === 'home') await paintHome();
     else if (S.tab === 'user') await paintListen();
     else if (S.tab === 'music') await (S.sub === 'add' ? paintAdd() : S.sub ? paintPlaylist() : paintLibrary());

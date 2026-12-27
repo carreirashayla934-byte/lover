@@ -1,6 +1,6 @@
 // 聊天：贴底滚动、键盘适配、时间格式、头像（从 chat.js 拆出）
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261228042736';
-import * as store from '../../store.js?v=20261228042736';
+import { escapeHtml } from '../../ui.js?v=20261228043350';
+import * as store from '../../store.js?v=20261228043350';
 
 export let bottomRaf = 0;
 export function scrollChatBottom(wrap, { force = false } = {}) {
@@ -95,7 +95,6 @@ export const fmtDay = (ts) => {
   if (d.toDateString() === now.toDateString()) return fmtTime(ts);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 };
-export const fmtMoment = (ts) => new Date(ts).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 // 气泡中间的日期分隔线用英文（用户要求）：如 "Sep 14, 03:21 PM"
 export const fmtDivider = (ts) => new Date(ts).toLocaleString('en-US', {
   month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true,
@@ -113,7 +112,7 @@ export async function resolveMsgAvatar(me, personaId = '') {
   const own = me.avatar || '';
   if (!store.kvGet('msgAvatarUseMask', false)) return own;
   try {
-    const { resolveActiveMask } = await import('../../mask-engine.js?v=20261228042736');
+    const { resolveActiveMask } = await import('../../mask-engine.js?v=20261228043350');
     const p = personaId || (await store.getAll('personas')).find(x => x.active)?.id || '';
     const mask = await resolveActiveMask(p);
     const src = mask?.avatar || '';
