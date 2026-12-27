@@ -207,7 +207,10 @@ export class LiquidGlass {
       zIndex: String(this.options.zIndex ?? -1),
       visibility: 'hidden',
     });
-    element.appendChild(canvas);
+    // 小手机补丁 2026-12-28：sticky 模式——画布是滚动容器的第一个子元素，position:sticky 原生贴在可视区，
+    // 不靠 JS 跟随滚动（不慢一帧），也不会把滚动高度撑大（iOS 回弹时 scrollTop 越界会让 absolute 画布越撑越长）。
+    if (this.options.sticky) { canvas.style.position = 'sticky'; canvas.style.flexShrink = '0'; element.insertBefore(canvas, element.firstChild); }
+    else element.appendChild(canvas);
     this.canvas = canvas;
     element.setAttribute('data-liquid-glass', 'pending');
   }
@@ -287,7 +290,7 @@ export class LiquidGlass {
       screenWidth: rect.width,
       screenHeight: rect.height,
       width: element.offsetWidth ?? rect.width,
-      height: element.offsetHeight ?? rect.height,
+      height: this.options.sticky ? element.clientHeight : (element.offsetHeight ?? rect.height),
       borderLeft: element.clientLeft,
       borderTop: element.clientTop,
       scrollLeft: element.scrollLeft,
@@ -400,6 +403,7 @@ export class LiquidGlass {
       this.sizeKey = sizeKey;
       this.canvas.style.width = `${cssWidth}px`;
       this.canvas.style.height = `${cssHeight}px`;
+      if (this.options.sticky) { const pt = parseFloat(getComputedStyle(this.element).paddingTop) || 0; this.canvas.style.marginTop = `${-pt}px`; this.canvas.style.marginBottom = `${pt - cssHeight}px`; }
       this.buffer.width = Math.max(1, Math.round(cssWidth * dpr));
       this.buffer.height = Math.max(1, Math.round(cssHeight * dpr));
       this.glass.setBackdrop(this.buffer, { update: 'static', autoStart: false, shouldRender: false });
@@ -408,7 +412,8 @@ export class LiquidGlass {
     }
     // Absolute children of a scroll container move with its content.
     const positionKey = `${-bleed - frame.borderLeft + frame.scrollLeft},${-bleed - frame.borderTop + frame.scrollTop}`;
-    if (positionKey !== this.positionKey) {
+    if (this.options.sticky) { this.canvas.style.left = '0px'; this.canvas.style.top = '0px'; }
+    else if (positionKey !== this.positionKey) {
       this.positionKey = positionKey;
       const [left, top] = positionKey.split(',');
       this.canvas.style.left = `${left}px`;
