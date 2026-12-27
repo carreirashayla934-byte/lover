@@ -7,7 +7,6 @@ import {
   getMemConfig, buildMemoryContext, promiseShort, summarizeChat, archiveDay, archiveMonth,
   cleanupSuggestions, exportMemory, importMemory, decayWeight, vectorStats,
 } from '../memory-engine.js?v=20261228042736';
-import { runSummary } from '../auto-summary.js?v=20261228042736';
 
 export const id = 'memory';
 export const name = '记忆';
@@ -386,7 +385,7 @@ export async function render(root, ctx) {
       </div></div>`;
       if (tab === 'core') body = cores.length
         ? cores.sort((a,b)=>b.weight-a.weight).map(c => card(c.content, `${c.category} · 权重 ${c.weight} · ${fmtShort(c.createdAt)}`)).join('')
-        : '<div class="mc-empty"><div class="mc-empty__title">还没有核心记忆</div><div class="mc-empty__sub">聊天与「自动总结一次对话」会自动构建</div></div>';
+        : '<div class="mc-empty"><div class="mc-empty__title">还没有核心记忆</div><div class="mc-empty__sub">聊天和「记忆管理 › 总结对话」会自动构建</div></div>';
       else if (tab === 'digest') body = digests.length
         ? digests.sort((a,b)=>b.createdAt-a.createdAt).map(d => card(d.text, `${d.kind} · ${fmtShort(d.createdAt)}`)).join('')
         : '<div class="mc-empty"><div class="mc-empty__title">还没有摘要</div></div>';
@@ -405,22 +404,10 @@ export async function render(root, ctx) {
       box.innerHTML = `<div class="msheet">${head}
         <div class="mcy-inject"><div class="msheet__head">INJECTION · 下一轮注入</div><pre>${escapeHtml(injection || '（暂无注入内容）')}</pre></div>
         <div class="msheet__desc" style="margin:14px 0 8px">注入上限 ${cfg.coreLimit||12} 条 · 半衰期 ${cfg.halfLifeDays||30} 天</div>
-        <button class="btn btn--soft btn--block" id="mcy-auto">${icon('sparkle')} 自动总结一次对话</button>
         <div class="mcy-list">${body}</div></div>`;
 
       box.querySelectorAll('#mc-sys-tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; paint(box); }));
       box.querySelector('#mcy-go')?.addEventListener('click', () => { q = box.querySelector('#mcy-q')?.value.trim() || ''; paint(box); });
-      box.querySelector('#mcy-auto')?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget; btn.disabled = true; btn.textContent = '正在总结…';
-        try {
-          const chats = (await store.getAll('chats')) || [];
-          const c = chats.filter(x => !pid || x.personaId === pid).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0]
-            || chats.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
-          const r = await runSummary(c?.id || '');
-          toast(r.ok ? `已总结 ${r.count} 条（${r.source==='api'?'API':'本地降级'}）` : (r.reason || '没有可总结的对话'));
-          paint(box);
-        } finally { btn.disabled = false; btn.innerHTML = `${icon('sparkle')} 自动总结一次对话`; }
-      });
     }
 
     pushSub('记忆体系', (box) => { paint(box); }, { actions: () => [iconBtn('back', '返回', backToMain)] });
@@ -486,38 +473,30 @@ export async function render(root, ctx) {
         <div class="msheet__desc" style="margin-top:18px">上次总结 · ${lastLog ? fmtShort(lastLog.createdAt) : '从未'}</div>
         <div class="msheet__desc" style="margin-top:6px">向量记忆 · ${vstat.vectorized}/${vstat.total} 条已向量化（${vstat.on ? '语义检索开启' : '未开启'}）</div>
         <div class="mm-row" id="mm-sys"><div class="mm-row__ico">${icon('layers')}</div><div class="mm-row__name">记忆体系 · 核心 / 摘要 / 场景 / 便签</div><div class="mm-row__count">›</div></div>
-        <button class="btn btn--soft btn--block" id="mm-manual">${icon('refreshx')} 手动总结当前对话</button>
-        <button class="btn btn--ghost btn--block" id="mm-auto" style="margin-top:10px">${icon('sparkle')} 自动总结一次对话（API）</button>
-        <button class="btn btn--ghost btn--block" id="mm-revec" style="margin-top:10px">${icon('sparkle')} 重建该角色记忆向量</button>
-        <button class="btn btn--ghost btn--block" id="mm-clean" style="margin-top:10px">${icon('sparkle')} 定期整理建议</button>`;
+        <button class="btn btn--soft btn--block" id="mm-manual" style="margin-top:14px">${icon('refreshx')} 总结对话</button>
+        <div class="msheet__desc" style="margin:18px 0 6px">维护</div>
+        <div class="mm-list">
+          <div class="mm-row" id="mm-clean"><div class="mm-row__ico">${icon('sparkle')}</div><div class="mm-row__name">整理建议 · 合并重复、清理过时</div><div class="mm-row__count">›</div></div>
+          <div class="mm-row" id="mm-revec"><div class="mm-row__ico">${icon('layers')}</div><div class="mm-row__name">重建记忆向量</div><div class="mm-row__count">›</div></div>
+        </div>`;
       box.append(pane);
-      pane.querySelectorAll('.mm-row').forEach(r => r.addEventListener('click', () => { activeCat = r.dataset.c; backToMain(); }));
+      pane.querySelectorAll('.mm-row[data-c]').forEach(r => r.addEventListener('click', () => { activeCat = r.dataset.c; backToMain(); }));
       pane.querySelector('#mm-manual').addEventListener('click', () => manualSummary(pid, persona));
       pane.querySelector('#mm-sys')?.addEventListener('click', () => systemPanel(pid, persona));
-      pane.querySelector('#mm-auto')?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget; btn.disabled = true; btn.textContent = '正在总结…';
-        try {
-          const chats = (await store.getAll('chats')) || [];
-          const c = chats.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
-          const r = await runSummary(c?.id || '');
-          toast(r.ok ? `已总结 ${r.count} 条（${r.source==='api'?'API':'本地降级'}）` : (r.reason || '没有可总结的对话'));
-          manage(pid, persona);
-        } finally { btn.disabled = false; btn.innerHTML = `${icon('sparkle')} 自动总结一次对话（API）`; }
-      });
       pane.querySelector('#mm-clean').addEventListener('click', () => cleanupPanel(pid));
       pane.querySelector('#mm-revec').addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
+        const btn = e.currentTarget.querySelector('.mm-row__name');
         const { rebuildVectors } = await import('../memory-engine.js?v=20261228042736');
         const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228042736');
         const vc = await getVecConfig();
         if (!vc.vecOn || !vecReady(vc)) { toast('请先在「设置 → 向量记忆接口」配置并启用'); return; }
-        btn.disabled = true; btn.textContent = '重建中…';
+        btn.textContent = '重建中…';
         try {
           const n = await rebuildVectors(pid, (done, total) => { btn.textContent = `重建 ${done}/${total}…`; });
           toast(`已向量化 ${n} 条记忆`);
           manage(pid, persona);
         } catch (err) { toast('重建失败：' + err.message, 4000); }
-        finally { btn.disabled = false; btn.textContent = '重建该角色记忆向量'; }
+        finally { btn.textContent = '重建记忆向量'; }
       });
     }, { actions: () => [iconBtn('back', '返回', backToMain)] });
   }
@@ -560,7 +539,8 @@ export async function render(root, ctx) {
             // 汇总该角色的所有聊天消息
             const chats = await store.getAll('chats');
             const msgs = [];
-            for (const ch of chats) {
+            const mine = chats.filter(c => !pid || c.personaId === pid);
+            for (const ch of (mine.length ? mine : chats)) {
               const rows = await store.getByIndex('messages', 'chatId', ch.id);
               rows.forEach(m => msgs.push({ role: m.role, content: m.content }));
             }
