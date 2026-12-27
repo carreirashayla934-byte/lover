@@ -1,6 +1,6 @@
 // js/system/memory-system.js —— 对方「记忆体系」
 // 核心记忆构建 / 注入格式化 / 摘要 / Embedding 语义检索 / 场景记忆 / 便签墙记忆。
-import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261228051513';
+import { cleanText, clamp, similarity, put, del, all, byIndex, kvGet, kvSet, uid, now, emit } from './base.js?v=20261228051651';
 
 const CFG = 'sysMemoryCfg';
 export const DEFAULT_MEM_CFG = { coreLimit: 12, halfLifeDays: 30, digestLen: 160, embedTopK: 6 };
@@ -81,6 +81,21 @@ export function extractDigest(lines, maxLen = 160) {
  *  不再注入每轮的「轮次」摘要：那只是最近几句的截取，聊天记录里本来就有，白占 token。
  *  query = 用户这轮说的话：命中的记忆往前排（有向量接口走向量，没有走关键词）。 */
 const normQ = v => String(v || '').replace(/[\s，。！？、,.!?；;：:"'“”‘’「」…~～]/g, '').toLowerCase();
+// 2026-12-28 用户：删掉的记忆 TA 还记着 → 删记忆时把内容记进「已遗忘」名单，
+// 同时删掉相似的核心原话/摘要/场景/便签；注入时再按名单过滤一遍（防漏网）。
+const FORGOT = pid => 'memForgot:' + (pid || '_');
+const forgotList = pid => (kvGet(FORGOT(pid), []) || []);
+const isForgot = (pid, t) => { const txt = cleanText(t || ''); return !!txt && forgotList(pid).some(f => similarity(f, txt) > 0.55 || (f.length >= 6 && txt.includes(f.slice(0, Math.min(12, f.length))))); };
+export async function forgetMemory(personaId, content) {
+  const c = cleanText(content || ''); if (!c) return 0;
+  kvSet(FORGOT(personaId), [c, ...forgotList(personaId).filter(x => x !== c)].slice(0, 200));
+  let n = 0;
+  const near = t => { const x = cleanText(t || ''); return !!x && (similarity(c, x) > 0.55 || (c.length >= 6 && x.includes(c.slice(0, Math.min(12, c.length))))); };
+  for (const [table, field] of [['coreMemories', 'content'], ['memoryDigests', 'text'], ['sceneMemories', 'text'], ['stickyNotes', 'text']]) {
+    try { const rows = (await byIndex(table, 'personaId', personaId)) || []; for (const r of rows) if (near(r[field])) { await del(table, r.id); n++; } } catch (_) {}
+  }
+  return n;
+}
 export async function formatInjection(personaId, query = '', { maxChars = 1200 } = {}) {
   const cfg = getCfg();
   if (!personaId) return '';
@@ -90,7 +105,7 @@ export async function formatInjection(personaId, query = '', { maxChars = 1200 }
   // ① 记忆条目
   let items = [];
   let E = null;
-  try { E = await import('../memory-engine.js?v=20261228051513'); } catch (_) {}
+  try { E = await import('../memory-engine.js?v=20261228051651'); } catch (_) {}
   // ⓪ 没兑现的约定：单列一块，带日子，到了/过了要主动提
   let promIds = new Set();
   try {
@@ -108,7 +123,7 @@ export async function formatInjection(personaId, query = '', { maxChars = 1200 }
     items.forEach(m => seen.push(m.content));
   }
   // ② 核心句：原话，带「谁说的」，避免把 TA 自己说的话当成对方说的
-  const rows = (await byIndex('coreMemories', 'personaId', personaId)) || [];
+  const rows = ((await byIndex('coreMemories', 'personaId', personaId)) || []).filter(r => !isForgot(personaId, r.content));
   const q = normQ(query);
   const ranked = rows.map(r => {
     const hit = q && q.length >= 2 && [...new Set(q.match(/.{2}/g) || [])].some(k => normQ(r.content).includes(k)) ? 1.5 : 0;
@@ -125,19 +140,19 @@ export async function formatInjection(personaId, query = '', { maxChars = 1200 }
   }
   if (core.length) parts.push('【原话】\n' + core.join('\n'));
   // ③ 最近一次日记 / 对话总结（不含每轮截取）
-  const digests = ((await listDigests(personaId)) || []).filter(d => d.kind !== '轮次')
+  const digests = ((await listDigests(personaId)) || []).filter(d => d.kind !== '轮次' && !isForgot(personaId, d.text))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 2);
   if (digests.length) parts.push('【最近】\n' + digests.map(d => `- ${d.kind === '日' ? '日记' : d.kind === '月' ? '这个月' : '总结'}：${d.text}`).join('\n'));
   // ④ 场景 + 置顶便签，各取最新 2 条
-  const scenes = ((await listScenes(personaId)) || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const scenes = ((await listScenes(personaId)) || []).filter(x => !isForgot(personaId, x.text)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   if (scenes.length) parts.push('【场景】\n' + scenes.slice(-2).map(s => `- [${s.scene}] ${s.text}`).join('\n'));
-  const stickies = ((await listStickies(personaId)) || []).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+  const stickies = ((await listStickies(personaId)) || []).filter(x => !isForgot(personaId, x.text)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   if (stickies.length) parts.push('【便签】\n' + stickies.slice(0, 2).map(s => `- ${s.text}`).join('\n'));
   // ⑤ TA 自己这阵子的生活（char-life）
-  try { const L = await import('./char-life.js?v=20261228051513'); const lb = await L.lifeBlock(personaId); if (lb) parts.push(lb); } catch (_) {}
+  try { const L = await import('./char-life.js?v=20261228051651'); const lb = await L.lifeBlock(personaId); if (lb) parts.push(lb); } catch (_) {}
   // ⑥ 今天刷到的真实热搜（hot-topics）；放最后，超长时先被截掉
   let hot = '';
-  try { const H = await import('./hot-topics.js?v=20261228051513'); hot = await H.hotBlockFor(personaId); } catch (_) {}
+  try { const H = await import('./hot-topics.js?v=20261228051651'); hot = await H.hotBlockFor(personaId); } catch (_) {}
   let out = parts.join('\n\n');
   if (out.length > maxChars) out = out.slice(0, maxChars).replace(/\n[^\n]*$/, '');
   if (hot) out = out ? out + '\n\n' + hot : hot;   // 热搜不占记忆的字数额度
@@ -161,7 +176,7 @@ export async function writeDigest(personaId, kind, messages = []) {
   // AI 摘要：一次轻量请求出「一句话摘要」，没配 API / 失败静默降级为截取拼接
   let text = '', source = 'local';
   try {
-    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261228051513');
+    const { completeChat, chatReady, getConfig } = await import('../api.js?v=20261228051651');
     const acfg = await getConfig();
     // 省 token：每轮都会写一条「轮次」摘要，以前每轮都额外打一次 API；现在轮次只走本地抽取，AI 摘要留给手动 / 日 / 月 / 剧情
     if (chatReady(acfg) && ['日', '月', '手动总结', '剧情'].includes(kind)) {
