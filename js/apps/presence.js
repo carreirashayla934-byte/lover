@@ -1,7 +1,7 @@
 // 在场 App —— 对方「在场 / 线下模式」：线下提示词构建器 + 场景记忆 + 导演提示。
-import { el, icon } from '../ui.js?v=20261227224129';
-import * as store from '../store.js?v=20261227224129';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261227224129';
+import { el, icon } from '../ui.js?v=20261227224322';
+import * as store from '../store.js?v=20261227224322';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261227224322';
 
 export const id = 'presence';
 export const name = '在场';

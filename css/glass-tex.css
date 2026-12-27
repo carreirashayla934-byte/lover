@@ -94,8 +94,8 @@
 #phone[data-wp-tone="dark"] .desktop .app-icon__box--line{--li-ink:#F2F3F5;--li-gray:#5A5B62}
 #phone[data-wp-tone="dark"] .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58){color:#F2F3F5}
 #phone[data-wp-tone="dark"]:not([data-glass-on]) .desktop .app-icon__box:is(.app-icon__box--line,.app-icon__box--i58,.app-icon__box--glyph){background-color:#1c1d21}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261227224129')}
-#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261227224129')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph{background-image:url('../assets/glyphs-sheet-inv.png?v=20261227224322')}
+#phone[data-wp-tone="dark"] .desktop .app-icon__box--glyph.app-icon__box--glyph-extra{background-image:url('../assets/glyphs-sheet-extra-inv.png?v=20261227224322')}
 /* 透明玻璃（雾面/清透）下面是暗壁纸：窗口里的字和图标一起反白；深玻璃和自适应本身是白卡，不动 */
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"]::before{background:linear-gradient(160deg,rgba(255,255,255,.74),rgba(238,238,240,.7))}
 #phone[data-wp-tone="dark"] .widget-card{color:#F2F3F5;--c-ink:#F2F3F5;--c-ink-soft:#c9ccd2;--c-ink-mute:#9aa0a8}
@@ -145,3 +145,9 @@
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .iset-row__ico{background:#F2F3F5;color:#111214}
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .tex-pill{border-color:rgba(255,255,255,.28)}
 #phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .tex-pill.on{background:#F2F3F5!important;color:#111214!important;border-color:#F2F3F5!important}
+/* 2026-12-27 用户：卡片要和「用户面具」一样全透，只留边线 */
+#phone[data-glass-on] .window[data-app="settings"] .g-surf,
+#phone[data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.ios-form,.menu-group,.btf-card,.setting-panel){background-color:rgba(255,255,255,.05)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] .g-surf,
+#phone[data-wp-tone="dark"][data-glass-on] .window[data-app="settings"] :is(.card,.list,.iset-card,.iset-row,.ios-form,.menu-group,.btf-card,.setting-panel){background-color:rgba(255,255,255,.04)!important}
+#phone[data-glass-on] .window[data-app="settings"] .iset-card .iset-row{background-color:transparent!important}
