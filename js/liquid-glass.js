@@ -1,7 +1,7 @@
 // 液态玻璃动效（照用户给的提示词 01 底部导航 / 04 玻璃开关）
 // 三段式：往哪拖 → 停住什么样 → 松手怎么收。美化 › 液态玻璃动效 可关（kv lgMotion，默认开）。
 // 只做表现层：真正切换仍然交给原元素的 click，所有 app 原有逻辑不动。
-import { kvGet } from './store.js?v=20261227145938';
+import { kvGet } from './store.js?v=20261227150156';
 
 const on = () => kvGet('lgMotion', true) !== false;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -210,6 +210,10 @@ const PLUS_ICONS = {
   bgreset: PI('linear-gradient(#b8b8be,#8e8e93)', '<path d="M27 15a8 8 0 1 0 1 7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M28 9v6h-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'),
 };
 
+// 能对上的换成 iOSIconPack（MIT，github.com/SysAdminDoc/iOSIconPack）的 iOS 26 风格图标
+const PIMG = (n) => `<span class="ipm-ico ipm-img"><img src="./assets/plus-icons/${n}.webp?v=1" alt="" draggable="false"></span>`;
+Object.assign(PLUS_ICONS, { image: PIMG('photos'), transfer: PIMG('wallet'), cmusic: PIMG('music'), cloc: PIMG('maps'), callvoice: PIMG('phone'), callvideo: PIMG('facetime'), bg: PIMG('settings') });
+
 window.lgPlusMenu = function (mask, sheet, btn) {
   mask.classList.add('ipm-mask');
   sheet.classList.add('ipm');
@@ -217,7 +221,7 @@ window.lgPlusMenu = function (mask, sheet, btn) {
   const its = [...sheet.querySelectorAll('.menu-item')];
   its.forEach((b, i) => {
     const ic = PLUS_ICONS[b.dataset.act];
-    const old = b.querySelector('svg'); const label = b.querySelector('span:not(.ipm-ico)');
+    const old = b.querySelector(':scope > svg'); const label = b.querySelector('span:not(.ipm-ico)');
     if (ic) { if (old) old.remove(); b.insertAdjacentHTML('afterbegin', ic); }
     else if (old) { const w = document.createElement('span'); w.className = 'ipm-ico'; w.style.background = 'linear-gradient(#9fa3ab,#7d828c)'; old.replaceWith(w); w.append(old); }
     if (label) label.classList.add('ipm-label');

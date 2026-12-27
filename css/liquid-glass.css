@@ -54,3 +54,5 @@ html.dark .win-msg .modal-sheet.ipm .menu-item, [data-theme="dark"] .win-msg .mo
 .win-msg .modal-sheet.ipm .menu-item > .ipm-ico { flex: 0 0 40px !important; width: 40px !important; height: 40px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
 .win-msg .modal-sheet.ipm .ipm-ico > svg[viewBox="0 0 40 40"] { width: 40px !important; height: 40px !important; }
 .win-msg .modal-sheet.ipm .ipm-ico > svg:not([viewBox="0 0 40 40"]) { width: 20px !important; height: 20px !important; color: #fff; }
+.win-msg .modal-sheet.ipm .ipm-img { background: transparent; box-shadow: none; }
+.win-msg .modal-sheet.ipm .ipm-img img { width: 46px; height: 46px; max-width: none; display: block; }
