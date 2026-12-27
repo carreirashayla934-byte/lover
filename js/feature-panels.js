@@ -1,9 +1,9 @@
 // 共享功能面板：把原「功能一览」里的子页集中实现，供总设置 App 与聊天三点设置调用。
 // 每个函数返回一个 DOM 节点；标题与返回由宿主 App 负责。
-import { el, icon, toast, escapeHtml } from './ui.js?v=20261228044548';
-import * as store from './store.js?v=20261228044548';
-import { getConfig, setConfig } from './api.js?v=20261228044548';
-import * as sound from './sound.js?v=20261228044548';
+import { el, icon, toast, escapeHtml } from './ui.js?v=20261228045055';
+import * as store from './store.js?v=20261228045055';
+import { getConfig, setConfig } from './api.js?v=20261228045055';
+import * as sound from './sound.js?v=20261228045055';
 
 const kvGet = (k, d) => store.kvGet(k, d);
 const kvSet = (k, v) => store.kvSet(k, v);
@@ -43,7 +43,7 @@ export function visionPanel() {
       <input class="switch" type="checkbox" id="v-on" ${on ? 'checked' : ''}/></div>
     <p class="fh-hint">识图接口没填时，图片只会原样交给聊天模型（聊天设置里打开「传入最近图片数」，且模型要能看图）。</p>`;
   wrap.querySelector('#v-on').addEventListener('change', e => { kvSet('fhVision', e.target.checked); toast(e.target.checked ? '图片识别已开启' : '图片识别已关闭'); });
-  import('./system/vision.js?v=20261228044548').then(V => V.renderSettings(wrap)).catch(() => {});
+  import('./system/vision.js?v=20261228045055').then(V => V.renderSettings(wrap)).catch(() => {});
   return wrap;
 }
 

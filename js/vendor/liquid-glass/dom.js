@@ -411,7 +411,11 @@ export class LiquidGlass {
       this.elementsDirty = true;
     }
     // Absolute children of a scroll container move with its content.
-    const positionKey = `${-bleed - frame.borderLeft + frame.scrollLeft},${-bleed - frame.borderTop + frame.scrollTop}`;
+    // 小手机补丁 2026-12-28：iOS 回弹时 scrollTop 会越界，absolute 画布跟过去就把滚动高度撑大 → 聊天页越滑越长。夹到合法范围。
+    const el0 = this.element;
+    const maxTop = Math.max(0, el0.scrollHeight - el0.clientHeight), maxLeft = Math.max(0, el0.scrollWidth - el0.clientWidth);
+    const sTop = Math.min(Math.max(0, frame.scrollTop), maxTop), sLeft = Math.min(Math.max(0, frame.scrollLeft), maxLeft);
+    const positionKey = `${-bleed - frame.borderLeft + sLeft},${-bleed - frame.borderTop + sTop}`;
     if (this.options.sticky) { this.canvas.style.left = '0px'; this.canvas.style.top = '0px'; }
     else if (positionKey !== this.positionKey) {
       this.positionKey = positionKey;
