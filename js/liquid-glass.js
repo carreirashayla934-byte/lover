@@ -1,8 +1,8 @@
 // 液态玻璃动效（照用户给的提示词 01 底部导航 / 04 玻璃开关）
 // 三段式：往哪拖 → 停住什么样 → 松手怎么收。美化 › 液态玻璃动效 可关（kv lgMotion，默认开）。
 // 只做表现层：真正切换仍然交给原元素的 click，所有 app 原有逻辑不动。
-import { kvGet } from './store.js?v=20261227165922';
-import { glassSvg } from './glass-icons.js?v=20261227165922';
+import { kvGet } from './store.js?v=20261227170412';
+import { glassSvg } from './glass-icons.js?v=20261227170412';
 
 const on = () => kvGet('lgMotion', true) !== false;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
