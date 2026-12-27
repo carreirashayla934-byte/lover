@@ -80,3 +80,4 @@
 - 2026-12-27 设置›模型接口 改成 Interface Card（用户给的 UI）+ 用量合页：多接口 kv apiIfaces/apiIfaceActive（选中写回主配置 baseUrl/apiKey/model），握手=真实测延迟，调用/tokens=真实 usage 按模型，参数 temperature/top_p/openai_max_tokens/systemPrompt，下方 Usage 用原 tk3 卡。样式 css/api-iface.css。
 - 2026-12-27 钱包 App 改 iOS Wallet 深色叠卡（css/wallet-v.css）：零钱/亲属卡/送出的亲属卡/银行卡一张张叠，点开单卡、下滑或点底部那摞收回，下方按卡筛收支明细；数据仍走 system/wallet.js。
 - 2026-12-27 glass-icons.js 补 creditcards/coin/bill/walletc（npm nucleo-glass 1.4.1，React 组件转 SVG 字符串），钱包卡角与明细用。
+- 2026-12-27 后台保活 js/system/keepalive.js（kv keepAlive/keepAwake）：循环无声音频 + mediaSession 让浏览器后台不冻结，可选屏幕常亮；开关在 设置 › 通知。
