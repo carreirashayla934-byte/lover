@@ -5,8 +5,8 @@
 // - 底部手电筒 / 相机圆形玻璃按钮；点空白处解锁
 // 玻璃：有壁纸且支持 WebGL2 时，通知卡和底部按钮用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
 // 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
-import { $, escapeHtml } from './ui.js?v=20261227162614';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261227162614';
+import { $, escapeHtml } from './ui.js?v=20261227162945';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261227162945';
 
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const CN_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
@@ -45,7 +45,7 @@ async function setupWebglGlass() {
   lg = null; ls.classList.remove('lk-webgl');
   if (!wpUrl || window.__pbNoWebglGlass) return;
   try {
-    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261227162614');
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261227162945');
     if (my !== lgTry || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = wpUrl;
     await img.decode().catch(() => {});
@@ -97,30 +97,43 @@ function tick() {
   const n = new Date();
   const t = $('#lock-time'), d = $('#lock-date');
   if (t) t.textContent = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
-  if (d) { const lu = lunarText(n); d.textContent = `${n.getMonth() + 1}月${n.getDate()}日${WK[n.getDay()]}${lu ? ' · ' + lu : ''}`; }
+  if (d) { const lu = lunarText(n); d.textContent = `${n.getMonth() + 1}月${n.getDate()}日 星期${'日一二三四五六'[n.getDay()]}${lu ? '  ' + lu.replace(/^.*?年/, '') : ''}`; }
 }
 
 export function initLockscreen() {
   const ls = $('#lockscreen'); if (!ls) return;
   ls.innerHTML = `
-    <div class="lk-head"><div class="lk-date" id="lock-date"></div><div class="lk-time" id="lock-time"></div></div>
+    <div class="lk-head"><svg class="lk-lock" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="lk-shackle" d="M8 10V7.5a4 4 0 0 1 8 0V10"/><rect x="5.5" y="10" width="13" height="10" rx="2.6" fill="currentColor" stroke="none"/></svg><div class="lk-date" id="lock-date"></div><div class="lk-time" id="lock-time"></div></div>
     <div class="lk-notes" id="lock-notes"></div>
     <div class="lk-foot">
       <button class="lk-btn lk-glass" type="button" data-lk="flash" aria-label="手电筒"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v3l-2 4v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8"/><circle cx="12" cy="14" r="1"/></svg></button>
-      <span class="lk-tip">轻点解锁</span>
+      <span class="lk-tip">向上轻扫解锁</span>
       <button class="lk-btn lk-glass" type="button" data-lk="camera" aria-label="相机"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3"/></svg></button>
     </div>
-    <div class="lk-torch" aria-hidden="true"></div>`;
+    <div class="lk-torch" aria-hidden="true"></div>
+    <div class="lk-home" aria-hidden="true"></div>`;
   tick(); setInterval(tick, 10_000);
   applyWp(); renderNotes();
   window.pbLock = { applyWp, renderNotes, glass: () => lg };
 
   const unlock = () => {
     if (ls.classList.contains('is-unlocked')) return;
-    ls.classList.add('is-unlocked');
+    ls.classList.add('is-opening'); setTimeout(() => ls.classList.add('is-unlocked'), 140);
     setTimeout(() => { ls.style.display = 'none'; try { lg?.destroy(); } catch (_) {} lg = null; ls.classList.remove('lk-webgl'); lgTry++; }, 520);
   };
+  // 像 iPhone：从屏幕上往上推解锁（跟手，推过三分之一或甩一下就开；也保留轻点）
+  let sy = null, st = 0, dragged = false;
+  ls.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-lk]')) return; sy = e.clientY; st = performance.now(); dragged = false; ls.style.transition = 'none'; });
+  ls.addEventListener('pointermove', (e) => { if (sy == null) return; const dy = Math.min(0, e.clientY - sy); if (dy < -6) dragged = true; ls.style.transform = `translateY(${dy}px)`; ls.style.opacity = String(1 + dy / (ls.clientHeight * 1.2)); });
+  const end = (e) => {
+    if (sy == null) return; const dy = Math.min(0, (e.clientY ?? sy) - sy), v = dy / Math.max(1, performance.now() - st); sy = null;
+    ls.style.transition = ''; 
+    if (dragged && (dy < -ls.clientHeight / 3 || v < -0.6)) { ls.style.transform = 'translateY(-100%)'; ls.style.opacity = '0'; unlock(); }
+    else { ls.style.transform = ''; ls.style.opacity = ''; }
+  };
+  ls.addEventListener('pointerup', end); ls.addEventListener('pointercancel', end);
   ls.addEventListener('click', (e) => {
+    if (dragged) { dragged = false; return; }
     const b = e.target.closest('[data-lk]');
     if (!b) { unlock(); return; }
     e.stopPropagation();
