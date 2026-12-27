@@ -1,12 +1,12 @@
 // 记忆 App：完全按参考图重做。三层记忆 + 头像轮播 + 分类 + 记忆管理 / 手动总结 / 设置。
 // 每个角色（人设）拥有独立记忆；头像由用户上传，未上传显示「无」。
-import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261228050739';
-import * as store from '../store.js?v=20261228050739';
+import { el, legacyIcon as icon, toast, escapeHtml } from '../ui.js?v=20261228051102';
+import * as store from '../store.js?v=20261228051102';
 import {
   CATEGORIES, CATEGORY_META, SUMMARY_SCOPES,
   getMemConfig, buildMemoryContext, promiseShort, summarizeChat, archiveDay, archiveMonth,
   cleanupSuggestions, exportMemory, importMemory, decayWeight, vectorStats,
-} from '../memory-engine.js?v=20261228050739';
+} from '../memory-engine.js?v=20261228051102';
 
 export const id = 'memory';
 export const name = '记忆';
@@ -51,13 +51,24 @@ export async function render(root, ctx) {
   };
 
   // 进入子页时更换标题与按钮
+  // 2026-12-28 用户：进了子页面退不回主界面 → 子页时左上角按钮变成「返回」，点它回上一层（不再直接回桌面）
+  let subBack = null;
+  const homeBtn = bar.querySelector('[data-act="home"]');
+  homeBtn?.addEventListener('click', (e) => {
+    if (!subBack) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const fn = subBack; fn();
+  }, true);
+  function setHomeBtn(isSub) { if (homeBtn) homeBtn.innerHTML = icon(isSub ? 'back' : 'home'); }
   function pushSub(title, build, opts = {}) {
+    subBack = opts.back || backToMain; setHomeBtn(true);
     bar.querySelector('.appbar__title').textContent = title;
     setBar(opts.actions ? opts.actions() : [iconBtn('check', '保存', () => {})]);
     root.innerHTML = '';
     build(root);
   }
   function backToMain() {
+    subBack = null; setHomeBtn(false);
     bar.querySelector('.appbar__title').textContent = name;
     main();
   }
@@ -323,8 +334,8 @@ export async function render(root, ctx) {
           }
           // 内容变更时刷新该条向量（异步，不阻塞保存）
           try {
-            const { vectorizeItems } = await import('../memory-engine.js?v=20261228050739');
-            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228050739');
+            const { vectorizeItems } = await import('../memory-engine.js?v=20261228051102');
+            const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228051102');
             const vc = await getVecConfig();
             if (vc.vecOn && vecReady(vc)) {
               if (item && item.content !== body) await store.del('memvec', saved.id);
@@ -486,8 +497,8 @@ export async function render(root, ctx) {
       pane.querySelector('#mm-clean').addEventListener('click', () => cleanupPanel(pid));
       pane.querySelector('#mm-revec').addEventListener('click', async (e) => {
         const btn = e.currentTarget.querySelector('.mm-row__name');
-        const { rebuildVectors } = await import('../memory-engine.js?v=20261228050739');
-        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228050739');
+        const { rebuildVectors } = await import('../memory-engine.js?v=20261228051102');
+        const { getVecConfig, vecReady } = await import('../vector-api.js?v=20261228051102');
         const vc = await getVecConfig();
         if (!vc.vecOn || !vecReady(vc)) { toast('请先在「设置 → 向量记忆接口」配置并启用'); return; }
         btn.textContent = '重建中…';
@@ -637,7 +648,7 @@ export async function render(root, ctx) {
         ${dupGroups.length ? `<div class="msheet__head" style="margin-top:16px">可能重复（${dupGroups.length} 组）</div>${dupGroups.map(g=>`<div class="mc-card"><div class="mc-card__main"><div class="mc-card__text">${escapeHtml(g[0].content)}</div><div class="mc-card__meta"><span class="mc-card__src">${g.length} 条相似</span></div></div></div>`).join('')}` : ''}
         ${(!stale.length && !dupGroups.length) ? `<div class="mc-empty"><div class="mc-empty__title">很整齐，无需整理</div></div>` : ''}`;
       box.append(pane);
-    }, { actions: () => [iconBtn('back', '返回', () => manage(pid, personas.find(p=>p.id===pid)))] });
+    }, { back: () => manage(pid, personas.find(p=>p.id===pid)), actions: () => [iconBtn('back', '返回', () => manage(pid, personas.find(p=>p.id===pid)))] });
   }
 
   // ---------- 导入 / 导出 ----------
