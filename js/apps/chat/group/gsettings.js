@@ -1,11 +1,11 @@
 // 群聊设置：头部（编辑群资料）/ 设定 / 美化 / 会话；成员管理与角色名片
-import * as store from '../../../store.js?v=20261228122027';
+import * as store from '../../../store.js?v=20261228122243';
 import {
   ME, loadGroup, saveGroup, deleteGroup, personasAll, memberOf, roleOf, ROLE_LABEL, groupMessages, resolveMask,
   presenceOf, scheduleEditorHtml, wireScheduleEditor, readScheduleEditor, stickerGroups,
-} from './gdata.js?v=20261228122027';
-import { buildContext, estimateTokens, summarize, DEFAULT_SUMMARY_PROMPT, presenceMap } from './gengine.js?v=20261228122027';
-import { esc, avatar, groupAvatar, IC, pickFile, compressToBlob } from './gview.js?v=20261228122027';
+} from './gdata.js?v=20261228122243';
+import { buildContext, estimateTokens, summarize, DEFAULT_SUMMARY_PROMPT, presenceMap } from './gengine.js?v=20261228122243';
+import { esc, avatar, groupAvatar, IC, pickFile, compressToBlob } from './gview.js?v=20261228122243';
 
 const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch']];
 const BUBBLES = [['mono', '黑白'], ['soft', '浅灰'], ['ink', '全黑'], ['paper', '纸感'], ['line', '描边']];
@@ -45,6 +45,7 @@ export function createGroupSettings(D) {
         row('memsync', '记忆同步管理', { desc: '成员记忆注入群聊 · 群聊记忆同步给角色' }),
         g.includeMe ? row('mask', '我的身份（面具）', { right: mask?.name || '默认' }) : '',
         row('followState', '跟随状态与作息', { type: 'sw', right: S.followState, desc: '按每个角色的作息决定谁在线' }),
+        row('autoReply', '发完自动接话', { type: 'sw', right: S.autoReply !== false, desc: '关掉后你发了大家不一定回；输入框空着点发送才让大家说话' }),
         row('offline', '线下模式', { type: 'sw', right: !!S.offline, desc: '大家面对面：角色写（动作、神态）再说话' }),
         row('allowDM', '允许角色私聊', { type: 'sw', right: S.allowDM, desc: '角色可能私信你，群里其他人不知道' }),
         row('timeAware', '时间感知', { type: 'sw', right: S.timeAware }),

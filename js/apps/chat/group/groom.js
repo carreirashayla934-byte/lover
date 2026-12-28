@@ -1,12 +1,12 @@
 // 群聊聊天页：气泡流 + 功能面板（表情包/语音/图片/OOC/位置/转账/红包/投票/接龙）+ 围观模式（OOC/推动/意见）
-import * as store from '../../../store.js?v=20261228122027';
+import * as store from '../../../store.js?v=20261228122243';
 import {
   ME, loadGroup, saveGroup, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, groupMessages, addMsg, putMsg,
   rpState, RP_TTL, splitLucky, walletPay, walletCredit, walletBalance, money, stickersFor,
-} from './gdata.js?v=20261228122027';
-import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261228122027';
-import * as STT from '../../../system/stt.js?v=20261228122027';
-import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261228122027';
+} from './gdata.js?v=20261228122243';
+import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261228122243';
+import * as STT from '../../../system/stt.js?v=20261228122243';
+import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261228122243';
 
 export function createGroupRoom(D) {
   const page = D.roomPage;
@@ -164,7 +164,7 @@ export function createGroupRoom(D) {
     const rec = await addMsg(gid, { role: 'user', speakerId: ME, speaker: meView().name, ...patch });
     G = await saveGroup({ ...(await loadGroup(gid)), lastPreview: rec }, { touch: true });
     await append(rec);
-    scheduleAuto();
+    if (G.settings?.autoReply !== false) scheduleAuto();
     return rec;
   }
   function scheduleAuto() { clearTimeout(autoTimer); autoTimer = setTimeout(() => turn('reply'), 1600); }
