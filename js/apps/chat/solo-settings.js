@@ -1,15 +1,15 @@
 // 单聊「聊天设置」+ 测试与诊断 + 人物测试（从 chat.js 拆出）
 // 依赖 chat.js render 里的几样东西，通过 createSoloSettings(D) 传进来。
-import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261228181807';
-import * as store from '../../store.js?v=20261228181807';
+import { el, icon64 as icon, escapeHtml, toast } from '../../ui.js?v=20261228182608';
+import * as store from '../../store.js?v=20261228182608';
 
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261228181807';
-import { getTransConfig, setTransConfig } from '../../translation.js?v=20261228181807';
-import * as proactive from '../../proactive.js?v=20261228181807';
-import * as characterState from '../../character-state.js?v=20261228181807';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261228182608';
+import { getTransConfig, setTransConfig } from '../../translation.js?v=20261228182608';
+import * as proactive from '../../proactive.js?v=20261228182608';
+import * as characterState from '../../character-state.js?v=20261228182608';
 
-import * as chatPrefs from '../../chat-prefs.js?v=20261228181807';
-import * as anxiety from '../../anxiety.js?v=20261228181807';
+import * as chatPrefs from '../../chat-prefs.js?v=20261228182608';
+import * as anxiety from '../../anxiety.js?v=20261228182608';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 
 export function createSoloSettings(D) {
@@ -216,7 +216,7 @@ export function createSoloSettings(D) {
       case 'glassBubble': {
         await store.kvSet('chatGlass', on);
         const w = chatPage?.querySelector?.('#chatWrap');
-        try { const G = await import('../../system/global-glass.js?v=20261228181807'); on ? G.mountChat(w) : G.unmountChat(w); } catch (_) {}
+        try { const G = await import('../../system/global-glass.js?v=20261228182608'); on ? G.mountChat(w) : G.unmountChat(w); } catch (_) {}
         break;
       }
       case 'stateEnabled': await characterState.setSettings({ enabled: on }); break;
@@ -277,7 +277,7 @@ export function createSoloSettings(D) {
     if (k === 'schedule') {
       const pid = chat.personaId; const per = pid ? await store.get('personas', pid) : null;
       if (!per) { toast('这段对话没绑定角色'); return; }
-      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261228181807');
+      const { scheduleEditorHtml, readScheduleEditor } = await import('./group/gdata.js?v=20261228182608');
       return soloSubPage(chat, title, scheduleEditorHtml(per.schedule) + soloSaveBtn(), (page) => {
         page.querySelector('[data-solo-save]').addEventListener('click', async () => {
           await store.put('personas', { ...per, schedule: readScheduleEditor(page), updatedAt: Date.now() });
@@ -418,7 +418,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'bgPush') {
-      const P = await import('../../system/push-client.js?v=20261228181807');
+      const P = await import('../../system/push-client.js?v=20261228182608');
       const c = P.getCfg();
       let st = null; if (c.on && c.url) { try { st = await P.status(); } catch (_) {} }
       const fmt = (t) => { if (!t) return '待定'; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -448,7 +448,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'hotSource') {
-      const H = await import('../../system/hot-topics.js?v=20261228181807');
+      const H = await import('../../system/hot-topics.js?v=20261228182608');
       const c = H.cached();
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
       const body = `<span class="menu-desc">默认用开源的 60s API（vikiboss/60s）。拉不到的话，可以按它的说明部署到自己的 Cloudflare，再把地址填这里。</span>
@@ -468,7 +468,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'ttsVoice') {
-      const T = await import('../../system/tts.js?v=20261228181807');
+      const T = await import('../../system/tts.js?v=20261228182608');
       const rid = chat.personaId || '';
       const c = T.getCfg();
       const opt = (id) => `<button data-tp="${id}" class="${c.provider === id ? 'on' : ''}">${T.PROVIDERS[id].label}</button>`;
@@ -509,7 +509,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'charLifeList') {
-      const L = await import('../../system/char-life.js?v=20261228181807');
+      const L = await import('../../system/char-life.js?v=20261228182608');
       const rid = chat.personaId || '';
       const evs = rid ? await L.listEvents(rid, 30) : [];
       const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -527,7 +527,7 @@ export function createSoloSettings(D) {
       });
     }
     if (k === 'rituals') {
-      const R = await import('../../system/persona-rituals.js?v=20261228181807');
+      const R = await import('../../system/persona-rituals.js?v=20261228182608');
       const rid = chat.personaId || '';
       const persona = rid ? await store.get('personas', rid).catch(() => null) : null;
       const plan = rid ? R.cachedPlan(rid) : null;
@@ -546,12 +546,12 @@ export function createSoloSettings(D) {
           openSoloNav(chat, 'rituals');
         });
         page.querySelector('[data-rt-try]')?.addEventListener('click', () => {
-          import('../../system/tts.js?v=20261228181807').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
+          import('../../system/tts.js?v=20261228182608').then(T => { T.unlock(); T.speak('在干嘛呢，想你了。', { roleId: rid }); }).catch(() => {});
         });
       });
     }
     if (k === 'charTz') {
-      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261228181807');
+      const { TZ_LIST, tzOffsetH } = await import('./reply-lean.js?v=20261228182608');
       const cur = p.charTz || '';
       const opts = ['<option value="">和我同一时区</option>'].concat(TZ_LIST.map(([z, n]) => {
         const d = tzOffsetH(z); return `<option value="${z}"${z === cur ? ' selected' : ''}>${n}（${d === 0 ? '与我相同' : (d > 0 ? '比我早 ' : '比我晚 ') + Math.abs(d) + ' 小时'}）</option>`;
@@ -645,8 +645,19 @@ export function createSoloSettings(D) {
         if (!ok) return;
         if (k === 'clearOnline' || k === 'clearOffline' || k === 'deleteChat') {
           const rows = (await store.getByIndex('messages', 'chatId', chat.id)) || [];
-          const offline = k !== 'clearOnline';
-          for (const m of rows) if (offline || m.type !== 'narration') await store.del('messages', m.id);
+          // 2026-12-28 用户：清空聊天记录没有用 → 以前「清空线下」把线上也删光，且清完聊天页和列表预览都不刷新，看起来像没清。
+          // 线下记录从这天起带 offline 标记（旧的线下记录没标记，算在线上里）。
+          const isOff = m => m.offline || m.type === 'narration';
+          const hit = k === 'deleteChat' ? rows : rows.filter(m => k === 'clearOffline' ? isOff(m) : !isOff(m));
+          for (const m of hit) await store.del('messages', m.id);
+          if (k !== 'deleteChat') {
+            const left = rows.filter(m => !hit.includes(m)).sort((a, b) => a.createdAt - b.createdAt).pop();
+            const fresh = (await store.get('chats', chat.id)) || chat;
+            const nc = { ...fresh, preview: left ? String(left.content || '').slice(0, 40) : '开始新的对话' };
+            await store.put('chats', nc); Object.assign(chat, nc);
+            try { await D.reloadThread?.(chat.id); } catch (_) {}   // 聊天页重新从库里读，清掉的气泡和内存里的上下文一起没了
+            soloToast(hit.length ? `已清空 ${hit.length} 条` : '没有可清的记录'); await openSoloSettings(chat); return;
+          }
         }
         // 2026-12-28 用户：删好友再加回来要留着记录和记忆；删人设档案才算真删 → 删好友只把会话收进 friendArchive
         if (k === 'deleteFriend' && chat.personaId) {
