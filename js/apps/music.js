@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228174849';
-import * as store from '../store.js?v=20261228174849';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228175308';
+import * as store from '../store.js?v=20261228175308';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -16,6 +16,7 @@ const MI = {
   back: SV('<path d="M15 5l-7 7 7 7"/>'),
   chevron: SV('<path d="M9 5l7 7-7 7"/>'),
   down: SV('<path d="M5 9l7 7 7-7"/>'),
+  image: SV('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>'),
   play: SV('<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/>', true),
   pause: SV('<rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>', true),
   prev: SV('<path d="M19 5.5v13a.8.8 0 0 1-1.25.66L9 13v6H6V5h3v6l8.75-6.16A.8.8 0 0 1 19 5.5z"/>', true),
@@ -43,7 +44,7 @@ const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228174849';
+import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228175308';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -292,6 +293,7 @@ export async function render(root, ctx) {
         <div class="ltp-top">
           <button class="ltp-ib" data-act="min" aria-label="收起">${icon('down')}</button>
           <div class="ltp-ttl">和 ${esc(R.name)} 一起听 · <b id="lm-rt">${mmss(Date.now() - R.startedAt)}</b></div>
+          <button class="ltp-ib" data-act="skin" aria-label="换背景 / 转盘">${icon('image')}</button>
           <button class="ltp-end" data-act="end">结束</button>
         </div>
         <div class="ltp-body">
@@ -317,9 +319,10 @@ export async function render(root, ctx) {
         </div>
         <div class="ltp-say"><div class="ltp-field"><input id="lm-in" maxlength="80" placeholder="对 ${esc(R.name)} 说点什么…"></div><button class="ltp-send" data-act="send" aria-label="发送">${icon('chat')}<span id="lm-cnt">${R.msgs.length}</span></button></div>
       </div>`;
-    paintRoomMsgs(); paintRoomProg(); mountRoomGlass();
+    paintRoomMsgs(); paintRoomProg(); applyRoomSkin().then(mountRoomGlass);
     const q = s2 => page.querySelector(`[data-act="${s2}"]`);
     q('end').addEventListener('click', endRoom);
+    q('skin').addEventListener('click', roomSkinSheet);
     q('min').addEventListener('click', () => { S.tab = 'home'; paint(); });   // 收起：房间还在，回「一起听」就回来
     q('toggle').addEventListener('click', () => { toggle(); paintRoom(); });
     q('prev').addEventListener('click', async () => { await prev(); syncRoomSong(); });
@@ -358,12 +361,67 @@ export async function render(root, ctx) {
     box.innerHTML = (n ? '' : `<div class="ltp-l ltp-l--hint">说点什么，${esc(R.name)} 会接话</div>`)
       + ms.map((m, i) => {
         const cls = ['ltp-l', 'ltp-l--' + m.who, i === n - 1 ? 'active' : i === n - 2 ? 'near' : ''].filter(Boolean).join(' ');
-        return `<div class="${cls}${fresh(m.at)}">${m.who === 'me' ? '<i>我</i>' : ''}${esc(m.text)}</div>`;
+        return `<div class="${cls}${fresh(m.at)}">${m.who === 'me' ? '<i>我</i>' : m.who === 'role' ? `<i>${esc(R.name)}</i>` : ''}${esc(m.text)}</div>`;   // 双方都标名字
       }).join('')
       + (R.typing ? `<div class="ltp-l ltp-l--typing${fresh(R.typingAt)}"><span></span><span></span><span></span></div>` : '');
     const c = page.querySelector('#lm-cnt'); if (c) c.textContent = R.msgs.filter(m => m.who !== 'sys').length;
     const last = box.lastElementChild;
-    if (last) box.scrollTo({ top: Math.max(0, last.offsetTop - box.clientHeight * 0.55), behavior: 'smooth' });
+    if (last) box.scrollTo({ top: Math.max(0, last.offsetTop - box.offsetTop - box.clientHeight * 0.55), behavior: 'smooth' });
+  }
+  // 2026-12-28 用户：房间背景图、转盘可更换（kv musicRoomBg / musicRoomDisc = media id，图存 IndexedDB）
+  const skinUrls = {};
+  async function skinUrl(key) {
+    const id = store.kvGet(key, ''); if (!id) return '';
+    if (skinUrls[key]?.id === id) return skinUrls[key].url;
+    try { const rec = await store.getMedia(id); if (!rec?.blob) return ''; if (skinUrls[key]) URL.revokeObjectURL(skinUrls[key].url); skinUrls[key] = { id, url: URL.createObjectURL(rec.blob) }; return skinUrls[key].url; } catch (_) { return ''; }
+  }
+  async function roomBgImage() {
+    const u = await skinUrl('musicRoomBg'); if (!u) return null;
+    const im = new Image(); im.src = u; await im.decode().catch(() => {}); return im.naturalWidth ? im : null;
+  }
+  async function applyRoomSkin() {
+    const box = page.querySelector('.ltp'); if (!box) return;
+    const [bg, disc] = await Promise.all([skinUrl('musicRoomBg'), skinUrl('musicRoomDisc')]);
+    if (!box.isConnected) return;
+    const amb = box.querySelector('.ltp-amb'), d = box.querySelector('.ltp-disc');
+    box.classList.toggle('has-bg', !!bg); if (amb) amb.style.backgroundImage = bg ? `url("${bg}")` : '';
+    if (d) { d.classList.toggle('has-img', !!disc); d.style.backgroundImage = disc ? `url("${disc}")` : ''; }
+  }
+  function compressImg(file, max = 1200, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(u); const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? resolve(b) : reject(new Error('toBlob')), 'image/webp', quality); };
+      img.onerror = e => { URL.revokeObjectURL(u); reject(e); };
+      img.src = u;
+    });
+  }
+  function pickRoomImg(key, max) {
+    const input = el('input', { type: 'file', accept: 'image/*' }); input.style.display = 'none'; document.body.append(input);
+    input.addEventListener('change', async () => {
+      const f = input.files?.[0]; input.remove(); if (!f) return;
+      try {
+        const blob = await compressImg(f, max);
+        const old = store.kvGet(key, '');
+        const id = await store.saveMedia(blob, key, blob.type || 'image/webp');
+        await store.kvSet(key, id); if (old) store.del('media', old).catch(() => {});
+        if (P.room) paintRoom(); toast(key === 'musicRoomBg' ? '背景已更换' : '转盘已更换');
+      } catch (_) { toast('图片读取失败'); }
+    });
+    input.click();
+  }
+  function roomSkinSheet() {
+    const has = k => !!store.kvGet(k, '');
+    sheet(`<h3>房间外观</h3><div class="lm-pickl">
+      <button data-x="bg"><span><b>换背景图</b><small>从相册选一张</small></span></button>
+      ${has('musicRoomBg') ? '<button data-x="bg0"><span><b>恢复默认背景</b></span></button>' : ''}
+      <button data-x="disc"><span><b>换转盘</b><small>唱片外圈的图，选方图效果最好</small></span></button>
+      ${has('musicRoomDisc') ? '<button data-x="disc0"><span><b>恢复默认转盘</b></span></button>' : ''}
+    </div>`, async (x, close) => {
+      close();
+      if (x === 'bg') pickRoomImg('musicRoomBg', 1400);
+      else if (x === 'disc') pickRoomImg('musicRoomDisc', 800);
+      else { const key = x === 'bg0' ? 'musicRoomBg' : 'musicRoomDisc'; const old = store.kvGet(key, ''); await store.kvSet(key, ''); if (old) store.del('media', old).catch(() => {}); if (P.room) paintRoom(); }
+    });
   }
   // 输入框和发送键：仿苹果液态玻璃（WebGL 折射，背景 = 房间底色画成的图）；不支持 / 关掉全局液态玻璃 → 保留原 CSS 毛玻璃
   let roomLg = null, roomLgSeq = 0;
@@ -372,16 +430,19 @@ export async function render(root, ctx) {
     unmountRoomGlass(); const my = roomLgSeq;
     const box = page.querySelector('.ltp'); if (!box || store.kvGet('optics', true) === false) return;
     try {
-      const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228174849');
+      const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228175308');
       if (my !== roomLgSeq || !LiquidGlass.isSupported() || !box.isConnected) return;
       const w = Math.max(1, box.clientWidth), h = Math.max(1, box.clientHeight), cv = document.createElement('canvas');
       cv.width = Math.round(w); cv.height = Math.round(h);
       const g = cv.getContext('2d');
       g.fillStyle = '#dcdfe6'; g.fillRect(0, 0, w, h);
+      const bgIm = await roomBgImage();
+      if (my !== roomLgSeq) return;
+      if (bgIm) { const k = Math.max(w / bgIm.naturalWidth, h / bgIm.naturalHeight); g.drawImage(bgIm, (w - bgIm.naturalWidth * k) / 2, (h - bgIm.naturalHeight * k) / 2, bgIm.naturalWidth * k, bgIm.naturalHeight * k); } else {
       g.save(); g.translate(w * 0.3, h * 0.15); g.scale(w * 0.9, h * 0.7);   // 同 .ltp-amb 的椭圆渐变
       const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1.25); rg.addColorStop(0, '#fafbfc'); rg.addColorStop(0.55, '#e6e8ec'); rg.addColorStop(1, '#dcdfe6');
-      g.fillStyle = rg; g.fillRect(-2, -2, 4, 4); g.restore();
-      g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, w, h);
+      g.fillStyle = rg; g.fillRect(-2, -2, 4, 4); g.restore(); }
+      g.fillStyle = bgIm ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.25)'; g.fillRect(0, 0, w, h);
       g.save(); g.translate(w * 0.5, h * 0.3); g.scale(w * 1.2, h * 0.9);
       const vg = g.createRadialGradient(0, 0, 0, 0, 0, 1.2); vg.addColorStop(0.55, 'rgba(20,22,30,0)'); vg.addColorStop(1, 'rgba(20,22,30,.10)');
       g.fillStyle = vg; g.fillRect(-2, -2, 4, 4); g.restore();

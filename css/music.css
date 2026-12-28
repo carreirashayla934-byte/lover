@@ -320,16 +320,16 @@
 .ltp-ttl { flex: 1; text-align: center; font-size: 13px; font-weight: 650; color: #444; }
 .ltp-ttl b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ltp-end { height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: rgba(255,255,255,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 13px; color: #333; }
-.ltp-body { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 20px 0; }
-.ltp-disc { position: relative; width: 210px; height: 210px; flex: none; border-radius: 50%; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,.1), inset 0 0 20px rgba(255,255,255,.5); }
-.ltp-inner { width: 120px; height: 120px; border-radius: 50%; background: #f8f9fa; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,.1); animation: ltp-spin 10s linear infinite; animation-play-state: paused; }
+.ltp-body { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 34px 20px 0; }   /* 2026-12-28 用户：整体往下一点 */
+.ltp-disc { position: relative; width: 250px; height: 250px; flex: none; border-radius: 50%; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,.1), inset 0 0 20px rgba(255,255,255,.5); }
+.ltp-inner { width: 144px; height: 144px; border-radius: 50%; background: #f8f9fa; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,.1); animation: ltp-spin 10s linear infinite; animation-play-state: paused; }
 .ltp.playing .ltp-inner { animation-play-state: running; }
 .ltp-inner img { width: 100%; height: 100%; object-fit: cover; }
 .ltp-inner span { font-size: 38px; color: #333; font-weight: 300; font-family: "KaiTi", "STKaiti", serif; }
 @keyframes ltp-spin { to { transform: rotate(360deg); } }
-.ltp-song { margin-top: 14px; font-size: 20px; font-weight: 500; color: #222; letter-spacing: 2px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ltp-song { margin-top: 22px; font-size: 20px; font-weight: 500; color: #222; letter-spacing: 2px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ltp-art { margin-top: 6px; font-size: 12px; color: #71717a; min-height: 14px; }
-.ltp-vis { display: flex; align-items: center; width: 100%; margin-top: 12px; padding: 0 4px; flex: none; }
+.ltp-vis { display: flex; align-items: center; width: 100%; margin-top: 16px; padding: 0 4px; flex: none; }
 .ltp-av { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 2px solid #fff; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #b9bcc6, #8e929e); color: #fff; font-size: 17px; font-weight: 600; z-index: 2; }
 .ltp-av img { width: 100%; height: 100%; object-fit: cover; }
 .ltp-hb { flex: 1; height: 64px; margin: 0 10px; position: relative; overflow: hidden; }
@@ -384,4 +384,11 @@
 .ltp-send svg { width: 18px; height: 18px; }
 .ltp-send:active { transform: scale(.95); }
 .ltp.ltp-gl .ltp-field, .ltp.ltp-gl .ltp-send { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: 0 8px 22px rgba(30,32,40,.12); }
+/* 自定义背景 / 转盘（房间外观） */
+.ltp-amb { background-size: cover; background-position: center; }
+.ltp.has-bg .ltp-amb::after { background: rgba(255,255,255,.12); }
+.ltp.has-bg .ltp-grain { display: none; }
+.ltp-disc.has-img { background-size: cover; background-position: center; -webkit-backdrop-filter: none; backdrop-filter: none; animation: ltp-spin 18s linear infinite; animation-play-state: paused; }
+.ltp.playing .ltp-disc.has-img { animation-play-state: running; }
 
+.ltp-disc.has-img .ltp-inner { animation: none; }
