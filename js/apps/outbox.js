@@ -1,7 +1,7 @@
 // 发件箱 App —— 对方「主动推送 / 云端个人推送 / 预览拆分 / 发件箱」。
-import { el, icon } from '../ui.js?v=20261228122454';
-import * as store from '../store.js?v=20261228122454';
-import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261228122454';
+import { el, icon } from '../ui.js?v=20261228123621';
+import * as store from '../store.js?v=20261228123621';
+import { V, fmt, esc, actions, addBtn, empty, sec, chip, line, toast, SYS } from './sys-common.js?v=20261228123621';
 
 export const id = 'outbox';
 export const name = '发件箱';
@@ -28,7 +28,7 @@ export async function render(root, ctx) {
       <button class="sy-barbtn sy-barbtn--wide" data-save>${icon('check')}<span>保存推送配置</span></button>
       <div class="sy-sec"><div class="sy-sec__t">发件箱</div>${cards}</div>`;
     root.querySelector('[data-save]').addEventListener('click',()=>{
-      const u=root.querySelector('[data-cloud]').value.trim();
+      const u=(root.querySelector('[data-cloud]')?.value||'').trim();
       P?.setCfg?.({cloudUrl:u}); L?.savePushProfile?.(window.pbSystemCtx?.roleId||'',{enabled:!!u,cloudUrl:u});
       toast('已保存');paint();
     });
@@ -41,7 +41,7 @@ export async function render(root, ctx) {
       <div class="row" style="gap:10px"><button class="btn btn--primary" id="o-s" style="flex:1">入发件箱并推送</button><button class="btn" id="o-x">返回</button></div>`;
     root.innerHTML='';root.append(pane);
     pane.querySelector('#o-s').addEventListener('click',async()=>{
-      const t=pane.querySelector('#o-t').value.trim(),b=pane.querySelector('#o-b').value.trim();
+      const t=(pane.querySelector('#o-t')?.value||'').trim(),b=(pane.querySelector('#o-b')?.value||'').trim();
       if(!b){toast('写点正文');return;}
       const r=L?await L.dispatchPush(window.pbSystemCtx?.roleId||'',b,{title:t}):null;
       toast(r?.sent?'已推送云端':'已入发件箱'+(r?.profile?.cloudUrl?'（云端未启用）':''));paint();

@@ -1,9 +1,9 @@
 // 记忆引擎：三层记忆（短期滚动 / 中期归档 / 长期条目）+ 自动总结 + 去重 + 时间加权衰减 + 上下文注入。
 // 文本总结走 api.js 主配置（completeChat）；向量化走独立单开的 Embedding 接口（vector-api.js）。
 
-import * as store from './store.js?v=20261228122454';
-import { completeChat, getConfig, chatReady } from './api.js?v=20261228122454';
-import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261228122454';
+import * as store from './store.js?v=20261228123621';
+import { completeChat, getConfig, chatReady } from './api.js?v=20261228123621';
+import { getVecConfig, vecReady, embedTexts, embedOne, cosineSim } from './vector-api.js?v=20261228123621';
 
 // 5 个分类（对应参考图 Tab）
 export const CATEGORIES = ['关系', '关键', '剧情', '生活', '纪念日'];
@@ -53,6 +53,8 @@ export async function withinWindow(item, cfg) {
 function normalize(s) {
   return String(s || '').replace(/[\s，。！？、,.!?；;："'「」]/g, '').toLowerCase();
 }
+function bigrams(s) { const t = normalize(s).replace(/[\d\-:]/g, ''); const r = new Set(); for (let i = 0; i < t.length - 1; i++) r.add(t.slice(i, i + 2)); return r; }
+function overlapRatio(x, y) { const a = bigrams(x), b = bigrams(y); if (!a.size || !b.size) return 0; let k = 0; a.forEach(g => { if (b.has(g)) k++; }); return k / Math.min(a.size, b.size); }
 export function isDuplicate(content, existing) {
   const a = normalize(content);
   if (!a) return false;
@@ -280,12 +282,12 @@ ${convo}`;
     if (a >= 0 && b > a && (sq < 0 || a < sq)) { const o = JSON.parse(t.slice(a, b + 1)); parsed = Array.isArray(o.add) ? o.add : []; updates = Array.isArray(o.update) ? o.update : []; }
     else parsed = parseJsonArray(raw);
   } catch (_) { parsed = parseJsonArray(raw); }
-  let updated = 0;
+  let updated = 0; const justUpdated = [];
   for (const u of updates) {
     const m = refOf.get(String(u?.ref || '').trim()); const c = String(u?.content || '').trim();
     if (!m || !c || c === m.content) continue;
     await store.put('memories', { ...m, content: c, prevContent: m.content, updatedAt: Date.now(), ...(m.promise && /已|完|过了|结束/.test(c) ? { promise: { ...m.promise, done: true } } : {}) });
-    updated++;
+    updated++; justUpdated.push(c);
   }
 
   // 归属角色：没有角色时用全局（''）
@@ -297,6 +299,8 @@ ${convo}`;
     const content = String(row.content || '').trim();
     if (!content) continue;
     if (isDuplicate(content, all.concat(items))) { skipped++; continue; }
+    // 2026-12-28 实测：模型同一轮既改写旧记忆又新增一条同件事 → 和本轮刚改写的内容高度重合就不再新增
+    if (justUpdated.some(c => overlapRatio(content, c) >= 0.5)) { skipped++; continue; }
     const item = {
       id: store.uid(),
       personaId,
@@ -329,7 +333,7 @@ ${convo}`;
  *  （AI 摘要 / 抽取式降级），自有 memlogs 只作投影，不再自己拼一段 AI 请求、不再两套各写一遍。 */
 async function systemDigest(personaId, kind, messages) {
   try {
-    const M = await import('./system/memory-system.js?v=20261228122454');
+    const M = await import('./system/memory-system.js?v=20261228123621');
     const rec = await M.writeDigest(personaId, kind, messages);
     return rec?.text || '';
   } catch (_) { return ''; }
