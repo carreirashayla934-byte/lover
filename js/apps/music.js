@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228123621';
-import * as store from '../store.js?v=20261228123621';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228124506';
+import * as store from '../store.js?v=20261228124506';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -43,7 +43,7 @@ const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228123621';
+import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228124506';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -273,42 +273,88 @@ export async function render(root, ctx) {
     else if (!R.msgs.length) R.msgs.push({ who: 'sys', text: '先在设置里连上 API，TA 才能说话', at: Date.now() });
     paintRoomMsgs();
   }
+  // 一起听房间（2026-12-28 用户给的 my-music 播放界面）：唱片 + 我/TA 头像中间心电图 + 歌词位放 TA 的话 + 进度条 + 五键
+  const ECG_PATH = 'M0,25 L12,25 L16,17 L20,33 L24,25 L38,25 L43,20 L48,25 L58,25 L63,12 L68,38 L73,25 L88,25 L112,25 L127,25 L132,12 L137,38 L142,25 L152,25 L157,20 L162,25 L176,25 L180,17 L184,33 L188,25 L200,25';
+  const HEART_D = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
   function paintRoom() {
     const R = P.room;
+    let me = {}; try { me = store.kvGet('namecard', {}) || {}; } catch (_) {}
+    const av = (src, txt) => src ? `<img src="${esc(src)}" alt="">` : `<span>${esc(txt)}</span>`;
+    const disc = R.song.cover ? `<img src="${esc(R.song.cover)}" alt="">` : `<span>♪</span>`;
     page.innerHTML = `
-      <header class="lm-h lm-h--room"><h1>一起听</h1><button class="lm-end" data-act="end">结束</button></header>
-      <div class="lm-room">
-        <div class="lm-vinyl ${P.now && !P.now.paused ? 'spin' : ''}"><div class="lm-vinyl__lab">${cover(R.song, 'lm-cover--disc')}</div></div>
-        <div class="lm-pair"><span class="lm-av">${R.avatar ? `<img src="${esc(R.avatar)}" alt="">` : esc(R.name.slice(0, 1))}</span><i></i><span class="lm-av lm-av--me">我</span></div>
-        <div class="lm-room__t"><b>${esc(R.song.title)}</b><small>${esc(R.song.artist || '')}</small></div>
-        <div class="lm-room__time">和 ${esc(R.name)} 一起听了 <b id="lm-rt">${mmss(Date.now() - R.startedAt)}</b></div>
-        <div class="lm-room__ctl"><button data-act="toggle">${icon(P.now && !P.now.paused ? 'pause' : 'play')}</button></div>
-        <div class="lm-msgs" id="lm-msgs"></div>
-      </div>
-      <div class="lm-say">
-        <label class="lm-say__in">${icon('edit')}<input id="lm-in" maxlength="80" placeholder="说点什么…"></label>
-        <button class="lm-say__k" data-act="like">${icon('heart')}<span id="lm-likes">${R.likes}</span></button>
-        <button class="lm-say__k" data-act="send">${icon('chat')}<span id="lm-cnt">${R.msgs.length}</span></button>
+      <div class="ltp ${P.now && !P.now.paused ? 'playing' : ''}">
+        <div class="ltp-amb"><span class="ltp-grain"></span><span class="ltp-vig"></span></div>
+        <div class="ltp-top">
+          <button class="ltp-ib" data-act="min" aria-label="收起">${icon('down')}</button>
+          <div class="ltp-ttl">和 ${esc(R.name)} 一起听 · <b id="lm-rt">${mmss(Date.now() - R.startedAt)}</b></div>
+          <button class="ltp-end" data-act="end">结束</button>
+        </div>
+        <div class="ltp-body">
+          <div class="ltp-disc"><div class="ltp-inner">${disc}</div></div>
+          <div class="ltp-song">${esc(R.song.title)}</div>
+          <div class="ltp-art">${esc(R.song.artist || '')}</div>
+          <div class="ltp-vis">
+            <div class="ltp-av">${av(me.avatar, '我')}</div>
+            <div class="ltp-hb"><svg viewBox="0 0 200 50" preserveAspectRatio="none"><path class="b" d="${ECG_PATH}" pathLength="1000"/><path class="g" d="${ECG_PATH}" pathLength="1000"/></svg>
+              <div class="ltp-ch"><svg viewBox="0 0 24 24"><path d="${HEART_D}"/></svg></div></div>
+            <div class="ltp-av">${av(R.avatar, R.name.slice(0, 1))}</div>
+          </div>
+          <div class="ltp-line" id="ltp-line"></div>
+          <div class="ltp-msgs" id="lm-msgs"></div>
+        </div>
+        <div class="ltp-prog"><div class="ltp-hit" id="ltp-hit"><div class="ltp-bar"><div class="ltp-cur" id="ltp-cur"><svg viewBox="0 0 24 24"><path d="${HEART_D}"/></svg></div></div></div>
+          <div class="ltp-time"><span id="ltp-t0">0:00</span><span id="ltp-t1">0:00</span></div></div>
+        <div class="ltp-ctl">
+          <div class="ltp-cb ${P.now && isLiked(P.now) ? 'liked' : ''}" data-act="like" role="button"><svg viewBox="0 0 24 24"><path d="${HEART_D}"/></svg></div>
+          <div class="ltp-cb" data-act="prev" role="button">${icon('prev')}</div>
+          <div class="ltp-cb ltp-pp" data-act="toggle" role="button">${icon(P.now && !P.now.paused ? 'pause' : 'play')}</div>
+          <div class="ltp-cb" data-act="next" role="button">${icon('next')}</div>
+          <div class="ltp-cb" data-act="talk" role="button">${icon('chat')}</div>
+        </div>
+        <div class="ltp-say"><input id="lm-in" maxlength="80" placeholder="对 ${esc(R.name)} 说点什么…"><button data-act="send" aria-label="发送">${icon('chat')}<span id="lm-cnt">${R.msgs.length}</span></button></div>
       </div>`;
-    paintRoomMsgs();
-    page.querySelector('[data-act="end"]').addEventListener('click', endRoom);
-    page.querySelector('[data-act="toggle"]').addEventListener('click', () => { toggle(); paintRoom(); });
-    page.querySelector('[data-act="like"]').addEventListener('click', e => {
-      R.likes++; page.querySelector('#lm-likes').textContent = R.likes; e.currentTarget.classList.add('pop'); setTimeout(() => e.currentTarget?.classList.remove('pop'), 300);
-      if (R.likes === 1 || R.likes % 10 === 0) roleSay('她给这首歌点了喜欢。');
+    paintRoomMsgs(); paintRoomProg();
+    const q = s2 => page.querySelector(`[data-act="${s2}"]`);
+    q('end').addEventListener('click', endRoom);
+    q('min').addEventListener('click', () => { S.tab = 'home'; paint(); });   // 收起：房间还在，回「一起听」就回来
+    q('toggle').addEventListener('click', () => { toggle(); paintRoom(); });
+    q('prev').addEventListener('click', async () => { await prev(); syncRoomSong(); });
+    q('next').addEventListener('click', async () => { await next(); syncRoomSong(); });
+    q('talk').addEventListener('click', () => page.querySelector('#lm-in')?.focus());
+    q('like').addEventListener('click', e => {
+      const b = e.currentTarget; if (P.now) toggleLike(P.now); const on = P.now && isLiked(P.now); b.classList.toggle('liked', !!on);
+      if (on) { R.likes++; if (R.likes === 1 || R.likes % 10 === 0) roleSay('她给这首歌点了喜欢。'); }
     });
+    const hit = page.querySelector('#ltp-hit');
+    hit.addEventListener('click', e => { const { len } = progress(); if (!len) return; const r = hit.getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * len); paintRoomProg(); });
     const send = () => { const inp = page.querySelector('#lm-in'); const v = inp.value.trim(); if (!v) return; inp.value = ''; R.msgs.push({ who: 'me', text: v, at: Date.now() }); paintRoomMsgs(); roleSay('她刚对你说了话，回她。'); };
-    page.querySelector('[data-act="send"]').addEventListener('click', send);
+    q('send').addEventListener('click', send);
     page.querySelector('#lm-in').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  }
+  // 换歌后房间跟着换（以前房间里的歌固定是进房那首）
+  function syncRoomSong() {
+    const R = P.room; if (!R || !P.now) return;
+    R.song = { title: P.now.title, artist: P.now.artist || '', mediaId: P.now.mediaId || '', cover: P.now.cover || '' };
+    paintRoom(); roleSay('她切了一首歌，现在放的是《' + R.song.title + '》。');
+  }
+  const fmtS = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function paintRoomProg() {
+    const cur = page.querySelector('#ltp-cur'); if (!cur || !P.room) return;
+    const { pos, len } = progress();
+    cur.style.width = (len ? Math.min(100, pos / len * 100) : 0) + '%';
+    page.querySelector('#ltp-t0').textContent = fmtS(pos); page.querySelector('#ltp-t1').textContent = fmtS(len);
+    page.querySelector('.ltp')?.classList.toggle('playing', !!(P.now && !P.now.paused));
   }
   function paintRoomMsgs() {
     const R = P.room, box = page.querySelector('#lm-msgs'); if (!R || !box) return;
-    box.innerHTML = R.msgs.slice(-30).map(m => `<div class="lm-m lm-m--${m.who}">${m.who === 'role' ? `<i>${esc(R.name)}</i>` : ''}<p>${esc(m.text)}</p></div>`).join('')
+    const lastRole = [...R.msgs].reverse().find(m => m.who === 'role');   // 最新一句 TA 的话放在心电图下面，记录里不再重复
+    box.innerHTML = R.msgs.filter(m => m !== lastRole).slice(-30).map(m => `<div class="lm-m lm-m--${m.who}">${m.who === 'role' ? `<i>${esc(R.name)}</i>` : ''}<p>${esc(m.text)}</p></div>`).join('')
       + (R.typing ? `<div class="lm-m lm-m--role lm-m--typing"><i>${esc(R.name)}</i><p><span></span><span></span><span></span></p></div>` : '');
     const c = page.querySelector('#lm-cnt'); if (c) c.textContent = R.msgs.filter(m => m.who !== 'sys').length;
+    const ln = page.querySelector('#ltp-line'); if (ln) { const last = [...R.msgs].reverse().find(m => m.who === 'role'); ln.textContent = R.typing ? `${R.name} 正在说…` : (last ? last.text : '说点什么，TA 会接话'); }
     box.scrollTop = box.scrollHeight;
   }
-  function paintRoomTime() { const t = page.querySelector('#lm-rt'); if (t && P.room) t.textContent = mmss(Date.now() - P.room.startedAt); }
+  function paintRoomTime() { const t = page.querySelector('#lm-rt'); if (t && P.room) t.textContent = mmss(Date.now() - P.room.startedAt); paintRoomProg(); }
   async function endRoom() {
     const R = P.room; if (!R) return;
     P.room = null;
