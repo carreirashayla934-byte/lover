@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228182608';
-import * as store from '../store.js?v=20261228182608';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261229040116';
+import * as store from '../store.js?v=20261229040116';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -44,7 +44,7 @@ const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228182608';
+import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261229040116';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -430,7 +430,7 @@ export async function render(root, ctx) {
     unmountRoomGlass(); const my = roomLgSeq;
     const box = page.querySelector('.ltp'); if (!box || store.kvGet('optics', true) === false) return;
     try {
-      const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228182608');
+      const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261229040116');
       if (my !== roomLgSeq || !LiquidGlass.isSupported() || !box.isConnected) return;
       const w = Math.max(1, box.clientWidth), h = Math.max(1, box.clientHeight), cv = document.createElement('canvas');
       cv.width = Math.round(w); cv.height = Math.round(h);

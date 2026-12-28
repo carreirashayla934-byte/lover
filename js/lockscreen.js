@@ -5,8 +5,8 @@
 // - 上滑或轻点出密码键盘（kv lockPasscode），输对解锁
 // 玻璃：有壁纸且支持 WebGL2 时，通知卡用 apple-liquid-glass-webgl（MIT，js/vendor/liquid-glass）做真折射；
 // 不支持 / 加载失败 / 没壁纸 → 保留 CSS 玻璃（.lk-glass 的 blur + 边缘高光）。大号时间是文字，库只画形状，仍用 CSS 玻璃字。
-import { $, escapeHtml } from './ui.js?v=20261228182608';
-import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261228182608';
+import { $, escapeHtml } from './ui.js?v=20261229040116';
+import { kvGet, getMedia, getAll, getByIndex } from './store.js?v=20261229040116';
 
 
 let wpUrl = '';
@@ -31,7 +31,7 @@ async function setupWebglGlass() {
   lg = null; ls.classList.remove('lk-webgl');
   if (!wpUrl || window.__pbNoWebglGlass) return;
   try {
-    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261228182608');
+    const { LiquidGlass } = await import('./vendor/liquid-glass/dom.js?v=20261229040116');
     if (my !== lgTry || !LiquidGlass.isSupported()) return;
     const img = new Image(); img.src = wpUrl;
     await img.decode().catch(() => {});

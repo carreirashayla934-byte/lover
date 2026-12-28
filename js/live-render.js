@@ -3,8 +3,8 @@
 //       真实聊天页、状态面板、体系子页、请求链路各刷各的 → 「实时渲染不一样」。
 // 现在：所有变更归一到一条总线，一次 tick 同时刷新「设置预览 / 真实聊天页 / 状态面板 /
 //       内心档案 / 体系子页 / 下一轮请求快照」，控件只负责 commit，不再自己画界面。
-import * as store from './store.js?v=20261228182608';
-import * as chatPrefs from './chat-prefs.js?v=20261228182608';
+import * as store from './store.js?v=20261229040116';
+import * as chatPrefs from './chat-prefs.js?v=20261229040116';
 
 export const LIVE_EVENT = 'pb-live';
 const REPAINT_EVENT = 'pb-live-repaint';
@@ -54,6 +54,19 @@ export function commitLive(chatId, patch, delay = 60) {
   timer = setTimeout(() => { timer = null; commit(chatId, patch, { kind: 'prefs-live' }); }, delay);
 }
 
+/** 某个角色的「在场 · 线下叙事」是否开着（按角色存；旧的全局 sysPresenceOn 不再生效）。 */
+export function presenceOn(roleId) {
+  if (!roleId) return false;
+  const map = store.kvGet('sysPresenceRoles', {}) || {};
+  return map[roleId] === true;
+}
+
+/** 某个会话此刻是否线下：只看这个会话自己的 offlineMode + 这个角色自己的在场开关。 */
+export function offlineFor(chatId, roleId) {
+  try { if (chatId && chatPrefs.getChatPrefs(chatId).offlineMode) return true; } catch (_) {}
+  return presenceOn(roleId || chatId);
+}
+
 /** 任一 kv/体系数据变了也走这里（不改变数据，只让界面立刻跟上）。 */
 export function touch(kind = 'data', detail = {}) { signal(kind, detail); }
 
@@ -99,7 +112,8 @@ async function applyAll(rec) {
     snapshot.prefs = prefs;
     snapshot.region = A?.getRegionConfig?.(sessionId) || null;
     snapshot.offline = !!prefs.offlineMode;
-    snapshot.presence = store.kvGet('sysPresenceOn', false) === true;
+    // 2026-12-29：「在场」开关按角色存（kv sysPresenceRoles），不再一个全局开关串到所有角色
+    snapshot.presence = presenceOn(roleId);
     snapshot.statePrompt = A?.buildStatePrompt?.(roleId) || S?.chain?.buildStatePrompt?.(roleId) || '';
     snapshot.memoryInjection = (await S?.memory?.formatInjection?.(roleId)) || '';
     snapshot.macros = P?.resolveMacros?.('{{state}} {{char}} {{内心}}', {
@@ -140,7 +154,7 @@ const SOURCES = [
 ];
 
 export function initLiveRender() {
-  window.pbLive = { commit, commitLive, signal, touch, on, off, snapshot, setContext, getContext, render: () => signal('manual') };
+  window.pbLive = { commit, commitLive, signal, touch, on, off, snapshot, setContext, getContext, presenceOn, offlineFor, render: () => signal('manual') };
   window.addEventListener(LIVE_EVENT, onLive);
   const ac = new AbortController();
   for (const ev of SOURCES) {
