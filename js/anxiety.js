@@ -1,10 +1,10 @@
 // 焦虑连发：角色刚回复完、用户没回，角色焦虑地连发 2-3 条短追问。
 // 与主动发信息互斥（proactive.js 读 kv.anxietyRunningUntil / 'anxiety-state' 事件让路）；
 // 焦虑值 >= 60 时触发概率翻倍（复用 character-state 的 anxietyBoost）。
-import * as store from './store.js?v=20261228121732';
-import { anxietyBoost } from './character-state.js?v=20261228121732';
-import { completeChatOnce, getConfig, chatReady } from './api.js?v=20261228121732';
-import { splitBubbleLines } from './bubble-reply.js?v=20261228121732';
+import * as store from './store.js?v=20261228122027';
+import { anxietyBoost } from './character-state.js?v=20261228122027';
+import { completeChatOnce, getConfig, chatReady } from './api.js?v=20261228122027';
+import { splitBubbleLines } from './bubble-reply.js?v=20261228122027';
 
 const CFG_KEY = 'anxietyConfig';
 const RUN_KEY = 'anxietyRunningUntil';
@@ -71,7 +71,7 @@ async function burst(a) {
     const recent = (await store.getByIndex('messages', 'chatId', a.chatId))
       .sort((x, y) => x.createdAt - y.createdAt).slice(-12)
       .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
-    let wb = { before: '', after: '' }; try { const W = await import('./worldbook-engine.js?v=20261228121732'); wb = await W.buildWorldSegments({ recentTexts: recent.slice(-6).map(m => String(m.content || '')), personaId: a.personaId || '' }) || wb; } catch (_) {}
+    let wb = { before: '', after: '' }; try { const W = await import('./worldbook-engine.js?v=20261228122027'); wb = await W.buildWorldSegments({ recentTexts: recent.slice(-6).map(m => String(m.content || '')), personaId: a.personaId || '' }) || wb; } catch (_) {}
     const raw = await completeChatOnce(recent, null, { before: wb.before || '', after: [wb.after, BURST_RULE].filter(Boolean).join('\n\n'), roleId: a.personaId || '' });
     const lines = splitBubbleLines(String(raw || '')).filter(Boolean).slice(0, 3);
     if (!lines.length) { disarm(); return; }

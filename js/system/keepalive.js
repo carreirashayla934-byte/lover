@@ -3,7 +3,7 @@
 // 系统把它当「正在播放」，页面就不被冻结（锁屏控制中心会显示「小手机 · 后台运行中」）；回到前台再申请屏幕常亮（可选）。
 // 限制写清楚：iOS 必须先有一次点按才能开始播放；被别的 App 抢走音频（放歌、打电话）后会停，回到小手机点一下自动续上。
 // 真正关掉网页后的消息仍要靠「后台推送」（server/push-pages）。
-import { kvGet, kvSet } from '../store.js?v=20261228121732';
+import { kvGet, kvSet } from '../store.js?v=20261228122027';
 
 const KEY = 'keepAlive';
 let audio = null, wake = null, armed = false;

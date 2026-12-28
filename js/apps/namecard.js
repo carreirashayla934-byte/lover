@@ -1,6 +1,6 @@
 // 名片：个人资料卡，可编辑，存 kv。
-import { el, icon, toast, escapeHtml } from '../ui.js?v=20261228121732';
-import * as store from '../store.js?v=20261228121732';
+import { el, icon, toast, escapeHtml } from '../ui.js?v=20261228122027';
+import * as store from '../store.js?v=20261228122027';
 
 export const id = 'namecard';
 export const name = '名片';
