@@ -1,0 +1,1 @@
+{"background_color": "#f2f2f4", "description": "接入自己的 API，添加角色与世界书，随时聊天的小手机", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon.svg", "type": "image/svg+xml"}], "lang": "zh-CN", "name": "小手机", "orientation": "portrait", "scope": "../", "short_name": "小手机", "start_url": "../index.html", "theme_color": "#f2f2f4"}

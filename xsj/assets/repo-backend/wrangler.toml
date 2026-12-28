@@ -1,0 +1,25 @@
+# 小手机「仓库」后端 · wrangler 配置示例
+# 如果你在 Cloudflare 控制台里手动建 Worker 并绑定，可以不用这个文件，
+# 按 README 的控制台步骤来即可。用命令行部署的话：
+#   1. 把下面 database_id / kv id 换成你自己创建的资源 id
+#   2. wrangler secret put GITHUB_CLIENT_SECRET
+#   3. wrangler secret put SESSION_SECRET
+#   4. wrangler deploy
+name = "xiaoshouji-repo"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+GITHUB_CLIENT_ID = "填你的 GitHub OAuth App Client ID"
+# 允许调用接口的小手机网址，多个用逗号分隔（昵称登录和 GitHub 登录都受它限制）
+ALLOWED_ORIGINS = "https://zgfanfan.github.io"
+ADMIN_LOGINS = "填你的 GitHub 用户名"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xiaoshouji-repo"
+database_id = "填你的 D1 数据库 id"
+
+[[kv_namespaces]]
+binding = "FILES"
+id = "填你的 KV 命名空间 id"

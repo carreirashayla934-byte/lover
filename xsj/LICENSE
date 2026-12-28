@@ -1,0 +1,20 @@
+小手机 (Xiaoshouji)
+Copyright (C) 2026 这个饭饭
+
+本程序是自由软件：你可以按照自由软件基金会发布的 GNU Affero 通用
+公共许可证（GNU Affero General Public License, AGPL）第 3 版（或
+你选择的任何更新版本）的条款，重新分发和/或修改它。
+
+发布本程序是希望它有用，但没有任何担保；甚至没有适销性或特定用途
+适用性的默示担保。详见 GNU Affero 通用公共许可证。
+
+你应当已经随本程序收到一份 GNU Affero 通用公共许可证的副本。
+如果没有，请参阅 <https://www.gnu.org/licenses/agpl-3.0.html>。
+
+完整许可证文本（英文，具法律效力）：
+https://www.gnu.org/licenses/agpl-3.0.txt
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+例外说明：「看他打字」功能参考开源项目 mirror-typing（作者：耶！小狗，
+https://github.com/2046945334-oss/mirror-typing），该参考部分按其原
+许可为署名、非商用，不适用上述 AGPL 的商用许可；其余代码适用 AGPL-3.0。
