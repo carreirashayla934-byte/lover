@@ -3,12 +3,12 @@
 // TA 也能发：回复里单独一条写标签，这里解析成卡片或动作：
 //   ［音乐：歌名｜歌手］ ［位置：地名｜距离］ ［亲属卡：每月额度］
 //   ［收下转账］ ［退还转账］ ［收下亲属卡］ ［退还亲属卡］
-import { el, escapeHtml, toast } from '../../ui.js?v=20261228122243';
-import * as store from '../../store.js?v=20261228122243';
-import { getChatPrefs } from '../../chat-prefs.js?v=20261228122243';
+import { el, escapeHtml, toast } from '../../ui.js?v=20261228122454';
+import * as store from '../../store.js?v=20261228122454';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261228122454';
 
 
-import * as TTS from '../../system/tts.js?v=20261228122243';
+import * as TTS from '../../system/tts.js?v=20261228122454';
 export const APPLE = '<svg class="cc-apl" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.5.6 2.6.6c1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.2 1.1-2.3 0 0-2.1-.8-2.1-3zM14.5 6.5c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.5-.8 2.4.9.1 1.8-.4 2.4-1.1z"/></svg>';
 export const CARD_TYPES = ['music', 'location', 'familycard', 'redpacket', 'voice'];
 
@@ -81,7 +81,7 @@ const MAP = `<svg class="cc-map__svg" viewBox="0 0 240 110" preserveAspectRatio=
   <g transform="translate(120 34)"><path d="M0-16a9 9 0 0 1 9 9c0 7-9 17-9 17S-9 0-9-7a9 9 0 0 1 9-9z" fill="#ef5a4c" stroke="#fff" stroke-width="1.5"/><circle cy="-7" r="3" fill="#fff"/></g></svg>`;
 
 const ENV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.6"/><path d="M5 8.2c2.2 1.9 4.5 2.8 7 2.8s4.8-.9 7-2.8"/><circle cx="12" cy="11.2" r="1.9"/></svg>';
-const W = () => import('../../system/wallet.js?v=20261228122243');
+const W = () => import('../../system/wallet.js?v=20261228122454');
 const fmtY = (n) => '¥' + (Number(n) || 0).toFixed(2);
 
 function av(src, name) {
@@ -141,7 +141,7 @@ export function bindCard(node, m, ctx) {
   const box = node.querySelector('[data-cc]'); if (!box) return;
   const x = m.extra || {};
   if (m.type === 'music') {
-    import('../../system/music-player.js?v=20261228122243').then(async (MP) => {
+    import('../../system/music-player.js?v=20261228122454').then(async (MP) => {
       if (!x.cover) try { const hit = await MP.lookupPreview({ title: x.title, artist: x.artist }); if (hit?.artwork) { const art = box.querySelector('.cc-music__art'); if (art) { art.style.backgroundImage = `url('${hit.artwork}')`; art.innerHTML = ''; } } } catch (_) {}
       box.addEventListener('click', () => { MP.play({ title: x.title, artist: x.artist }); toast('正在播放 ' + x.title); });
     }).catch(() => {});
@@ -275,7 +275,7 @@ export async function resolveLatest(msgs, kind, status) {
     await setStatus(m, status);
     if (kind === 'transfer' && status === 'returned') {
       // 退回的钱回到零钱
-      try { const W = await import('../../system/wallet.js?v=20261228122243'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
+      try { const W = await import('../../system/wallet.js?v=20261228122454'); await W.creditWalletBalance(Number(x.amount) || 0, '转账退还', '', '余额'); } catch (_) {}
     }
     return m;
   }

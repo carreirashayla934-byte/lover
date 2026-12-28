@@ -1,13 +1,13 @@
 // 群聊引擎：拼上下文 → 一次请求 → 解析 JSON 动作 → 落库。
 // 只有在线（跟随作息）的成员会被安排发言；没配 API 就什么都不写（不放占位内容）。
-import * as store from '../../../store.js?v=20261228122243';
-import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261228122243';
+import * as store from '../../../store.js?v=20261228122454';
+import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261228122454';
 import {
   ME, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, presenceOf, groupMessages, addMsg, putMsg,
   splitLucky, rpState, RP_TTL, stickersFor, saveGroup, loadGroup, money, walletCredit,
-} from './gdata.js?v=20261228122243';
+} from './gdata.js?v=20261228122454';
 
-import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261228122243';
+import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261228122454';
 
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const fmtClock = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -50,7 +50,7 @@ async function worldbookText(ids = []) {
 
 async function memoryOf(pid, query = '') {
   try {
-    const M = await import('../../../system/memory-system.js?v=20261228122243');
+    const M = await import('../../../system/memory-system.js?v=20261228122454');
     return clip(await M.formatInjection(pid, String(query || '').slice(0, 200), { maxChars: 500 }), 500);
   } catch (_) { return ''; }
 }
@@ -180,7 +180,11 @@ ${S.allowDM && g.includeMe ? '{"from":"名字","type":"dm","text":"私信用户�
   const freshText = fresh.length ? withGaps(fresh, lastB) : '';
   const tail = mode === 'push'
     ? '继续推进群里的剧情：让在线的角色自然地聊下去，可以开新话题。输出 4-10 个动作。'
-    : (fresh.length ? '让在线的角色接着上面的新消息回应。输出 1-8 个动作。' : '让在线的角色自然地接着聊。输出 1-8 个动作。');
+    : mode === 'nudge'
+      // 用户空着输入框点发送 = 想让大家说话：至少有人开口
+      ? (fresh.length ? '用户想听大家说话了：按人设接着上面的新消息回应，至少一个人开口。输出 1-8 个动作。' : '用户想听大家说话了：让在线的角色自然地接着聊，至少一个人开口。输出 1-8 个动作。')
+      // 发完自动接话（2026-12-28 用户）：像真人群，按人设决定回不回，不是每条都有人接
+      : (fresh.length ? '按每个人的人设、和用户的关系、此刻在干嘛，判断这条谁会回：熟的、黏人的可能秒回，高冷的、忙的、跟用户不熟的可能装没看见；可以只有一两个人回，也可以这会儿没人回（那就输出 {"messages":[]}）。别每次都有人回，也别每次都没人回。输出 0-8 个动作。' : '让在线的角色自然地接着聊。输出 1-8 个动作。');
   messages.push({ role: 'user', content: [dyn.join('\n\n'), fresh.length ? '【刚刚的新消息】\n' + freshText : (before.length ? '' : '（群里还没人说话）'), tail].filter(Boolean).join('\n\n') });
   const user = messages.map(m => m.content).join('\n\n');
   return { system: sys, user, messages, personas, pres, speakable };
@@ -368,7 +372,7 @@ export async function summarize(gid, { manual = false } = {}) {
   // 同步到角色：每个成员各记一条场景记忆，私聊里 TA 也记得群里的事
   if (g.settings.memSync.syncToRole) {
     try {
-      const M = await import('../../../system/memory-system.js?v=20261228122243');
+      const M = await import('../../../system/memory-system.js?v=20261228122454');
       for (const pid of g.memberIds) await M.addScene(pid, '群聊·' + g.name, text, { groupId: g.id });
     } catch (_) {}
   }
@@ -392,7 +396,7 @@ export async function maybeAutoSummary(gid) {
 export async function translateMsg(m, lang) {
   if (!m || !['text', 'voice'].includes(m.type) || !m.content) return '';
   try {
-    const T = await import('../../../translation.js?v=20261228122243');
+    const T = await import('../../../translation.js?v=20261228122454');
     const from = T.detectLanguage(m.content);
     if (from === lang) return '';
     return await T.translateText(m.content, from, lang, { timeout: 8000 });
