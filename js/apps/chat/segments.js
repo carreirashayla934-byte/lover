@@ -1,10 +1,10 @@
 // 聊天：AI 分段气泡播放、翻译条、会话排序（从 chat.js 拆出）
-import { el, escapeHtml } from '../../ui.js?v=20261228121331';
-import * as store from '../../store.js?v=20261228121331';
-import { splitBubbleLines } from '../../bubble-reply.js?v=20261228121331';
-import { ensurePhoneCodes } from '../../phone-code.js?v=20261228121331';
-import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261228121331';
-import { getChatPrefs } from '../../chat-prefs.js?v=20261228121331';
+import { el, escapeHtml } from '../../ui.js?v=20261228121732';
+import * as store from '../../store.js?v=20261228121732';
+import { splitBubbleLines } from '../../bubble-reply.js?v=20261228121732';
+import { ensurePhoneCodes } from '../../phone-code.js?v=20261228121732';
+import { scrollChatBottom, avatarHtml, fmtTime } from './view-base.js?v=20261228121732';
+import { getChatPrefs } from '../../chat-prefs.js?v=20261228121732';
 const normalizeSegments = (arr) => (Array.isArray(arr) ? arr : [arr]).flatMap(splitBubbleLines);
 // ===== AI 气泡回复（按 Mio 逻辑）=====
 // 全程只有一个「···」打字气泡（请求期间）；拿到全文后 AI 决定分几条，
@@ -139,7 +139,9 @@ export async function playSegments(segments, wrap, chat, { signal, onSegment } =
     animateIn(node);
     nodes.push(node);
     scrollChatBottom(wrap, { force: true });
-    await onSegment?.(node, i, lines[i]);
+    // onSegment 可以返回替换节点（如线下动作拆成居中灰字 + 气泡）
+    const rep = await onSegment?.(node, i, lines[i]);
+    if (rep && rep !== node && node.isConnected) { node.replaceWith(rep); nodes[nodes.length - 1] = rep; scrollChatBottom(wrap, { force: true }); }
   }
   return nodes;
 }
