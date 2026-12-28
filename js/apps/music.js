@@ -2,8 +2,8 @@
 // 首页：Mood 胶囊 / Today's Pick 拍立得叠卡 + 大日期 / For You 来自你的角色（每个角色按心情各推一首）
 // 一起听：选一个角色进房间，唱片转着，TA 按自己的人设说感触、回你的话；听完存进 listeningRooms
 // 曲库：本地上传的歌（能真放）+ 角色推荐过的歌；悬浮小唱片随时回到正在放的歌
-import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228124506';
-import * as store from '../store.js?v=20261228124506';
+import { el, icon as uiIcon, toast, escapeHtml } from '../ui.js?v=20261228174849';
+import * as store from '../store.js?v=20261228174849';
 
 
 // 音乐自己的一套细线图标（不用全局 UI 图标包）
@@ -43,7 +43,7 @@ const esc = escapeHtml;
 const MOODS = ['Calm', 'Crush', 'Blue', 'Dance', 'Rainy', 'Midnight'];
 const MOOD_ZH = { Calm: '平静', Crush: '心动', Blue: '低落', Dance: '想跳舞', Rainy: '下雨天', Midnight: '深夜' };
 
-import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228124506';
+import { P, play, toggle, subscribe, songKey, next, prev, progress, seek, shuffle, isLiked, toggleLike } from '../system/music-player.js?v=20261228174849';
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -120,7 +120,7 @@ export async function render(root, ctx) {
   function paintNav() { nav.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab)); }
 
   async function paint() {
-    paintNav(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room); root.classList.toggle('is-sub', S.tab === 'music' && !!S.sub);
+    unmountRoomGlass(); paintNav(); root.classList.toggle('in-room', S.tab === 'user' && !!P.room); root.classList.toggle('is-sub', S.tab === 'music' && !!S.sub);
     if (S.tab === 'home') await paintHome();
     else if (S.tab === 'user') await paintListen();
     else if (S.tab === 'music') await (S.sub === 'add' ? paintAdd() : S.sub ? paintPlaylist() : paintLibrary());
@@ -259,7 +259,7 @@ export async function render(root, ctx) {
   }
   async function roleSay(situation) {
     const R = P.room; if (!R) return;
-    R.typing = true; paintRoomMsgs();
+    R.typing = true; R.typingAt = Date.now(); paintRoomMsgs();
     let text = '';
     try {
       const L = await import('../system/listen-together.js?v=' + V);
@@ -267,16 +267,21 @@ export async function render(root, ctx) {
       text = clean(await ask(R.characterId, `${L.listeningRoomPrompt(R.characterId)}\n你是「${R.name}」。正在一起听：《${R.song.title}》${R.song.artist ? ' - ' + R.song.artist : ''}。已经一起听了 ${mmss(Date.now() - R.startedAt)}。${situation}\n${said ? '刚才：\n' + said : ''}\n只输出你说的话（30 字内）。`, situation));
       try { L.applyListeningRoomReply(text, 'music', R.characterId); } catch (_) {}
     } catch (_) {}
-    R.typing = false;
     if (P.room !== R) return;
-    if (text) R.msgs.push({ who: 'role', text: text.slice(0, 80), at: Date.now() });
-    else if (!R.msgs.length) R.msgs.push({ who: 'sys', text: '先在设置里连上 API，TA 才能说话', at: Date.now() });
-    paintRoomMsgs();
+    // 2026-12-28 用户：无气泡，中间一句一句显现 → TA 一次说了几句就拆开，按句子长短间隔着一句句出来
+    const parts = text ? (text.slice(0, 80).match(/[^。！？!?…～~\n]+[。！？!?…～~]*/g) || [text]).map(x => x.trim()).filter(Boolean) : [];
+    for (let i = 0; i < parts.length; i++) {
+      if (i) { R.typing = true; R.typingAt = Date.now(); paintRoomMsgs(); await new Promise(r => setTimeout(r, 700 + parts[i - 1].length * 70)); if (P.room !== R) return; }
+      R.typing = false; R.msgs.push({ who: 'role', text: parts[i], at: Date.now() }); paintRoomMsgs();
+    }
+    R.typing = false;
+    if (!parts.length) { if (!R.msgs.length) R.msgs.push({ who: 'sys', text: '先在设置里连上 API，TA 才能说话', at: Date.now() }); paintRoomMsgs(); }
   }
   // 一起听房间（2026-12-28 用户给的 my-music 播放界面）：唱片 + 我/TA 头像中间心电图 + 歌词位放 TA 的话 + 进度条 + 五键
   const ECG_PATH = 'M0,25 L12,25 L16,17 L20,33 L24,25 L38,25 L43,20 L48,25 L58,25 L63,12 L68,38 L73,25 L88,25 L112,25 L127,25 L132,12 L137,38 L142,25 L152,25 L157,20 L162,25 L176,25 L180,17 L184,33 L188,25 L200,25';
   const HEART_D = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
   function paintRoom() {
+    unmountRoomGlass();
     const R = P.room;
     let me = {}; try { me = store.kvGet('namecard', {}) || {}; } catch (_) {}
     const av = (src, txt) => src ? `<img src="${esc(src)}" alt="">` : `<span>${esc(txt)}</span>`;
@@ -299,8 +304,7 @@ export async function render(root, ctx) {
               <div class="ltp-ch"><svg viewBox="0 0 24 24"><path d="${HEART_D}"/></svg></div></div>
             <div class="ltp-av">${av(R.avatar, R.name.slice(0, 1))}</div>
           </div>
-          <div class="ltp-line" id="ltp-line"></div>
-          <div class="ltp-msgs" id="lm-msgs"></div>
+          <div class="ltp-lyr" id="lm-msgs"></div>
         </div>
         <div class="ltp-prog"><div class="ltp-hit" id="ltp-hit"><div class="ltp-bar"><div class="ltp-cur" id="ltp-cur"><svg viewBox="0 0 24 24"><path d="${HEART_D}"/></svg></div></div></div>
           <div class="ltp-time"><span id="ltp-t0">0:00</span><span id="ltp-t1">0:00</span></div></div>
@@ -311,9 +315,9 @@ export async function render(root, ctx) {
           <div class="ltp-cb" data-act="next" role="button">${icon('next')}</div>
           <div class="ltp-cb" data-act="talk" role="button">${icon('chat')}</div>
         </div>
-        <div class="ltp-say"><input id="lm-in" maxlength="80" placeholder="对 ${esc(R.name)} 说点什么…"><button data-act="send" aria-label="发送">${icon('chat')}<span id="lm-cnt">${R.msgs.length}</span></button></div>
+        <div class="ltp-say"><div class="ltp-field"><input id="lm-in" maxlength="80" placeholder="对 ${esc(R.name)} 说点什么…"></div><button class="ltp-send" data-act="send" aria-label="发送">${icon('chat')}<span id="lm-cnt">${R.msgs.length}</span></button></div>
       </div>`;
-    paintRoomMsgs(); paintRoomProg();
+    paintRoomMsgs(); paintRoomProg(); mountRoomGlass();
     const q = s2 => page.querySelector(`[data-act="${s2}"]`);
     q('end').addEventListener('click', endRoom);
     q('min').addEventListener('click', () => { S.tab = 'home'; paint(); });   // 收起：房间还在，回「一起听」就回来
@@ -345,14 +349,52 @@ export async function render(root, ctx) {
     page.querySelector('#ltp-t0').textContent = fmtS(pos); page.querySelector('#ltp-t1').textContent = fmtS(len);
     page.querySelector('.ltp')?.classList.toggle('playing', !!(P.now && !P.now.paused));
   }
+  // 2026-12-28 用户：音乐房间的话不要气泡，像歌词一样在中间，说一句显现一句（照 my-music 的逐行歌词：旧句淡灰、上一句半灰、最新一句加粗）
   function paintRoomMsgs() {
     const R = P.room, box = page.querySelector('#lm-msgs'); if (!R || !box) return;
-    const lastRole = [...R.msgs].reverse().find(m => m.who === 'role');   // 最新一句 TA 的话放在心电图下面，记录里不再重复
-    box.innerHTML = R.msgs.filter(m => m !== lastRole).slice(-30).map(m => `<div class="lm-m lm-m--${m.who}">${m.who === 'role' ? `<i>${esc(R.name)}</i>` : ''}<p>${esc(m.text)}</p></div>`).join('')
-      + (R.typing ? `<div class="lm-m lm-m--role lm-m--typing"><i>${esc(R.name)}</i><p><span></span><span></span><span></span></p></div>` : '');
+    const ms = R.msgs.slice(-40), n = ms.length, now = Date.now();
+    // 刚说出来的句子才放显现动画；重绘时按已过去的时间接着播（负 delay），不会重头闪一次
+    const fresh = t => { const d = now - (t || 0); return d < 700 ? ` in" style="animation-delay:${-d}ms` : ''; };
+    box.innerHTML = (n ? '' : `<div class="ltp-l ltp-l--hint">说点什么，${esc(R.name)} 会接话</div>`)
+      + ms.map((m, i) => {
+        const cls = ['ltp-l', 'ltp-l--' + m.who, i === n - 1 ? 'active' : i === n - 2 ? 'near' : ''].filter(Boolean).join(' ');
+        return `<div class="${cls}${fresh(m.at)}">${m.who === 'me' ? '<i>我</i>' : ''}${esc(m.text)}</div>`;
+      }).join('')
+      + (R.typing ? `<div class="ltp-l ltp-l--typing${fresh(R.typingAt)}"><span></span><span></span><span></span></div>` : '');
     const c = page.querySelector('#lm-cnt'); if (c) c.textContent = R.msgs.filter(m => m.who !== 'sys').length;
-    const ln = page.querySelector('#ltp-line'); if (ln) { const last = [...R.msgs].reverse().find(m => m.who === 'role'); ln.textContent = R.typing ? `${R.name} 正在说…` : (last ? last.text : '说点什么，TA 会接话'); }
-    box.scrollTop = box.scrollHeight;
+    const last = box.lastElementChild;
+    if (last) box.scrollTo({ top: Math.max(0, last.offsetTop - box.clientHeight * 0.55), behavior: 'smooth' });
+  }
+  // 输入框和发送键：仿苹果液态玻璃（WebGL 折射，背景 = 房间底色画成的图）；不支持 / 关掉全局液态玻璃 → 保留原 CSS 毛玻璃
+  let roomLg = null, roomLgSeq = 0;
+  function unmountRoomGlass() { roomLgSeq++; try { roomLg?.destroy(); } catch (_) {} roomLg = null; }
+  async function mountRoomGlass() {
+    unmountRoomGlass(); const my = roomLgSeq;
+    const box = page.querySelector('.ltp'); if (!box || store.kvGet('optics', true) === false) return;
+    try {
+      const { LiquidGlass } = await import('../vendor/liquid-glass/dom.js?v=20261228174849');
+      if (my !== roomLgSeq || !LiquidGlass.isSupported() || !box.isConnected) return;
+      const w = Math.max(1, box.clientWidth), h = Math.max(1, box.clientHeight), cv = document.createElement('canvas');
+      cv.width = Math.round(w); cv.height = Math.round(h);
+      const g = cv.getContext('2d');
+      g.fillStyle = '#dcdfe6'; g.fillRect(0, 0, w, h);
+      g.save(); g.translate(w * 0.3, h * 0.15); g.scale(w * 0.9, h * 0.7);   // 同 .ltp-amb 的椭圆渐变
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1.25); rg.addColorStop(0, '#fafbfc'); rg.addColorStop(0.55, '#e6e8ec'); rg.addColorStop(1, '#dcdfe6');
+      g.fillStyle = rg; g.fillRect(-2, -2, 4, 4); g.restore();
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 0, w, h);
+      g.save(); g.translate(w * 0.5, h * 0.3); g.scale(w * 1.2, h * 0.9);
+      const vg = g.createRadialGradient(0, 0, 0, 0, 0, 1.2); vg.addColorStop(0.55, 'rgba(20,22,30,0)'); vg.addColorStop(1, 'rgba(20,22,30,.10)');
+      g.fillStyle = vg; g.fillRect(-2, -2, 4, 4); g.restore();
+      roomLg = new LiquidGlass(box, {
+        targets: '.ltp-field, .ltp-send', zIndex: 0,   // 默认 -1 会被 .ltp-amb 盖住
+        backdrop: { source: cv, fit: 'cover', anchor: box },
+        material: { refraction: 90, edgeReach: 0.3, edgeWidth: 0.34, dispersion: 2.4, frost: 0, backdropBlur: 0, body: 0.8, absorption: 0.5, tint: 0, rim: 0.55, reflection: 0.5, highlight: 0.85, lightAngle: 135, echo: 0.35, hairline: 0.75, hairWidth: 0.6, roundness: 0.5 },
+        tint: 0.12, tintTone: 'light', fallback: 'none', maxDpr: 2,
+      });
+      await roomLg.ready;
+      if (my !== roomLgSeq) return;
+      if (box.getAttribute('data-liquid-glass') === 'webgl') box.classList.add('ltp-gl');
+    } catch (e) { console.warn('[music] room glass off', e); unmountRoomGlass(); }
   }
   function paintRoomTime() { const t = page.querySelector('#lm-rt'); if (t && P.room) t.textContent = mmss(Date.now() - P.room.startedAt); paintRoomProg(); }
   async function endRoom() {
