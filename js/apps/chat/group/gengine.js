@@ -1,13 +1,13 @@
 // 群聊引擎：拼上下文 → 一次请求 → 解析 JSON 动作 → 落库。
 // 只有在线（跟随作息）的成员会被安排发言；没配 API 就什么都不写（不放占位内容）。
-import * as store from '../../../store.js?v=20261228054803';
-import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261228054803';
+import * as store from '../../../store.js?v=20261228120915';
+import { completeChat, getConfig, chatReady } from '../../../api.js?v=20261228120915';
 import {
   ME, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, presenceOf, groupMessages, addMsg, putMsg,
   splitLucky, rpState, RP_TTL, stickersFor, saveGroup, loadGroup, money, walletCredit,
-} from './gdata.js?v=20261228054803';
+} from './gdata.js?v=20261228120915';
 
-import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261228054803';
+import { personaTz, personaTzSync, charDate, buildGroupTimeBlock, stamp, gapText } from '../reply-lean.js?v=20261228120915';
 
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const fmtClock = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -50,7 +50,7 @@ async function worldbookText(ids = []) {
 
 async function memoryOf(pid, query = '') {
   try {
-    const M = await import('../../../system/memory-system.js?v=20261228054803');
+    const M = await import('../../../system/memory-system.js?v=20261228120915');
     return clip(await M.formatInjection(pid, String(query || '').slice(0, 200), { maxChars: 500 }), 500);
   } catch (_) { return ''; }
 }
@@ -120,7 +120,7 @@ export async function buildContext(g, { mode = 'reply', hint = '' } = {}) {
 - 角色之间可以接话、抬杠、吐槽、岔开话题、私下站队，按群关系网和各自性格来。
 - 别把用户捧在中心：用户说话不一定人人都回，熟的人才会接。
 - 红包/转账/投票/接龙按人设决定参不参与：有人秒抢，有人不屑还嘲讽，有人只看不领；不一定都领完。
-- 只写角色在群里会发的内容，不写旁白、动作描写、心理活动。`,
+${S.offline ? '- 【线下模式】大家此刻在同一个地方面对面，不是在手机上聊。text 每条先用（）写这个角色的动作、神态或身边的细节，再接台词，例如「（把奶茶推过去）喝吗」；也可以只有动作。每轮至少一半的 text 带（）描写，不替用户说话或做动作，不写心理分析；就算前面记录都是纯文字也照这条来。' : '- 只写角色在群里会发的内容，不写旁白、动作描写、心理活动。'}`,
     S.allowDM ? '【私聊】某个角色如果有不想当着群说的话，可以用 dm 动作私信用户（只有用户看得到），群里照常装作没事。少用，一轮最多一次。' : '',
     `【输出】只输出一个 JSON，不要代码块，不要解释：
 {"messages":[ 动作… ]}
@@ -368,7 +368,7 @@ export async function summarize(gid, { manual = false } = {}) {
   // 同步到角色：每个成员各记一条场景记忆，私聊里 TA 也记得群里的事
   if (g.settings.memSync.syncToRole) {
     try {
-      const M = await import('../../../system/memory-system.js?v=20261228054803');
+      const M = await import('../../../system/memory-system.js?v=20261228120915');
       for (const pid of g.memberIds) await M.addScene(pid, '群聊·' + g.name, text, { groupId: g.id });
     } catch (_) {}
   }
@@ -392,7 +392,7 @@ export async function maybeAutoSummary(gid) {
 export async function translateMsg(m, lang) {
   if (!m || !['text', 'voice'].includes(m.type) || !m.content) return '';
   try {
-    const T = await import('../../../translation.js?v=20261228054803');
+    const T = await import('../../../translation.js?v=20261228120915');
     const from = T.detectLanguage(m.content);
     if (from === lang) return '';
     return await T.translateText(m.content, from, lang, { timeout: 8000 });

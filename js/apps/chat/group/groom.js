@@ -1,12 +1,12 @@
 // 群聊聊天页：气泡流 + 功能面板（表情包/语音/图片/OOC/位置/转账/红包/投票/接龙）+ 围观模式（OOC/推动/意见）
-import * as store from '../../../store.js?v=20261228054803';
+import * as store from '../../../store.js?v=20261228120915';
 import {
   ME, loadGroup, saveGroup, personasAll, memberOf, roleOf, ROLE_LABEL, resolveMask, groupMessages, addMsg, putMsg,
   rpState, RP_TTL, splitLucky, walletPay, walletCredit, walletBalance, money, stickersFor,
-} from './gdata.js?v=20261228054803';
-import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261228054803';
-import * as STT from '../../../system/stt.js?v=20261228054803';
-import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261228054803';
+} from './gdata.js?v=20261228120915';
+import { runTurn, grabPacket, presenceMap, translateMsg } from './gengine.js?v=20261228120915';
+import * as STT from '../../../system/stt.js?v=20261228120915';
+import { esc, avatar, groupAvatar, sheet, IC, fmtMsgTime, compressToBlob, pickFile } from './gview.js?v=20261228120915';
 
 export function createGroupRoom(D) {
   const page = D.roomPage;
@@ -136,7 +136,13 @@ export function createGroupRoom(D) {
           <ol>${(x.entries || []).map(e => `<li><b>${esc(e.name)}</b> ${esc(e.text)}</li>`).join('')}</ol>
           ${G.includeMe && !joined ? '<button class="gc-btn gc-btn--sm" data-relay>参与接龙</button>' : ''}</div>`;
       }
-      default: return `<div class="gc-bubble">${esc(m.content)}${tr}</div>${trOut}`;
+      default: {
+        // 线下动作（2026-12-28 用户）：（…）/*…* 不放气泡里，灰色宋体单独一行，台词照常是气泡
+        const src = String(m.content || ''); const acts = [];
+        const speech = src.replace(/[（(]([^（）()]{2,})[）)]|[*＊]([^*＊]{2,})[*＊]/g, (_, a, b2) => { acts.push(String(a || b2).trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+        if (!acts.length) return `<div class="gc-bubble">${esc(m.content)}${tr}</div>${trOut}`;
+        return acts.map(a => `<div class="gc-act">${esc(a)}</div>`).join('') + (speech ? `<div class="gc-bubble">${esc(speech)}${tr}</div>${trOut}` : '');
+      }
     }
   }
 

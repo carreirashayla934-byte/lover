@@ -1,7 +1,7 @@
 // 群聊数据层：群记录规范化、成员/身份、在线作息、消息、钱包。
 // 群记录存在 groupChats；消息存在 groupMessages（每条带 speakerId：'me' 或 personaId）。
-import * as store from '../../../store.js?v=20261228054803';
-import { escapeHtml } from '../../../ui.js?v=20261228054803';
+import * as store from '../../../store.js?v=20261228120915';
+import { escapeHtml } from '../../../ui.js?v=20261228120915';
 
 export const ME = 'me';
 
@@ -12,7 +12,8 @@ export const DEFAULT_SETTINGS = {
   memSync: { inject: true, syncToRole: true },
   maskId: '',
   followState: true,            // 跟随状态与作息
-  allowDM: true,                // 允许角色私聊
+  allowDM: true,
+  offline: false,               // 线下模式：角色们面对面，写（动作/神态）+台词（2026-12-28 用户）                // 允许角色私聊
   timeAware: true,
   stickerGroup: '',             // '' = 全部表情包
   translate: { on: false, lang: 'zh', display: 'inside' },
@@ -219,7 +220,7 @@ export function rpState(m, at = Date.now()) {
 }
 
 // ---------- 钱包 ----------
-async function W() { return import('../../../system/wallet.js?v=20261228054803'); }
+async function W() { return import('../../../system/wallet.js?v=20261228120915'); }
 export async function walletPay(amount, title, detail = '') {
   try { const w = await W(); return await w.payWithWalletBalance({ amount, title, detail }); }
   catch (e) { return { ok: false, error: '钱包不可用' }; }

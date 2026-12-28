@@ -207,6 +207,7 @@ label.gc-check b { font-size: 14px; } label.gc-check small { font-size: 12px; co
 .gc-bubble { padding: 9px 13px; border-radius: 18px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; background: var(--gc-s2); color: var(--gc-ink); border: 0; text-align: left; font-size: inherit; }
 .gc-msg.other .gc-bubble { border-top-left-radius: 6px; }
 .gc-msg.self .gc-bubble { background: var(--gc-ink); color: #fff; border-top-right-radius: 6px; }
+.gc-act { color: #8e8e93; font-family: "Songti SC","STSong","Noto Serif SC","SimSun",serif; font-size: .92em; line-height: 1.5; margin: 2px 2px 4px; white-space: pre-wrap; }
 .gc-room[data-bubble="soft"] .gc-msg.other .gc-bubble { background: #fff; border: 1px solid var(--gc-line); }
 .gc-room[data-bubble="soft"] .gc-msg.self .gc-bubble { background: #e9eaed; color: var(--gc-ink); }
 .gc-room[data-bubble="ink"] .gc-msg.other .gc-bubble { background: #3a3c41; color: #fff; }
